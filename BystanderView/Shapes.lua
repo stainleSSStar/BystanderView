@@ -1,0 +1,263 @@
+-- BystanderView - style i pasek wypelniany przez przycinanie tekstury
+local ADDON, ns = ...
+
+-- kind: side  = pionowy ksztalt po bokach postaci
+--       bar   = poziome paski
+--       orb   = kule
+-- Wymiary w pikselach tekstury o wysokosci 256: inner = dokad siega rysunek od strony postaci,
+-- step = o ile odsuwa sie kolejny pasek. grow = pierscienie rosna zamiast sie odsuwac.
+-- aura = cien przyjmuje kolor paska i swieci.
+ns.styles = {
+    { key = "arc",        name = "Luk",             kind = "side", inner = 67,  step = 21 },
+    { key = "arcthin",    name = "Luk cienki",      kind = "side", inner = 57,  step = 12 },
+    { key = "arccell",    name = "Luk segmentowy",  kind = "side", inner = 67,  step = 21 },
+    { key = "neon",       name = "Neon",            kind = "side", inner = 62,  step = 14, aura = true },
+    { key = "dots",       name = "Kropki",          kind = "side", inner = 62,  step = 16 },
+    { key = "blade",      name = "Ostrze",          kind = "side", inner = 54,  step = 28 },
+    { key = "claw",       name = "Pazur",           kind = "side", inner = 76,  step = 29 },
+    { key = "wing",       name = "Skrzydla",        kind = "side", inner = 62,  step = 33 },
+    { key = "ring",       name = "Pierscien",       kind = "side", inner = 128, grow = 16 },
+    { key = "ringcell",   name = "Pierscien segm.", kind = "side", inner = 128, grow = 16 },
+    { key = "chevron",    name = "Grot",            kind = "side", inner = 65,  step = 22 },
+    { key = "clamp",      name = "Klamra",          kind = "side", inner = 53,  step = 19 },
+    { key = "ladder",     name = "Drabina",         kind = "side", inner = 50,  step = 49 },
+    { key = "pillar",     name = "Slupy",           kind = "side", inner = 28,  step = 28, ratio = 0.125 },
+    { key = "pillarcell", name = "Slupy segm.",     kind = "side", inner = 28,  step = 28, ratio = 0.125 },
+    { key = "flat",       name = "Paski",           kind = "bar" },
+    { key = "glass",      name = "Paski szklane",   kind = "bar" },
+    { key = "slant",      name = "Paski skosne",    kind = "bar" },
+    { key = "block",      name = "Paski klockowe",  kind = "bar" },
+    { key = "orb",        name = "Kule",            kind = "orb" },
+    -- deep: warstwowe, z ramka i ozdobami. Tekstury maja wiekszy margines, patrz tools/build_deep.py.
+    { key = "soft",       name = "Cien",            kind = "bar", deep = true },
+    { key = "gel",        name = "Zel",             kind = "bar", deep = true },
+    { key = "clear",      name = "Szklo",           kind = "bar", deep = true },
+    { key = "line",       name = "Linia",           kind = "bar", deep = true },
+    { key = "onyx",       name = "Onyks",           kind = "bar", deep = true },
+    { key = "steel",      name = "Stal",            kind = "bar", deep = true },
+    { key = "gold",       name = "Zloto",           kind = "bar", deep = true },
+    { key = "royal",      name = "Krolewski",       kind = "bar", deep = true },
+    { key = "sword",      name = "Miecz",           kind = "bar", deep = true },
+    { key = "fang",       name = "Kiel",            kind = "bar", deep = true },
+    { key = "hex",        name = "Heksagon",        kind = "bar", deep = true },
+    { key = "crystal",    name = "Krysztal",        kind = "bar", deep = true },
+    { key = "laser",      name = "Laser",           kind = "bar", deep = true, aura = true },
+    { key = "cells",      name = "Segmenty",        kind = "bar", deep = true },
+    { key = "liquid",     name = "Plyn",            kind = "bar", deep = true },
+    { key = "ember",      name = "Zar",             kind = "bar", deep = true },
+    { key = "ice",        name = "Lod",             kind = "bar", deep = true },
+    { key = "carbon",     name = "Karbon",          kind = "bar", deep = true },
+    { key = "scales",     name = "Luski",           kind = "bar", deep = true },
+    { key = "brush",      name = "Pedzel",          kind = "bar", deep = true },
+}
+
+function ns.StyleOf(key)
+    for i, s in ipairs(ns.styles) do
+        if s.key == key then return s, i end
+    end
+end
+
+function ns.PlateStyle(key)
+    local s = ns.StyleOf(key)
+    return s and s.kind == "bar" and s
+end
+
+-- Poziomy odpowiednik stylu, dla malych ramek i paskow rzucania.
+function ns.FlatStyle(key)
+    return ns.PlateStyle(key) and key or "flat"
+end
+
+---------------------------------------------------------------------------
+-- Pasek
+--
+-- Warstwy od spodu: cien albo poswiata (halo), tlo (back), wypelnienie (fill) i slad po straconym
+-- zyciu (ghost), swiatla efektow, polysk z ramka (over). Efekty to wycinki tekstury wypelnienia
+-- dodawane do obrazu, wiec ukladaja sie w kazdy ksztalt, takze w luk i pierscien.
+---------------------------------------------------------------------------
+local min, max, sin, pi = math.min, math.max, math.sin, math.pi
+local HALO = { pip = { 0.5, 0.5 }, orb = { 0.125, 0.125 }, pillar = { 0.5, 0.0625 }, pillarcell = { 0.5, 0.0625 } }
+local SIDE_HALO, BAR_HALO, DEEP_HALO = { 0.125, 0.0625 }, { 0.0625, 0.5 }, { 24 / 208, 0.5 }
+local SWEEP = { 0.13, 0.11, 0.09, 0.07, 0.05, 0.03, 0.012 }    -- polowy szerokosci nalozonych pasow odblasku
+local EVERY, LASTS = 4.5, 1.1                   -- co ile sekund i jak dlugo przebiega odblask
+local HOLD, DRAIN = 0.35, 0.7                   -- slad po stracie: ile czeka i jak szybko znika
+
+local Bar = {}
+
+-- Wycinek tekstury wypelnienia od a do b (0-1 calej tekstury).
+local function place(f, t, a, b)
+    local W, H = f.w + 2 * f.px, f.h + 2 * f.py
+    t:ClearAllPoints()
+    if f.up then
+        t:SetPoint("BOTTOMLEFT", -f.px, a * H - f.py)
+        t:SetWidth(W)
+        t:SetHeight((b - a) * H)
+        t:SetTexCoord(f.flip and 1 or 0, f.flip and 0 or 1, 1 - b, 1 - a)
+    else
+        local x = a * W - f.px
+        t:SetPoint(f.flip and "TOPRIGHT" or "TOPLEFT", f.flip and -x or x, f.py)
+        t:SetWidth((b - a) * W)
+        t:SetHeight(H)
+        t:SetTexCoord(f.flip and b or a, f.flip and a or b, 0, 1)
+    end
+end
+
+-- a i b w skali wartosci paska
+local function slice(f, t, a, b, alpha)
+    if b - a < 0.002 or alpha <= 0.01 then t:Hide() return end
+    local k = 1 - 2 * f.inset
+    place(f, t, f.inset + a * k, f.inset + b * k)
+    t:SetAlpha(min(1, alpha))
+    t:Show()
+end
+
+-- up: rosnie od dolu, w innym razie w bok. flip: odbicie dla prawej strony.
+function Bar:Shape(tex, w, h, up, flip)
+    local style = ns.StyleOf(tex)
+    local deep = style and style.deep
+    local halo = deep and DEEP_HALO or HALO[tex] or style and style.kind == "bar" and BAR_HALO or SIDE_HALO
+    self.w, self.h, self.up, self.flip, self.aura = w, h, up, flip, style and style.aura
+    self.inset = deep and 24 / 256 or 4 / (tex == "orb" and 128 or tex == "pip" and 32 or 256)
+    self.px, self.py = deep and w * halo[1] or 0, deep and h * halo[2] or 0
+    self.hx, self.hy = w * halo[1], h * halo[2]
+    self:SetWidth(w)
+    self:SetHeight(h)
+    local l, r = flip and 1 or 0, flip and 0 or 1
+    for _, t in ipairs({ self.back, self.over }) do
+        t:SetTexture(ns.MEDIA .. tex .. (t == self.back and "_b" or "_o"))
+        t:SetTexCoord(l, r, 0, 1)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", -self.px, self.py)
+        t:SetPoint("BOTTOMRIGHT", self.px, -self.py)
+    end
+    self.halo:SetTexture(ns.MEDIA .. tex .. "_s")
+    self.halo:SetTexCoord(l, r, 0, 1)
+    self.fill:SetTexture(ns.MEDIA .. tex .. "_f")
+    if self.lights then
+        for _, t in ipairs(self.lights) do t:SetTexture(ns.MEDIA .. tex .. "_f") end
+    end
+    self.mode = nil
+    self:Halo()
+    local p = self.value or 1
+    self.value = nil
+    self:Value(p)
+    self:Settle()
+end
+
+function Bar:Value(p)
+    p = p ~= p and 0 or p < 0 and 0 or p > 1 and 1 or p
+    if p == self.value then return end
+    self.value = p
+    if p <= 0.001 then self.fill:Hide() return end
+    place(self, self.fill, 0, self.inset + p * (1 - 2 * self.inset))
+    self.fill:Show()
+end
+
+function Bar:Tint(r, g, b, a)
+    self.fill:SetVertexColor(r, g, b, a or 1)
+    if self.aura and self.mode ~= "glow" then self.halo:SetVertexColor(r, g, b, 0.85 * self.shade) end
+end
+
+-- Kolor daje poswiate, bez argumentow wraca czarny cien, opuszczony nieco w dol.
+function Bar:Halo(r, g, b, a)
+    local mode = r and "glow" or "shade"
+    if mode ~= self.mode then
+        self.mode = mode
+        local drop = (r or self.aura) and 0 or self.up and 2 or max(1, self.h * 0.1)
+        self.halo:ClearAllPoints()
+        self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -self.hx, self.hy - drop)
+        self.halo:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", self.hx, -self.hy - drop)
+        if not r then
+            if self.aura then
+                local fr, fg, fb = self.fill:GetVertexColor()
+                self.halo:SetVertexColor(fr, fg, fb, 0.85 * self.shade)
+            else
+                self.halo:SetVertexColor(0, 0, 0, self.shade)
+            end
+        end
+    end
+    if r then self.halo:SetVertexColor(r, g, b, a or 1) end
+end
+
+-- cfg: ustawienia modulu (shadow = sila cienia, fx = animacje)
+function Bar:Dress(cfg)
+    self.shade, self.fx = cfg.shadow, cfg.fx
+    if self.fx and not self.lights then
+        self.lights = {}
+        for i = 1, 3 + #SWEEP do                -- 1 slad, 2 krawedz, 3 puls, dalej odblask
+            local t = self:CreateTexture(nil, i == 1 and "BORDER" or "ARTWORK")
+            if i > 1 then t:SetBlendMode("ADD") end
+            t:Hide()
+            self.lights[i] = t
+        end
+        self.lights[1]:SetVertexColor(1, 0.86, 0.7)
+    end
+    if self.lights and not self.fx then
+        for _, t in ipairs(self.lights) do t:Hide() end
+    end
+end
+
+-- Nowa postac na pasku: zmiana wartosci nie jest strata zycia.
+function Bar:Settle()
+    self.ghost = self.value
+    if self.lights then self.lights[1]:Hide() end
+end
+
+-- Co klatke. low: puls przy malej ilosci zycia, sweep: przebiegajacy odblask.
+function Bar:Animate(now, elapsed, low, sweep)
+    if not self.fx then return end
+    local v, l = self.value or 0, self.lights
+    local g = self.ghost or v
+    if v >= g or self.plain then                -- plain: pasek rzucania, bez sladu po stracie
+        if self.ghost ~= v or l[1]:IsShown() then l[1]:Hide() end
+        self.ghost, self.last = v, v
+    else
+        if v ~= self.last then self.last, self.wait = v, now + HOLD end
+        if now >= (self.wait or 0) then g = max(v, g - elapsed * DRAIN) end
+        self.ghost = g
+        slice(self, l[1], v, g, 0.8)
+    end
+    slice(self, l[2], max(0, v - 0.022), v, v < 0.995 and 0.5 or 0)
+    slice(self, l[3], 0, v, low and 0.22 + 0.22 * sin(now * 7) or 0)
+    local at = sweep and (now % EVERY) / LASTS or 2
+    for i, half in ipairs(SWEEP) do
+        if at < 1 then
+            local c = at * 1.2 - 0.1
+            slice(self, l[3 + i], max(0, c - half), min(v, c + half), 0.06 * sin(at * pi))
+        else
+            l[3 + i]:Hide()
+        end
+    end
+end
+
+function ns.NewBar(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    local under = CreateFrame("Frame", nil, f)          -- cienie leza pod wszystkimi paskami sasiadow
+    under:SetFrameLevel(max(0, f:GetFrameLevel() - 1))
+    f.shade = 0.8
+    f.halo = under:CreateTexture(nil, "BACKGROUND")
+    f.back = f:CreateTexture(nil, "BACKGROUND")
+    f.fill = f:CreateTexture(nil, "BORDER")
+    f.over = f:CreateTexture(nil, "ARTWORK")
+    for name, func in pairs(Bar) do f[name] = func end
+    return f
+end
+
+-- Cien pod ikona i polysk na niej. pad: grubosc ramki ikony.
+function ns.DressIcon(f, pad)
+    f.shadow = f:CreateTexture(nil, "BACKGROUND")
+    f.shadow:SetTexture(ns.MEDIA .. "icon_s")
+    f.shadow:SetVertexColor(0, 0, 0)
+    f.shine = f:CreateTexture(nil, "OVERLAY")
+    f.shine:SetTexture(ns.MEDIA .. "icon_o")
+    f.shine:SetPoint("TOPLEFT", pad, -pad)
+    f.shine:SetPoint("BOTTOMRIGHT", -pad, pad)
+end
+
+function ns.SizeIcon(f, size, shadow)
+    f:SetWidth(size)
+    f:SetHeight(size)
+    local out = size * 0.235                    -- w teksturze kwadrat zajmuje srodkowe 68%
+    f.shadow:SetPoint("TOPLEFT", -out, out - 1)
+    f.shadow:SetPoint("BOTTOMRIGHT", out, -out - 1)
+    f.shadow:SetAlpha(shadow)
+end
