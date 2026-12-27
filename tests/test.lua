@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 117)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 157)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 117") eq(cfg.style, "orbplasma") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 157") eq(cfg.style, "orbgalaxy") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -209,7 +209,7 @@ SlashCmdList.BYSTANDERVIEW("ruch") assert(ns.unlocked and BystanderViewMovePanel
 for _, f in ipairs(FRAMES) do if f.e then handles[f.e.key] = f end end
 for _, k in ipairs({ "hud", "points", "pet", "unit_pet", "unit_tot", "unit_focus", "main", "left", "micro", "bags", "xp", "vehicle" }) do assert(handles[k] and handles[k].shown, k) end
 assert(ns.bars.right.shown, "ukryte paski tez mozna ustawic") step(0.2) assert(ns.sides.target.health.shown, "dane testowe")
-for k, h in pairs(handles) do for o, i in pairs(handles) do if k ~= o and h.shown and i.shown then local a, b, c, d = RECT(h) local e, f, g, j = RECT(i) assert(c <= e + 2 or a >= g - 2 or d <= f + 2 or b >= j - 2, k .. " zachodzi na " .. o) end end end
+for k, h in pairs(handles) do for o, i in pairs(handles) do if k ~= o and k ~= "chat" and o ~= "chat" and h.shown and i.shown then local a, b, c, d = RECT(h) local e, f, g, j = RECT(i) assert(c <= e + 2 or a >= g - 2 or d <= f + 2 or b >= j - 2, k .. " zachodzi na " .. o) end end end
 -- przeciagniecie glownego paska w lewy gorny rog: zaczepia sie o ten rog
 local h = handles.main local sx, sy = RECT(h) local bx, by = RECT(ns.bars.main) assert(math.abs(sx - bx) < 1 and math.abs(sy - by) < 1, "uchwyt lezy na pasku")
 h.scripts.OnDragStart(h) h:ClearAllPoints() h:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 52, -33) step(0.1)
@@ -301,15 +301,15 @@ local ns = NS
 assert(ns.db.plates.style == "soft" and ns.db.plates.width == 130, "ustawienia z 1.0.0")
 step(4)
 local function sweep()
-    for _, page in ipairs({ "place", "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do
+    for _, page in ipairs({ "place", "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "bars", "chat", "general" }) do
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 30 do
+            for _ = 0, 42 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 117 or 63), page .. n)
+            assert(n == (page == "style" and 157 or 83), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
@@ -398,16 +398,102 @@ local c = hud.look.colors.mana local before = c[1] r = find("Mana") click(r) ass
 click(find("Przywroc domyslny")) eq(hud.look.gloss, 1) eq(hud.style, "wing")
 -- strona stylow: osobny styl mocy, ponowny klik, filtr
 ns.OpenPage("style") click(ns.chips[2]) for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.kind, "side") end end click(ns.tiles[2]) eq(hud.look.power, ns.tiles[2].style.key) eq(hud.style, "wing") click(ns.tiles[2]) eq(hud.look.power, "same")
-click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 6)
+click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 18)
 -- podglad: wlasciwy dla strony, gasnie razem z oknem, miesci sie w panelu
 local function fits(f) local a, b, c, d = RECT(f) local e, g, h, i = RECT(ns.options.preview) assert(a >= e - 1 and b >= g - 1 and c <= h + 1 and d <= i + 1, "podglad wystaje") end
 for _, s in ipairs(ns.styles) do hud.style = s.key ns.ApplyHud() step(0.05) for _, u in pairs(ns.hudPreview.sides) do fits(u.health) fits(u.power) fits(u.cast) end end
 assert(vis(ns.hudPreview)) ns.OpenPage("platelook") step(0.1) assert(not ns.hudPreview.shown and vis(ns.samples[1]) and vis(ns.samples[3])) plates.width, plates.scale = 220, 2 ns.ApplyPlates() step(0.1) for _, p in ipairs(ns.samples) do fits(p) end
 ns.options:Hide() assert(not ns.samples[1].shown) ns.ApplyPlates() step(1) assert(not ns.samples[1].shown)
 
---== Wylaczone moduly
--- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false } } } }
+--== Rangi: elite, rare, boss
 local ns = NS
-assert(not ns.hud and not ns.plates and not ns.bars.main) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
-newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do ns.OpenPage(page) step(0.1) end
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local look = ns.db.plates.look
+local function rank(p) return p.dragon.shown and p.dragon.tex:match("rank_(%a+)") or nil end
+local function add(name, o) local f = newPlate(name, o) step(0.1) return ns.plates[f] end
+local mob, elite, rare, both, boss = add("Wilk"), add("Ogr", { elite = true }), add("Broken Tooth"), add("Dirkee", {}), add("Krol Lisz", { elite = true, boss = true })
+eq(rank(mob), nil) eq(rank(elite), "elite") eq(rank(rare), "rare") eq(rank(boss), "boss") assert(ns.rares["Dirkee"] and rank(both) == ns.rares["Dirkee"])
+-- rare elite: gra pokazuje znak elite, nazwa rozstrzyga
+local name for k, v in pairs(ns.rares) do if v == "rareelite" then name = k break end end eq(rank(add(name, { elite = true })), "rareelite")
+-- srebrna poswiata tylko przy rare, w trybie all takze przy elite
+local function glow(p) return p.health.mode ~= nil and p.health.halo.vc end
+eq(rare.health.halo.vc[3], 1) assert(elite.health.halo.vc[3] ~= 0.25) look.rankGlow = "all" ns.ApplyPlates() step(0.1) eq(elite.health.halo.vc[3], 0.25)
+look.rankGlow = "none" ns.ApplyPlates() step(0.1) assert(rare.health.halo.vc[3] ~= 1 or rare.health.halo.vc[1] ~= 0.8) look.rankGlow = "rare"
+-- nieznana nazwa: poznana na celu, zapamietana, dziala dalej bez celu; lista moze sie mylic
+local new = add("Rzadki Potwor") eq(rank(new), nil) UNITS.target = { guid = "R1", name = "Rzadki Potwor", hp = 1, max = 1, react = 2, level = 80, kind = "rare" } fire("PLAYER_TARGET_CHANGED") step(0.2) eq(rank(new), "rare") eq(BystanderViewDB.ranks["Rzadki Potwor"], "rare")
+assert(ns.sides.target.rank.shown and ns.sides.target.rank.tex:find("rank_rare$") and ns.sides.target.name.text:find("Rare")) ns.db.hud.rank = false step(0.1) assert(not ns.sides.target.rank.shown and not ns.sides.target.name.text:find("Rare")) ns.db.hud.rank = true
+UNITS.target = { guid = "R2", name = "Broken Tooth", hp = 1, max = 1, react = 2, level = 80 } fire("PLAYER_TARGET_CHANGED") step(0.2) eq(rank(rare), nil) eq(rank(new), "rare") eq(BystanderViewDB.ranks["Broken Tooth"], "normal") assert(not ns.sides.target.rank.shown)
+UNITS.target = { guid = "R3", name = "Ogr", hp = 1, max = 1, react = 2, level = 80, kind = "elite" } fire("PLAYER_TARGET_CHANGED") step(0.2) eq(BystanderViewDB.ranks.Ogr, nil) assert(ns.sides.target.name.text:find("80+", 1, true))
+-- gracz o nazwie rzadkiego potwora
+UNITS.mouseover = { guid = "PL", name = "Brack", player = true, class = "MAGE", hp = 1, max = 1, react = 2, level = 80, kind = "normal" } fire("UPDATE_MOUSEOVER_UNIT") eq(BystanderViewDB.ranks.Brack, nil) eq(rank(add("Brack")), nil) UNITS.mouseover = nil UNITS.target = nil fire("PLAYER_TARGET_CHANGED") step(0.1)
+-- nizszy poziom gracza: czaszka z elite to jeszcze nie boss
+LEVEL = 40 eq(ns.PlateRank("Ktos", true, true), "elite") eq(ns.PlateRank("Ktos", nil, true), nil) LEVEL = 80 eq(ns.PlateRank("Ktos", true, true), "boss")
+-- napis, miejsce, brak; znak rajdowy i znacznik celu nie zachodza na smoka
+look.rank = "text" ns.ApplyPlates() step(0.1) eq(rank(elite), nil) assert(elite.name.text:find("Elite|r Ogr")) look.rank = "both" ns.ApplyPlates() step(0.1) eq(rank(elite), "elite") assert(elite.name.text:find("Elite"))
+look.rank, look.rankAt = "dragon", "name" ns.ApplyPlates() step(0.1) assert(not elite.name.text:find("Elite")) do local _, _, r = RECT(elite.dragon) local l, _, q = RECT(elite.name) assert(r <= (l + q) / 2 - elite.name:GetStringWidth() / 2) end
+look.rankAt, look.mark = "right", "mark_gem" UNITS.target = { guid = "R3", name = "Ogr", hp = 1, max = 1, react = 2, level = 80, kind = "elite" } ns.ApplyPlates() step(0.3) assert(elite.target)
+for _, w in ipairs({ 60, 130, 220 }) do for _, k in ipairs({ 0.5, 1, 2.5 }) do ns.db.plates.width, look.rankSize = w, k ns.ApplyPlates() step(0.1)
+    local _, _, bar = RECT(elite) local _, _, mark = RECT(elite.marks[2]) local l, _, r = RECT(elite.dragon) local raid = RECT(elite.raid) assert(l >= bar - 1 and l >= mark - 1 and raid >= r - 1, w .. " " .. k) end end
+look.rank = "none" ns.ApplyPlates() step(0.1) eq(rank(elite), nil) eq(rank(boss), nil)
+
+--== Czat
+-- przed: SAVED[1] = { 380, 150, "BOTTOMLEFT", 10, 60 } FCF_RestorePositionAndDimensions(ChatFrame1)
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local cfg, one = ns.db.chat, ChatFrame1 step(0.2)
+-- bez zmian gracza okno zostaje tam, gdzie bylo; stare tekstury i przyciski znikaja
+local l, b, r, t = RECT(one) eq(l, 10) eq(b, 60) eq(r, 390) eq(cfg.width, 380) eq(cfg.height, 150) assert(not ns.db.pos.chat and not cfg.sized) eq(ns.Where("chat"), 200 - 1365 / 2)
+eq(ChatFrame1Background.tex, nil) eq(ChatFrame1TabSelectedLeft.tex, nil) eq(ChatFrame1Tab.leftHighlightTexture.tex, nil) eq(ChatFrame1EditBoxFocusMid.tex, nil) assert(not vis(ChatFrame1ButtonFrame) and not vis(FriendsMicroButton))
+cfg.buttons = true ns.ApplyChat() assert(vis(ChatFrame1ButtonFrame) and FriendsMicroButton.parent == UIParent) cfg.buttons = false ns.ApplyChat()
+-- ramka obejmuje tekst z odstepem, dziewiec pol sklada sie w calosc bez dziur
+local s = ns.chat.skins[one] local a, d, c, e = RECT(s.panel.box) eq(a, l - 8) eq(d, b - 8) eq(c, r + 8) eq(e, t + 8)
+for _, st in ipairs(ns.chatStyles) do for _, k in ipairs({ 0.5, 1, 2 }) do cfg.style, cfg.border = st.key, k ns.ApplyChat()
+    for _, p in ipairs({ s.panel, s.tabPanel, s.editPanel }) do local q = p.layers._r local function R(i) return { RECT(q[i]) } end local x, m = R(1), R(5)
+        assert(q[1].tex:find("chat_" .. st.key .. "_r")) eq(p.layers._g[1].tex ~= nil, st.glow or false)
+        for _, v in ipairs({ { 2, 1, 1, 3 }, { 3, 1, 2, 3 }, { 5, 1, 4, 3 }, { 6, 1, 5, 3 }, { 1, 2, 4, 4 }, { 5, 2, 8, 4 }, { 6, 2, 9, 4 } }) do assert(math.abs(R(v[1])[v[2]] - R(v[3])[v[4]]) < 0.01, st.key .. v[1]) end
+        assert(m[3] > m[1], "za maly panel") end end end cfg.style, cfg.border = "soft", 1 ns.ApplyChat()
+assert(math.abs(s.panel.layers._b[1].alpha - 0.6) < 0.01) assert(ChatFrame1Tab.fs.tcol[3] < 0.5 and ChatFrame2Tab.fs.tcol[1] == 0.65)
+-- zakladki nad ramka, pole pisania pod nia albo nad zakladkami
+do local _, y = RECT(GENERAL_CHAT_DOCK) assert(y >= e) local _, _, _, top = RECT(one.editBox) assert(top <= d) cfg.edit = "top" ns.ApplyChat() local _, low = RECT(one.editBox) assert(low >= y + 26) cfg.edit = "bottom" ns.ApplyChat() end
+-- czcionka, rozmiar liter z menu gry, zdarzenia gry nie cofaja ustawien
+cfg.font, cfg.face, cfg.outline = 18, "friz", "thick" ns.ApplyChat() for _, f in ipairs({ one, ChatFrame2, ChatFrame3, one.editBox, ChatFrame1EditBoxHeader }) do eq(f.font, 18) eq(f.face, "Fonts\\FRIZQT__.TTF") eq(f.outline, "THICKOUTLINE") end
+one.font = 14 fire("UPDATE_CHAT_WINDOWS") step(0.1) eq(one.font, 18) FCF_SetChatWindowFontSize({ value = 12 }, one) eq(cfg.font, 12) FCF_SetChatWindowFontSize(nil, one, 16) step(0.1) eq(cfg.font, 12) eq(one.font, 12)
+-- X, Y, rozmiar: lewy dolny rog stoi, gra nie przestawia okna, cofniecie wraca do polozenia z gry
+ns.db.grid = false assert(ns.Shift("chat", 25, 40)) eq(one:GetLeft(), 35) eq(one:GetBottom(), 100) UIParent_ManageFramePositions() eq(one:GetLeft(), 35) FCF_RestorePositionAndDimensions(one) eq(one:GetLeft(), 35)
+cfg.width = 500 ns.SizeChat() eq(one.w, 500) eq(one.h, 150) eq(one:GetLeft(), 35) assert(cfg.sized) FCF_RestorePositionAndDimensions(one) eq(one.w, 500)
+SlashCmdList.BYSTANDERVIEW("ruch") local h for _, f in ipairs(FRAMES) do if f.e and f.e.key == "chat" then h = f end end assert(vis(h) and vis(h.grip)) for _, f in ipairs(FRAMES) do if f.e and f.e.key ~= "chat" then assert(not f.grip) end end
+CURSOR = 100 h.grip.scripts.OnMouseDown(h.grip) CURSOR = 160 step(0.1) h.grip.scripts.OnMouseUp(h.grip) CURSOR = 5 eq(one.w, 560) eq(one:GetLeft(), 35) h.scripts.OnMouseWheel(h, -1) eq(one.w, 540) eq(h.w, 540)
+click(h, "RightButton") eq(BystanderViewOptions.shown, true) SlashCmdList.BYSTANDERVIEW("ruch") ns.ResetPosition("chat") eq(one:GetLeft(), 10) eq(one:GetBottom(), 60) eq(one.w, 540)
+-- gracz przeciagnal okno sposobem z gry
+one:ClearAllPoints() one:SetPoint("BOTTOMLEFT", 300, 200) one.w = 420 FCF_SavePositionAndDimensions(one) eq(cfg.width, 420) assert(math.abs(one:GetLeft() - 300) < 1) assert(ns.db.pos.chat)
+-- wiadomosci
+local function say(text, frame) (frame or one):AddMessage(text, 1, 0.5, 0.2, 7) return (frame or one).last end
+eq(say("|Hchannel:channel:2|h[2. Handel - Miasto]|h |Hplayer:Ktos|h[Ktos]|h: hej"), "|Hchannel:channel:2|h[2]|h |Hplayer:Ktos|h[Ktos]|h: hej") eq(one.args[4], 7) eq(say("|Hchannel:raid|h[Raid Leader]|h x"), "|Hchannel:raid|h[RL]|h x")
+eq(say("|Hchannel:Guild|h[\197\129owcy]|h x"), "|Hchannel:Guild|h[\197\129]|h x") eq(say("wejdz na https://a.pl/x?y=1%20z, ok"), "wejdz na |cff66ccff|Hbvurl:https://a.pl/x?y=1%20z|h[https://a.pl/x?y=1%20z]|h|r, ok")
+eq(say("bez adresu: 1.5 www. |cffffffff|Hitem:1|h[Miecz]|h|r"), "bez adresu: 1.5 www. |cffffffff|Hitem:1|h[Miecz]|h|r") eq(say(nil), nil)
+cfg.time = "%H:%M" eq(say("a"), "|cff80808012:34|r a") cfg.time, cfg.short, cfg.links = "none", false, false eq(say("|Hchannel:raid|h[Raid]|h www.x.pl"), "|Hchannel:raid|h[Raid]|h www.x.pl") cfg.short, cfg.links = true, true eq(say("[Combat] www.x.pl", ChatFrame2), "[Combat] www.x.pl")
+-- klik w adres, zwykly link, kopiowanie, przewijanie
+one.scripts.OnHyperlinkClick(one, "bvurl:www.x.pl", "t", "LeftButton") eq(FOCUS.text, "www.x.pl") assert(BystanderViewChatCopy.shown and FOCUS.lit) one.scripts.OnHyperlinkClick(one, "item:5", "t", "LeftButton") eq(LINKS[1], "item:5")
+SlashCmdList.BYSTANDERVIEW("kopiuj") step(0.2) assert(FOCUS.text:find("[2] [Ktos]: hej", 1, true) and FOCUS.text:find("[Miecz]", 1, true) and not FOCUS.text:find("|", 1, true)) for i = 1, 400 do say("w" .. i) end eq(#ns.chat.history[one], 300) click(select(1, BystanderViewChatCopy).done) assert(not BystanderViewChatCopy.shown)
+HOVER[one] = true step(0.3) assert(vis(s.copy) and not s.down.shown) one.scripts.OnMouseWheel(one, 1) step(0.3) assert(vis(s.down)) click(s.down) step(0.3) assert(not s.down.shown) SHIFT = true one.scripts.OnMouseWheel(one, 1) eq(one.at, 99) one.scripts.OnMouseWheel(one, -1) SHIFT = false eq(one.at, 0) HOVER[one] = nil step(0.3) assert(not s.copy.shown)
+-- kolory klas nadpisane i przywrocone
+eq(ChatTypeInfo.SAY.colorNameByClass, true) cfg.classes = false ns.ApplyChat() eq(ChatTypeInfo.SAY.colorNameByClass, false) eq(ChatTypeInfo.GUILD.colorNameByClass, true)
+-- okno szeptu dostaje wyglad, zostaje przy swoim kolorze; odczepione okno ma wlasna ramke
+local w = FCF_OpenTemporaryWindow() step(0.1) assert(ns.chat.skins[w]) eq(w.font, cfg.font) eq(ChatFrame4Tab.fs.tcol[2], 0.5) say("x", w) eq(#ns.chat.history[w], 1)
+FCF_UnDockFrame(ChatFrame2) ChatFrame2:ClearAllPoints() ChatFrame2:SetPoint("BOTTOMLEFT", 700, 300) ChatFrame2:Show() step(0.1) eq((RECT(ns.chat.skins[ChatFrame2].panel.box)), 692) eq(select(4, RECT(ns.chat.skins[ChatFrame2].panel.box)), 300 + 120 + 8 + 24) assert(select(2, RECT(ChatFrame2Tab)) >= 300 + 120 + 8)
+-- walka niczego nie blokuje, strona stylow i podglad, zestaw i cofniecie
+combat(true) cfg.style = "gold" ns.ApplyChat() UIParent_ManageFramePositions() ns.Shift("chat", 5, 5) combat(false)
+ns.OpenPage("chatstyle") step(0.1) assert(vis(ns.chatPreview)) local n = 0 for _ = 0, 5 do for _, x in ipairs(ns.tiles) do if x.shown then click(x) n = n + 1 eq(cfg.style, x.style.key) assert(vis(x.chat) and not x.bars[1].shown) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end assert(n >= 25) ns.OpenPage("style") assert(not ns.tiles[1].chat.shown and ns.tiles[1].bars[1].shown and not ns.chatPreview.shown)
+local own, pos = cfg.style, ns.db.pos.chat ns.UseSet(ns.themes[2], "both") eq(cfg.style, "gold") eq(cfg.font, 12) eq(ns.db.pos.chat, pos) cfg.accent[1] = 0.1 eq(ns.themes[2].chat.accent[1], 1) ns.Undo() eq(cfg.style, own) ns.UseSet(ns.themes[3], "hud") eq(cfg.style, own) ns.UseSet(ns.themes[3], "chat") eq(cfg.style, "ice") eq(ns.db.plates.style, "soft") ns.UseSet({ hud = { style = "arc" } }, "both") eq(cfg.style, "ice") ns.options:Hide() assert(not ns.chatPreview.shown)
+for _, x in ipairs(ns.themes) do assert(ns.ChatStyle(x.chat.style), x.name) end
+
+--== Czat: inny dodatek juz go ubiera
+-- przed: ADDONS.Chatter = 1
+local ns = NS assert(not ns.chat and ChatFrame1Background.tex) ns.OpenPage("chat") step(0.1) assert(ns.optionRows[1].item.label:find("Chatter")) ns.OpenPage("chatstyle") step(0.1)
+
+--== Wylaczone moduly
+-- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false }, chat = { on = false } } } }
+local ns = NS
+assert(not ns.hud and not ns.plates and not ns.bars.main and not ns.chat and ChatFrame1Background.tex) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
+newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "chatstyle", "chat", "general" }) do ns.OpenPage(page) step(0.1) end
 SlashCmdList.BYSTANDERVIEW("styl 2") SlashCmdList.BYSTANDERVIEW("ruch") SlashCmdList.BYSTANDERVIEW("test") SlashCmdList.BYSTANDERVIEW("reset")

@@ -246,6 +246,55 @@ local function shapeMarks(p, w, h)
     return side + size
 end
 
+-- Smok elite albo rare: przy prawym koncu paska (za znacznikiem celu, gdy jest) albo przed nazwa.
+-- Znak rajdowy ustepuje mu miejsca.
+local function placeRank(p)
+    local on = p.rank and (look.rank == "dragon" or look.rank == "both")
+    local size = cfg.height * 2 * look.rankSize
+    local named = look.rankAt == "name" and look.name == "top"
+    local x = p.marked and p.side - 2 or wings(cfg.width) - 1
+    if on then
+        p.dragon:SetTexture(ns.MEDIA .. "rank_" .. p.rank)
+        p.dragon:SetWidth(size)
+        p.dragon:SetHeight(size)
+        p.dragon:ClearAllPoints()
+        if named then
+            p.dragon:SetPoint("RIGHT", p.name, "CENTER", -p.name:GetStringWidth() / 2 - 2, 1)
+        else
+            p.dragon:SetPoint("LEFT", p, "RIGHT", x, 1)
+        end
+        p.dragon:Show()
+    else
+        p.dragon:Hide()
+    end
+    if p.raid then p.raid:SetPoint("LEFT", p, "RIGHT", max(12, p.side, on and not named and x + size + 2 or 0), 0) end
+end
+
+local function setRank(p, rank)
+    if rank == p.rank then return end
+    p.rank = rank
+    p.said = nil                                        -- nazwa ma zalezec od rangi
+end
+
+-- Poziom i slowo rangi przed nazwa.
+local function prefix(p, level)
+    local text, rank = "", p.rank
+    if cfg.level then text = "|cff999999" .. level .. "|r " end
+    if rank and (look.rank == "text" or look.rank == "both") then text = text .. ns.RankText(rank) .. " " end
+    return text
+end
+
+-- Poswiata rangi, gdy pasek nie swieci celem ani zagrozeniem.
+local function rankHalo(p)
+    local rank = p.rank
+    if rank and (look.rankGlow == "all" or look.rankGlow == "rare" and (rank == "rare" or rank == "rareelite")) then
+        local c = ns.RANKS[rank].color
+        p.health:Halo(c[1], c[2], c[3], 0.9)
+    else
+        p.health:Halo()
+    end
+end
+
 local function shape(p)
     local w, h = cfg.width, cfg.height
     p:SetScale(cfg.scale)
@@ -260,7 +309,7 @@ local function shape(p)
     ns.SizeIcon(p.spellBox, h * 2.1, cfg.shadow)
     p.side = max(6, shapeMarks(p, w, h) + 3)
     p.spellBox:SetPoint("TOPRIGHT", p, "TOPLEFT", -p.side, 1)
-    if p.raid then p.raid:SetPoint("LEFT", p, "RIGHT", max(12, p.side), 0) end
+    placeRank(p)
     p.mist:SetAlpha(cfg.shadow * 0.6)
     shapeText(p, w, h)
     ns.SetFont(p.spellName, look, max(8, floor(h * look.third * 0.8)))
@@ -309,6 +358,8 @@ local function parts(p)
     p.mist:SetPoint("CENTER", p.name, "CENTER", 0, -1)
     p.mist:SetHeight(20)
     p.pct = ns.Text(top, 10, "CENTER", true)
+    p.dragon = top:CreateTexture(nil, "OVERLAY")        -- znak rangi
+    p.dragon:Hide()
     p.marks = {}
     for i = 1, 2 do
         p.marks[i] = top:CreateTexture(nil, "ARTWORK")
@@ -322,6 +373,7 @@ local function setName(p, text)
     p.said = text
     p.name:SetText(text)
     p.mist:SetWidth(p.name:GetStringWidth() + 26)
+    placeRank(p)
 end
 
 local function build(plate)
@@ -509,6 +561,7 @@ local function setTarget(p, now, on, others)
     local marked = on and look.mark ~= "none"
     if marked ~= p.marked then
         p.marked = marked
+        placeRank(p)
         for _, t in ipairs(p.marks) do if marked then t:Show() else t:Hide() end end
     end
     if on then
@@ -524,7 +577,8 @@ local function update(p, now)
     local v = high > low and (p.bar:GetValue() - low) / (high - low) or 0
     setValue(p, v, p.bar:GetValue())
     p.health:Tint(color(p))
-    setName(p, (cfg.level and "|cff999999" .. levelText(p) .. "|r " or "") .. p.label)
+    setRank(p, not p.isPlayer and ns.PlateRank(p.label, p.elite:IsShown(), p.skull:IsShown()) or nil)
+    setName(p, prefix(p, levelText(p)) .. p.label)
     setTarget(p, now, p.target, UnitExists("target"))
     if p.target then
         strata(p, "LOW")
@@ -533,7 +587,7 @@ local function update(p, now)
             local r, g, b = p.threat:GetVertexColor()
             p.health:Halo(r, g, b, cfg.fx and 0.8 + 0.2 * math.sin(now * 6) or 1)
         else
-            p.health:Halo()
+            rankHalo(p)
         end
         strata(p, "BACKGROUND")
     end
@@ -545,6 +599,7 @@ end
 local function onShow(plate)
     local p = plates[plate]
     p.guid, p.isPlayer, p.target, p.sure = nil, nil, nil, 0
+    p.said = nil
     hideBlizzard(p)
     p.cast:Hide()
     update(p, GetTime())
@@ -630,27 +685,29 @@ local function onUpdate(_, elapsed)
 end
 
 ---------------------------------------------------------------------------
--- Przyklady w oknie opcji: cel, ranny przeciwnik obok i boss z zagrozeniem
+-- Przyklady w oknie opcji: cel elite, rare, ranny gracz i boss z zagrozeniem
 ---------------------------------------------------------------------------
 local SAMPLES = {
-    { name = "Przeciwnik", level = "80", class = "WARLOCK", hp = 0.62, max = 24100, y = 96, target = true,
+    { name = "Straznik", level = "80+", hp = 0.62, max = 24100, y = 96, target = true, rank = "elite",
       icons = { { "cc", 118, 8 }, { "def", 642, 11 }, { "off", 1719, 9 }, { "mine", 172, 15 }, { "use", 42292, 95 } } },
-    { name = "Ghul", level = "79", hp = 0.17, max = 12600, y = -28, quiet = true, icons = { { "mine", 172, 6 } } },
-    { name = "Krol Lisz", level = "??", hp = 0.88, max = 17400000, y = -136, threat = true, icons = { { "off", 1719, 9 }, { "def", 642, 11 } } },
+    { name = "Broken Tooth", level = "37", hp = 0.45, max = 12600, y = 14, quiet = true, rank = "rare", icons = { { "mine", 172, 6 } } },
+    { name = "Mag", level = "80", class = "MAGE", hp = 0.17, max = 21000, y = -66, quiet = true, icons = {} },
+    { name = "Krol Lisz", level = "??", hp = 0.88, max = 17400000, y = -146, threat = true, rank = "boss", icons = { { "off", 1719, 9 }, { "def", 642, 11 } } },
 }
 
 local function drawSample(p, s, room)
     shape(p)
     -- pasek na srodku, po lewej ozdoby, znacznik i ikona czaru: calosc musi sie zmiescic
-    local half = cfg.width / 2 + p.side + cfg.height * 2.1 + 6
+    local half = cfg.width / 2 + p.side + cfg.height * 2.1 * max(1, look.rankSize) + 6
     p.fit = math.min(1, room / 2 / (half * cfg.scale * (s.target and look.big or 1)))
     p.zoom = nil
     setTarget(p, 0, s.target, true)
     local c = s.class and cfg.classColor and RAID_CLASS_COLORS[s.class]
     if c then p.health:Tint(c.r, c.g, c.b) else p.health:Tint(unpack(look.colors.enemy)) end
+    setRank(p, s.rank)
     setValue(p, s.hp, s.hp * s.max)
-    if s.threat and cfg.threat then p.health:Halo(1, 0.1, 0.05, 1) elseif not s.target then p.health:Halo() end
-    setName(p, (cfg.level and "|cff999999" .. s.level .. "|r " or "") .. s.name)
+    if s.threat and cfg.threat then p.health:Halo(1, 0.1, 0.05, 1) elseif not s.target then rankHalo(p) end
+    setName(p, prefix(p, s.level) .. s.name)
     local now = GetTime()
     p.fakes = {}
     for i, a in ipairs(s.icons) do

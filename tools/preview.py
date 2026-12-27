@@ -5,9 +5,11 @@
 
 Czcionka to Arial Narrow z systemu, a w miejscu ikon gry sa kolorowe pola.
 """
+import os
 import re
 import sys
 import zlib
+from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
@@ -156,13 +158,14 @@ def join(images, cols, gap=6, back=(24, 25, 28)):
     return out
 
 
+NOCHAT = "for _,n in ipairs(CHAT_FRAMES) do _G[n].shown=false _G[n..'Tab'].shown=false end"
 SCENE = """
 UNITS.player.hp=21400 UNITS.player.max=26800 UNITS.player.pw=9100 UNITS.player.pmax=13000 UNITS.player.combat=true COMBO=3
 UNITS.target={guid="T",name="Przeciwnik",class="MAGE",player=true,hp=15200,max=24100,pw=9000,pmax=15000,ptype=0,level=80,react=2}
 CASTS.target={name="Kula ognia",from=NOW*1000-900,to=NOW*1000+60000}
 AURAS.targetHELPFUL={{name="A",icon="a1"},{name="B",icon="a2"},{name="C",icon="a5"}} AURAS.targetHARMFUL={{name="D",icon="a3",who="player",dur=20,ends=NOW+19},{name="E",icon="a4"}}
-fire("PLAYER_TARGET_CHANGED") for i=1,10 do _G["ShapeshiftButton"..i].shown=false _G["PetActionButton"..i].shown=false end
-"""
+%s fire("PLAYER_TARGET_CHANGED") for i=1,10 do _G["ShapeshiftButton"..i].shown=false _G["PetActionButton"..i].shown=false end
+""" % NOCHAT
 
 
 def hud(themes):
@@ -187,6 +190,7 @@ def hud(themes):
 
 def plates(themes):
     lua = start()
+    lua.execute(NOCHAT)
     lua.execute("""PLAYERS.P1="MAGE" UNITS.target={guid="P1",name="Frostina",class="MAGE",player=true,hp=62,max=100}
     newPlate("Frostina",{x=-190,y=0,hp=14900,max=24000}) newPlate("Zlodziej",{x=0,y=0,hp=4200,max=12000,color={1,1,0},alpha=0.99}) newPlate("Lord Marrowgar",{x=210,y=8,hp=88,boss=true,alpha=0.99})
     NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false
@@ -205,9 +209,41 @@ def plates(themes):
     return shots
 
 
+def ranks():
+    """Oznaczenia rang na nameplatach i przy celu, w kilku stylach."""
+    shots = []
+    for style, look in (("soft", 'rank="dragon"'), ("gold", 'rank="both"'), ("castle", 'rank="dragon" L.rankAt="name"'), ("tron", 'rank="text" L.rankGlow="all"')):
+        lua = start()
+        lua.execute(NOCHAT)
+        lua.execute(f"""local L=NS.db.plates.look L.{look} NS.db.plates.style="{style}" NS.db.plates.scale=1.15 NS.ApplyPlates()
+        NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false
+        newPlate("Wilk",{{x=-430,hp=80,color={{1,1,0}}}}) newPlate("Ogr",{{x=-215,hp=70,elite=true}}) newPlate("Broken Tooth",{{x=0,hp=90}}) newPlate("Vyragosa",{{x=215,hp=55,elite=true}}) newPlate("Krol Lisz",{{x=430,hp=88,elite=true,boss=true}}) step(1)""")
+        shots.append(Shot(lua, (145, 350, 1220, 415), 1.3).save())
+    return join(shots, 1)
+
+
+CHAT = ["|cffffc0c0[2]|r [|cffff7d0aMruk|r]: szukam grupy do ICC 25, tank i healer", "|cff40ff40[G]|r [|cff69ccf0Liselle|r]: czesc wszystkim!",
+        "|cffaaaaff[P]|r [|cfff58cbaTarcza|r]: gotowi?", "|cffaaaaff[P]|r [|cffabd473Lowca|r]: tak", "|cffff80ff[Szept]|r [|cffc79c6eTopor|r]: |cff66ccff[www.warmane.com]|r",
+        "|cff40ff40[G]|r [|cffffffffKaplan|r]: rajd o 20:00", "|cff00aa00Otrzymujesz lup:|r |cffa335ee[Miecz z Mrozu]|r"]
+
+
+def chat(style):
+    lua = start()
+    lines = "{" + ",".join(f'"{t}"' for t in CHAT) + "}"
+    lua.execute(f"""NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false ChatFrame3Tab.shown=false
+    ChatFrame1Tab.fs.text="Ogolny" ChatFrame2Tab.fs.text="Walka" for i=1,2 do local t=_G["ChatFrame"..i.."Tab"] t:ClearAllPoints() t:SetPoint("BOTTOMLEFT",GENERAL_CHAT_DOCK,"BOTTOMLEFT",(i-1)*82,-3) t.fs:SetPoint("CENTER",0,-5) t.level=5 end
+    ChatFrame1EditBoxHeader.text="|cff40ff40Gildia:|r hej" ChatFrame1EditBoxHeader:SetPoint("LEFT",12,0)
+    for _,t in ipairs(NS.themes) do if t.chat.style=="{style}" then NS.UseSet(t,"chat") break end end NS.db.chat.style="{style}" NS.ApplyChat()
+    local up for i,text in ipairs({lines}) do local f=ChatFrame1:CreateFontString(nil,"ARTWORK") NS.SetFont(f,NS.db.chat,14) f:SetText(text) f:SetPoint("TOPLEFT",0,-(i-1)*17) end step(1)""")
+    im = Shot(lua, (6, 50, 488, 262), 1.25).save()
+    ImageDraw.Draw(im).text((im.width - 8, 6), lua.eval(f'NS.ChatStyle("{style}").name'), font=font(20), anchor="ra", fill=(255, 220, 90))
+    return im
+
+
 def moving(what, style):
     lua = start()
     lua.execute(SCENE)
+    lua.execute("ChatFrame1.shown=true")
     lua.execute(f"""NS.db.hud.style="{style}" NS.ApplyHud() NS.SetUnlocked(true,"{what}") step(1.9)
     for _,f in ipairs(FRAMES) do if f.e and f.e.key=="{'target.power' if what == 'parts' else 'target.side'}" then click(f) end end step(0.1)""")
     return Shot(lua, (150, 0, 1215, 768), 1).save()
@@ -215,9 +251,38 @@ def moving(what, style):
 
 def window(page, before="", after=""):
     lua = start()
-    lua.execute(f'step(0.2) for _,b in pairs(NS.bars) do b.shown=false end NS.hud.shown=false {before} NS.OpenPage("{page}") {after} step(2.6)')
+    lua.execute(f'{NOCHAT} step(0.2) for _,b in pairs(NS.bars) do b.shown=false end NS.hud.shown=false {before} NS.OpenPage("{page}") {after} step(2.6)')
     l, b, r, t = crop(lua, "NS.options")
     return Shot(lua, (l - 4, b - 4, r + 268, t + 4), 1.6).save()
+
+
+def stack(a, b):
+    out = Image.new("RGB", (a.width, a.height + b.height))
+    out.paste(a, (0, 0))
+    out.paste(b, (0, a.height))
+    return out
+
+
+def options():
+    wheel = "for _=1,%d do NS.options.scripts.OnMouseWheel(NS.options,-1) end"
+    return join([
+        window("place", 'NS.ApplyHud()'), window("chat", 'NS.db.chat.style="gold" NS.ApplyChat()'),
+        window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
+        window("platestyle", 'NS.db.plates.style="dragon" NS.db.plates.look.mark="mark_blade" NS.db.plates.look.markColor={1,0.5,0.15} NS.ApplyPlates()', wheel % 6)], 1)
+
+
+IMAGES = {
+    "style": lambda: join(hud(False), 9),
+    "nameplates": lambda: join(plates(False), 2),
+    "zestawy": lambda: join([stack(a, b) for a, b in zip(hud(True), plates(True))], 4),
+    "rangi": ranks,
+    "czat": lambda: join([chat(s["key"]) for s in start().eval("NS.chatStyles").values()], 4),
+    "przesuwanie": lambda: join([moving("main", "sidemech"), moving("parts", "sidemech")], 2),
+    "opcje": options,
+}
+
+
+def draw(name): IMAGES[name]().save(DOCS / f"{name}.png", optimize=True)
 
 
 if __name__ == "__main__":
@@ -225,15 +290,4 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:                   # python tools/preview.py strona plik.png [kod Lua]: jedna strona opcji
         window(sys.argv[1], *sys.argv[3:]).save(sys.argv[2])
         sys.exit()
-    join(hud(False), 9).save(DOCS / "style.png", optimize=True)
-    join(plates(False), 2).save(DOCS / "nameplates.png", optimize=True)
-    def stack(a, b):
-        out = Image.new("RGB", (a.width, a.height + b.height))
-        out.paste(a, (0, 0))
-        out.paste(b, (0, a.height))
-        return out
-    join([stack(a, b) for a, b in zip(hud(True), plates(True))], 4).save(DOCS / "zestawy.png", optimize=True)
-    wheel = "for _=1,%d do NS.options.scripts.OnMouseWheel(NS.options,-1) end"
-    join([moving("main", "sidemech"), moving("parts", "sidemech")], 2).save(DOCS / "przesuwanie.png", optimize=True)
-    join([window("place", 'NS.ApplyHud()'), window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
-          window("platestyle", 'NS.db.plates.style="dragon" NS.db.plates.look.mark="mark_blade" NS.db.plates.look.markColor={1,0.5,0.15} NS.ApplyPlates()', wheel % 6)], 1).save(DOCS / "opcje.png", optimize=True)
+    with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool: list(pool.map(draw, IMAGES))

@@ -1,23 +1,24 @@
-BystanderView 1.3.0 - WoW 3.3.5a
+BystanderView 1.4.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
 Po aktualizacji tez uruchom ja od nowa: /reload nie wczyta nowych tekstur
 i style beda puste albo zielone. Nie zmieniaj nazwy folderu.
 Wylacz dodatki, ktore robia to samo (IceHUD, Bartender4, Dominos, TidyPlates,
-PlateBuffs), albo wylacz odpowiedni modul: /bview, strona Ogolne.
+PlateBuffs, Chatter, Prat), albo wylacz odpowiedni modul: /bview, strona Ogolne.
 
 KOMENDY
 /bview          opcje (takze lewy klik na przycisku przy minimapie)
 /bview ruch     przesuwanie paskow, HUD-a i ramek (prawy klik przy minimapie)
 /bview czesci   przesuwanie osobno kazdej czesci HUD-a
-/bview styl 4   styl HUD-a po numerze, od 1 do 117
+/bview styl 4   styl HUD-a po numerze, od 1 do 157
 /bview test     przykladowe dane na HUD-zie
+/bview kopiuj   tekst z czatu do skopiowania
 /bview reset    domyslne polozenie elementow
 
 POLOZENIE
 Przycisk "Przesuwaj mysza" w oknie opcji albo /bview ruch pokazuje czerwone
-pola na paskach akcji, HUD-zie i ramkach:
+pola na paskach akcji, HUD-zie, ramkach i czacie:
   przeciagnij    przesuwa
   kolko myszy    zmienia wielkosc
   klik           wybiera element, panel u gory pokazuje jego X i Y
@@ -35,7 +36,7 @@ Zycie, mana, rzucanie, aury celu, punkty kombinacji, runy, totemy oraz ramki
 peta, celu celu i focusa. Lewy klik na napisach pod paskiem: wybierz jednostke,
 prawy: menu. W stylach poziomych i kulach klika sie sam pasek zycia.
 Przezroczystosc w walce, z celem i w spoczynku ustawia sie osobno.
-Styl wybiera sie z podgladu na stronie "Style HUD-a" (117 do wyboru).
+Styl wybiera sie z podgladu na stronie "Style HUD-a" (157 do wyboru).
 
 NAMEPLATE'Y
 Nameplate'y wrogow wlacza klawisz V, sojusznikow Shift+V.
@@ -45,7 +46,7 @@ Ikony nad nameplate'em pokazuja uzyte umiejetnosci i pozostaly czas:
   szara            cooldown gracza (trinket, kick, blink; domyslnie wylaczone)
 
 Ikona ciemnieje od gory, gdy czas sie konczy, a w ostatnich 3 sekundach miga.
-Styl wybiera sie na stronie "Style nameplate'ow" (63 do wyboru).
+Styl wybiera sie na stronie "Style nameplate'ow" (83 do wyboru).
 
 Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - graczy dodatek rozpoznaje po nazwie, a potwory o tej samej nazwie dopiero,
@@ -54,10 +55,34 @@ Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
   focusa i jednostki pod mysza,
 - umiejetnosc uzyta poza zasiegiem dziennika walki sie nie pojawi.
 
+ELITE I RARE
+Obok nameplate'a stoi smok, tak jak na oryginalnej ramce celu:
+  zloty smok                      elite
+  srebrny smok i srebrna poswiata rare
+  srebrny smok, zlote skrzydlo    rare elite
+  czaszka z rogami                boss
+  bez znaku                       zwykly przeciwnik
+To samo widac przy nazwie celu na HUD-zie. Na stronie "Wyglad plate'ow"
+mozna wybrac smoka, napis albo oba, miejsce, wielkosc i poswiate paska.
+Gra 3.3.5a pokazuje na nameplacie tylko elite. Rare dodatek poznaje po nazwie
+z listy 512 potworow (nazwy angielskie). Kazdego innego zapamieta, gdy raz
+wezmiesz go na cel albo najedziesz na niego mysza.
+
+CZAT
+Strona "Style czatu": 25 ramek. Strona "Czat": rozmiar, czcionka, wielkosc
+i obrys liter, kolor i krycie tla, ramka, zakladki, pole pisania pod oknem
+albo nad nim, znikanie wiadomosci, godzina, krotkie nazwy kanalow, kolory klas.
+Przesuwanie: /bview ruch, pole "Czat". Zolty rog "+" rozciaga okno, kolko
+zmienia rozmiar. Dopoki nic nie zmienisz, okno stoi tam, gdzie w grze.
+Kolko myszy przewija (Shift: na poczatek lub koniec, Ctrl: cala strona).
+Klik w adres strony i przycisk "Kopiuj" otwieraja okno z tekstem do skopiowania.
+Przyciski gry obok czatu sa ukryte, wraca je opcja na dole strony.
+Czcionki Morpheus i Skurri moga nie miec polskich liter.
+
 ZESTAWY
-Strona "Zestawy" zmienia caly wyglad jednym klikiem: 22 gotowe (Korona,
+Strona "Zestawy" zmienia caly wyglad jednym klikiem: 32 gotowe (Korona,
 Cyberpunk, Neonowa ulica, Haker, Feniks, Minimalizm...). Mozna wczytac
-zestaw tylko do HUD-a albo tylko do nameplate'ow i cofnac ostatnia zmiane.
+zestaw tylko do HUD-a, nameplate'ow albo czatu i cofnac ostatnia zmiane.
 "Zapisz obecny wyglad" tworzy wlasny zestaw. Wlasne zestawy widza wszystkie
 postacie na koncie.
 

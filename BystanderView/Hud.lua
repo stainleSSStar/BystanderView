@@ -34,7 +34,7 @@ local PARTS = {
 ---------------------------------------------------------------------------
 local FAKE = {
     player = { name = "Ty", class = "PALADIN", hp = 21400, hpmax = 26800, pw = 9100, pwmax = 13000, ptype = 0, level = 80 },
-    target = { name = "Przeciwnik", class = "WARLOCK", hp = 13900, hpmax = 24100, pw = 11800, pwmax = 14000, ptype = 0, level = 80 },
+    target = { name = "Przeciwnik", rank = "elite", hp = 13900, hpmax = 24100, pw = 11800, pwmax = 14000, ptype = 0, level = 80 },
     pet = { name = "Pet", hp = 9000, hpmax = 12000, pw = 60, pwmax = 100, ptype = 2, level = 80 },
     targettarget = { name = "Cel celu", class = "PRIEST", hp = 15000, hpmax = 21000, pw = 0, pwmax = 0, ptype = 0, level = 80 },
     focus = { name = "Focus", class = "MAGE", hp = 17000, hpmax = 20000, pw = 0, pwmax = 0, ptype = 0, level = 80 },
@@ -66,6 +66,7 @@ local function read(unit)
     d.ptype = UnitPowerType(unit)
     d.pw, d.pwmax = UnitPower(unit), UnitPowerMax(unit)
     d.level = UnitLevel(unit)
+    d.rank = ns.UnitRank(unit)
     if not UnitIsConnected(unit) then d.state = "Offline" elseif UnitIsDeadOrGhost(unit) then d.state = "Martwy" end
     return d
 end
@@ -98,10 +99,9 @@ end
 
 local function title(d)
     local level = d.level and (d.level < 0 and "??" or d.level) or ""
-    if not d.fake then
-        local kind = UnitClassification(d.unit)
-        if kind == "worldboss" then level = "Boss" elseif kind == "elite" or kind == "rareelite" then level = level .. "+" end
-    end
+    local rank = d.rank
+    if rank == "elite" or rank == "rareelite" then level = level .. "+" end
+    if rank == "boss" then level = ns.RankText(rank) elseif rank and cfg.rank then level = level .. " " .. ns.RankText(rank) end
     return "|cff999999" .. level .. "|r " .. (d.name or "")
 end
 
@@ -279,6 +279,8 @@ local function dressSide(s)
     ns.SetFont(s.pw, look, max(8, f - 2))
     ns.SetFont(s.castText, look, max(8, f - 2))
     s.name:SetHeight(f + 2)
+    s.rank:SetWidth(f * 2)
+    s.rank:SetHeight(f * 2)
 end
 
 local function placeClicks()
@@ -556,6 +558,7 @@ local function setSideShown(s, on)
         s.castIcon:Hide()
         for _, t in ipairs({ s.name, s.hp, s.pw, s.castText }) do t:SetText("") end
         s.raid:Hide()
+        s.rank:Hide()
     end
 end
 
@@ -583,6 +586,14 @@ local function drawSide(unit, s, k, d)
     local r, g, b = powerColor(d)
     s.power:Tint(r, g, b)
     s.name:SetText((unit == "target" or cfg.playerName) and title(d) or "")
+    if unit == "target" and d.rank and cfg.rank then
+        s.rank:SetTexture(ns.MEDIA .. "rank_" .. d.rank)
+        s.rank:ClearAllPoints()
+        s.rank:SetPoint("RIGHT", s.name, "CENTER", -s.name:GetStringWidth() / 2 - 3, 1)
+        s.rank:Show()
+    else
+        s.rank:Hide()
+    end
     s.hp:SetText(d.state or number(d.hp, d.hpmax))
     s.pw:SetText(number(d.pw, d.pwmax))
     s.pw:SetTextColor(r * 0.5 + 0.5, g * 0.5 + 0.5, b * 0.5 + 0.5)
@@ -686,6 +697,8 @@ local function newSide(parent, unit)
     s.castIcon:SetWidth(18)
     s.castIcon:SetHeight(18)
     s.castIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    s.rank = top:CreateTexture(nil, "OVERLAY")          -- smok elite albo rare przed nazwa
+    s.rank:Hide()
     s.raid = top:CreateTexture(nil, "OVERLAY")
     s.raid:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
     s.raid:SetWidth(18)

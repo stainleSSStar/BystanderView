@@ -17,7 +17,7 @@ ns.defaults = {
         combat = 1, target = 0.85, idle = 0.35,
         color = "class", numbers = "both", font = 14, playerName = false,
         cast = true, auras = true, points = true, pet = true, tot = true, focus = true,
-        hideBlizzard = true, hideCastBar = true, shadow = 0.8, fx = true,
+        rank = true, hideBlizzard = true, hideCastBar = true, shadow = 0.8, fx = true,
     },
     plates = {
         on = true, style = "soft", width = 130, height = 14, scale = 1, percent = true, level = true,
@@ -219,8 +219,10 @@ ns.On("PLAYER_LOGIN", function()
     ns.CheckStyles()
     ns.InitMove()
     if db.hud.on then ns.InitHud() end
+    ns.InitRanks()
     if db.plates.on then ns.InitPlates() end
     if db.bars.on then ns.InitBars() end
+    if db.chat.on then ns.InitChat() end
     ns.InitOptions()
     if ns.first then
         ns.Print("dziala. |cffffffff/bview|r - opcje i style, |cffffffff/bview ruch|r - przesuwanie. Nameplate'y wrogow wlacza klawisz V.")

@@ -50,7 +50,7 @@ ns.ToPoint = toPoint
 
 -- e: key, name, default = { punkt, x, y }, size() -> szer., wys. na ekranie, apply(), page, scale(krok), center
 -- group: lista w opcjach. part: czesc HUD-a, wtedy at() -> srodek wzgledem srodka ekranu, zoom() -> skala,
--- dir -> w ktora strone odsunac uchwyt, gdy inny juz tam lezy. layer: "parts" albo "main" (domyslnie)
+-- resize(szer., wys.) -> uchwyt dostaje rog do rozciagania. dir -> w ktora strone odsunac uchwyt, gdy inny juz tam lezy. layer: "parts" albo "main" (domyslnie)
 function ns.AddElement(e)
     if not byKey[e.key] then elements[#elements + 1] = e end
     byKey[e.key] = e
@@ -127,6 +127,8 @@ local function placeHandle(h)
     if h.e.part then placePart(h, w, t) else ns.Place(h, h.e.key) end
     h.label:SetWidth(w - 2)                     -- na waskich paskach nazwa lamie sie na wiersze
     h.label:SetText(h.e.short or h.e.name)
+    if h.e.resize and not h.grip then h.grip = ns.NewGrip(h) end
+    if h.grip then if h.e.resize then h.grip:Show() else h.grip:Hide() end end
 end
 
 -- Panel pokazuje wybrany element i jego X, Y.
@@ -190,6 +192,41 @@ local function stop(h)
     h:StopMovingOrSizing()
     dragging(h)
     ns.RefreshHandles()
+end
+
+-- Prawy gorny rog: rozciaga element, lewy dolny zostaje na miejscu.
+function ns.NewGrip(h)
+    local g = CreateFrame("Button", nil, h)
+    g:SetWidth(18)
+    g:SetHeight(18)
+    g:SetPoint("TOPRIGHT", -1, -1)
+    ns.Skin(g, 0.9)
+    g:SetBackdropBorderColor(1, 0.85, 0.3, 1)
+    g.label = ns.Text(g, 12, "CENTER")
+    g.label:SetPoint("CENTER")
+    g.label:SetText("+")
+    local function drag(self)
+        local x, y = GetCursorPosition()
+        local k = UIParent:GetEffectiveScale()
+        h.e.resize(self.w + (x - self.x) / k, self.h + (y - self.y) / k)
+        ns.RefreshHandles()
+    end
+    local function release(self) self:SetScript("OnUpdate", nil) end
+    g:SetScript("OnMouseDown", function(self)
+        self.x, self.y = GetCursorPosition()
+        self.w, self.h = h.e.size()
+        choose(h.e)
+        self:SetScript("OnUpdate", drag)
+    end)
+    g:SetScript("OnMouseUp", release)
+    g:SetScript("OnHide", release)
+    g:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Przeciagnij: zmien rozmiar")
+        GameTooltip:Show()
+    end)
+    g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return g
 end
 
 local function newHandle()

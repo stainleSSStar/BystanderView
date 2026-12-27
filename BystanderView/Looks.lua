@@ -1,7 +1,7 @@
 -- BystanderView - wyglad do dopracowania: ustawienia wspolne dla HUD-a i nameplate'ow, czcionki i zestawy
 local ADDON, ns = ...
 
-local pairs, type = pairs, type
+local pairs, ipairs, type = pairs, ipairs, type
 
 ---------------------------------------------------------------------------
 -- Ustawienia wygladu. Kazdy modul ma wlasna kopie w db.<modul>.look.
@@ -44,6 +44,8 @@ ns.defaults.plates.look = extend({
     mark = "none", markColor = { 1, 1, 1 }, markSize = 1,       -- znacznik i poswiata celu
     big = 1, fade = 1,                                          -- skala celu, widocznosc pozostalych
     iconGap = 4, iconY = 0,
+    rank = "dragon", rankAt = "right", rankSize = 1,            -- elite i rare: dragon, text, both, none; right, name
+    rankGlow = "rare",                                          -- poswiata paska: none, rare, all
     colors = {
         enemy = { 0.9, 0.2, 0.15 }, neutral = { 1, 0.85, 0.2 }, friend = { 0.2, 0.8, 0.25 }, player = { 0.3, 0.5, 1 },
         cast = { 1, 0.7, 0.15 }, solid = { 0.6, 0.6, 0.65 },
@@ -74,62 +76,122 @@ end
 ---------------------------------------------------------------------------
 -- Zestaw gotowy podaje tylko to, czym rozni sie od wygladu domyslnego.
 ns.themes = {
-    { name = "Domyslny", hud = { style = "arc" }, plates = { style = "soft" } },
+    { name = "Domyslny", hud = { style = "arc" }, plates = { style = "soft" },
+      chat = { style = "soft" } },
     { name = "Korona", hud = { style = "arcgold", look = { pip = "pipgem", face = "friz", power = "arcsteel" } },
-      plates = { style = "royal", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 }, face = "friz", nameSize = 11 } } },
+      plates = { style = "royal", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 }, face = "friz", nameSize = 11 } },
+      chat = { style = "gold", accent = { 1, 0.8, 0.35 } } },
     { name = "Cytadela Lodowej Korony", hud = { style = "arcice", look = { gradient = "light", blend = 0.35, sat = 0.85, pip = "pipgem", halo = "glow" } },
-      plates = { style = "ice", look = { gradient = "light", blend = 0.3, sat = 0.85, mark = "mark_blade", markColor = { 0.6, 0.88, 1 } } } },
+      plates = { style = "ice", look = { gradient = "light", blend = 0.3, sat = 0.85, mark = "mark_blade", markColor = { 0.6, 0.88, 1 } } },
+      chat = { style = "ice", accent = { 0.6, 0.88, 1 } } },
     { name = "Ogniste Czelusci", hud = { style = "arcfire", look = { gradient = "color", color2 = { 1, 0.75, 0.2 }, blend = 0.4, pip = "pipdrop" } },
-      plates = { style = "lava", look = { gradient = "color", color2 = { 1, 0.8, 0.25 }, blend = 0.4, halo = "glow", mark = "mark_blade", markColor = { 1, 0.45, 0.1 } } } },
+      plates = { style = "lava", look = { gradient = "color", color2 = { 1, 0.8, 0.25 }, blend = 0.4, halo = "glow", mark = "mark_blade", markColor = { 1, 0.45, 0.1 } } },
+      chat = { style = "fire", accent = { 1, 0.6, 0.2 } } },
     { name = "Smocze Leze", hud = { style = "arcdragon", look = { pip = "pipdrop", face = "morpheus" } },
-      plates = { style = "dragon", height = 13, look = { mark = "mark_blade", markColor = { 1, 0.5, 0.15 } } } },
+      plates = { style = "dragon", height = 13, look = { mark = "mark_blade", markColor = { 1, 0.5, 0.15 } } },
+      chat = { style = "dragon", accent = { 1, 0.55, 0.3 } } },
     { name = "Plaga", hud = { style = "arcspine", look = { sat = 0.8, pip = "pipskull", face = "skurri", colors = { combo = { 0.6, 0.95, 0.3 } } } },
-      plates = { style = "skull", look = { sat = 0.8, mark = "mark_chevron", markColor = { 0.6, 1, 0.3 } } } },
+      plates = { style = "skull", look = { sat = 0.8, mark = "mark_chevron", markColor = { 0.6, 1, 0.3 } } },
+      chat = { style = "bone", accent = { 0.7, 1, 0.4 } } },
     { name = "Cyberpunk", hud = { style = "sidecyber", look = { gradient = "color", color2 = { 0.3, 1, 1 }, blend = 0.35, sat = 1.3, halo = "glow", pip = "pipbar", pipSize = 18, pipGap = 0 } },
-      plates = { style = "cyber", look = { gradient = "color", color2 = { 0.4, 1, 1 }, blend = 0.3, sat = 1.3, halo = "glow", mark = "mark_bracket", markColor = { 0.4, 0.95, 1 } } } },
+      plates = { style = "cyber", look = { gradient = "color", color2 = { 0.4, 1, 1 }, blend = 0.3, sat = 1.3, halo = "glow", mark = "mark_bracket", markColor = { 0.4, 0.95, 1 } } },
+      chat = { style = "cyber", accent = { 0.98, 0.87, 0.15 } } },
     { name = "Gaj Druidow", hud = { style = "arcvine", look = { gradient = "light", blend = 0.2, pip = "pipdrop", colors = { combo = { 0.95, 0.55, 0.75 } } } },
-      plates = { style = "vine", height = 13, look = { mark = "mark_blade", markColor = { 0.55, 1, 0.4 } } } },
+      plates = { style = "vine", height = 13, look = { mark = "mark_blade", markColor = { 0.55, 1, 0.4 } } },
+      chat = { style = "vine", accent = { 0.6, 1, 0.45 } } },
     { name = "Swiatlosc", hud = { style = "arcangel", look = { gradient = "light", blend = 0.4, pip = "pipstar", face = "friz" } },
-      plates = { style = "wings", look = { gradient = "light", blend = 0.35, mark = "mark_gem", markColor = { 1, 0.9, 0.55 } } } },
+      plates = { style = "wings", look = { gradient = "light", blend = 0.35, mark = "mark_gem", markColor = { 1, 0.9, 0.55 } } },
+      chat = { style = "gold", accent = { 1, 0.8, 0.35 } } },
     { name = "Otchlan", hud = { style = "moon", look = { gradient = "color", color2 = { 0.65, 0.4, 1 }, blend = 0.45, pip = "pipstar" } },
-      plates = { style = "nebula", look = { gradient = "color", color2 = { 0.7, 0.5, 1 }, blend = 0.4, halo = "glow", mark = "mark_gem", markColor = { 0.75, 0.55, 1 } } } },
+      plates = { style = "nebula", look = { gradient = "color", color2 = { 0.7, 0.5, 1 }, blend = 0.4, halo = "glow", mark = "mark_gem", markColor = { 0.75, 0.55, 1 } } },
+      chat = { style = "void", accent = { 0.8, 0.5, 1 } } },
     { name = "Runy Tytanow", hud = { style = "arcrune", look = { bright = 1.1, halo = "glow", pip = "pipsquare", face = "friz" } },
-      plates = { style = "rune", look = { bright = 1.1, halo = "glow", mark = "mark_chevron", markColor = { 0.5, 0.8, 1 } } } },
+      plates = { style = "rune", look = { bright = 1.1, halo = "glow", mark = "mark_chevron", markColor = { 0.5, 0.8, 1 } } },
+      chat = { style = "rune", accent = { 0.55, 0.82, 1 } } },
     { name = "Kule wojownika", hud = { style = "orbgold", size = 260, look = { cast = "gold", pip = "pipgem", face = "friz" } },
-      plates = { style = "gold", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 } } } },
+      plates = { style = "gold", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 } } },
+      chat = { style = "royal" } },
     { name = "Minimalizm", hud = { style = "pixel", look = { gradient = "none", gloss = 0, sweep = 0, spark = 0.25, health = 0.75, second = 0.6, third = 0.7, pip = "pipsquare", pipSize = 16 } },
-      plates = { style = "pixel", height = 9, shadow = 0.5, look = { gradient = "none", gloss = 0, sweep = 0, spark = 0.25, mark = "mark_arrow", nameSize = 11 } } },
+      plates = { style = "pixel", height = 9, shadow = 0.5, look = { gradient = "none", gloss = 0, sweep = 0, spark = 0.25, mark = "mark_arrow", nameSize = 11 } },
+      chat = { style = "clean" } },
     { name = "Neonowa ulica", hud = { style = "sideneon", look = { gradient = "color", color2 = { 1, 0.3, 0.8 }, blend = 0.4, sat = 1.3, halo = "glow", cast = "sideglitch", pip = "pipbar", pipGap = 0 } },
-      plates = { style = "neonsign", height = 13, look = { gradient = "color", color2 = { 1, 0.35, 0.8 }, blend = 0.35, sat = 1.3, mark = "mark_chevron", markColor = { 1, 0.3, 0.8 } } } },
+      plates = { style = "neonsign", height = 13, look = { gradient = "color", color2 = { 1, 0.35, 0.8 }, blend = 0.35, sat = 1.3, mark = "mark_chevron", markColor = { 1, 0.3, 0.8 } } },
+      chat = { style = "neon", accent = { 1, 0.4, 0.8 } } },
     { name = "Haker", hud = { style = "sidedata", look = { gradient = "none", halo = "glow", cast = "sidecircuit", pip = "pipsquare", colors = { combo = { 0.4, 1, 0.55 } } } },
-      plates = { style = "data", look = { gradient = "none", halo = "glow", cast = "circuit", mark = "mark_bracket", markColor = { 0.45, 1, 0.6 } } } },
+      plates = { style = "data", look = { gradient = "none", halo = "glow", cast = "circuit", mark = "mark_bracket", markColor = { 0.45, 1, 0.6 } } },
+      chat = { style = "circuit", accent = { 0.55, 1, 0.6 } } },
     { name = "Hologram", hud = { style = "sideholo", look = { gradient = "light", blend = 0.3, back = 0.7, halo = "glow", power = "sidehud", pip = "pipbar", pipGap = 0 } },
-      plates = { style = "holo", look = { gradient = "light", blend = 0.3, back = 0.7, mark = "mark_bracket", markColor = { 0.4, 0.95, 1 } } } },
+      plates = { style = "holo", look = { gradient = "light", blend = 0.3, back = 0.7, mark = "mark_bracket", markColor = { 0.4, 0.95, 1 } } },
+      chat = { style = "holo", accent = { 0.45, 0.95, 1 } } },
     { name = "Mecha", hud = { style = "sidemech", look = { cast = "sidereactor", pip = "pipsquare" } },
-      plates = { style = "mech", look = { cast = "reactor", mark = "mark_chevron", markColor = { 1, 0.6, 0.2 } } } },
+      plates = { style = "mech", look = { cast = "reactor", mark = "mark_chevron", markColor = { 1, 0.6, 0.2 } } },
+      chat = { style = "steel", accent = { 0.85, 0.9, 1 } } },
     { name = "Miecze swietlne", hud = { style = "sidesaber", look = { gradient = "none", sat = 1.3, halo = "glow", pip = "pip" } },
-      plates = { style = "saber", look = { gradient = "none", sat = 1.3, halo = "glow", mark = "mark_arrow", markColor = { 0.7, 0.85, 1 } } } },
+      plates = { style = "saber", look = { gradient = "none", sat = 1.3, halo = "glow", mark = "mark_arrow", markColor = { 0.7, 0.85, 1 } } },
+      chat = { style = "glass" } },
     { name = "Feniks", hud = { style = "sidephoenix", look = { gradient = "color", color2 = { 1, 0.75, 0.2 }, blend = 0.35, pip = "pipdrop", face = "friz" } },
-      plates = { style = "phoenix", look = { gradient = "color", color2 = { 1, 0.8, 0.25 }, blend = 0.35, mark = "mark_blade", markColor = { 1, 0.6, 0.15 } } } },
+      plates = { style = "phoenix", look = { gradient = "color", color2 = { 1, 0.8, 0.25 }, blend = 0.35, mark = "mark_blade", markColor = { 1, 0.6, 0.15 } } },
+      chat = { style = "fire", accent = { 1, 0.6, 0.2 } } },
     { name = "Pustka", hud = { style = "sidevoid", look = { gradient = "color", color2 = { 0.65, 0.3, 1 }, blend = 0.4, halo = "glow", pip = "pipskull", colors = { combo = { 0.75, 0.4, 1 } } } },
-      plates = { style = "void", look = { gradient = "color", color2 = { 0.65, 0.3, 1 }, blend = 0.35, halo = "glow", mark = "mark_gem", markColor = { 0.8, 0.4, 1 } } } },
+      plates = { style = "void", look = { gradient = "color", color2 = { 0.65, 0.3, 1 }, blend = 0.35, halo = "glow", mark = "mark_gem", markColor = { 0.8, 0.4, 1 } } },
+      chat = { style = "void", accent = { 0.8, 0.5, 1 } } },
     { name = "Kule plazmy", hud = { style = "orbplasma", size = 260, look = { cast = "plasma", halo = "glow", pip = "pip" } },
-      plates = { style = "plasma", look = { halo = "glow", mark = "mark_gem", markColor = { 0.75, 0.55, 1 } } } },
+      plates = { style = "plasma", look = { halo = "glow", mark = "mark_gem", markColor = { 0.75, 0.55, 1 } } },
+      chat = { style = "neon", accent = { 1, 0.4, 0.8 } } },
     { name = "Mgla", hud = { style = "mistbar", look = { gradient = "light", blend = 0.25, tone = 0.2 } },
-      plates = { style = "mistbar", look = { gradient = "light", blend = 0.25, tone = 0.2, big = 1.1, fade = 0.8 } } },
+      plates = { style = "mistbar", look = { gradient = "light", blend = 0.25, tone = 0.2, big = 1.1, fade = 0.8 } },
+      chat = { style = "soft" } },
+    { name = "Siec swiatla", hud = { style = "sidetron", look = { gradient = "light", blend = 0.25, sat = 1.2, halo = "glow", pip = "pipbar", pipGap = 0 } },
+      plates = { style = "tron", look = { gradient = "light", blend = 0.25, sat = 1.2, mark = "mark_bracket", markColor = { 0.45, 0.95, 1 } } },
+      chat = { style = "tron", accent = { 0.45, 0.95, 1 } } },
+    { name = "Retrofala", hud = { style = "sideretro", look = { gradient = "color", color2 = { 1, 0.4, 0.8 }, blend = 0.4, sat = 1.2, halo = "glow", pip = "pipbar" } },
+      plates = { style = "retrowave", look = { gradient = "color", color2 = { 1, 0.4, 0.8 }, blend = 0.35, sat = 1.2, mark = "mark_chevron", markColor = { 0.4, 0.95, 1 } } },
+      chat = { style = "retro", accent = { 1, 0.45, 0.85 } } },
+    { name = "Toksyna", hud = { style = "sidetoxic", look = { gradient = "light", blend = 0.25, halo = "glow", pip = "pipdrop", colors = { combo = { 0.5, 1, 0.2 } } } },
+      plates = { style = "toxic", look = { gradient = "light", blend = 0.25, mark = "mark_blade", markColor = { 0.55, 1, 0.25 } } },
+      chat = { style = "toxic", accent = { 0.6, 1, 0.3 } } },
+    { name = "Krwawa lowczyni", hud = { style = "sideblood", look = { bright = 1.05, pip = "pipdrop", colors = { combo = { 1, 0.1, 0.1 } } } },
+      plates = { style = "blood", look = { mark = "mark_blade", markColor = { 1, 0.15, 0.1 } } },
+      chat = { style = "blood", accent = { 1, 0.3, 0.3 } } },
+    { name = "Demon", hud = { style = "sidedemon", look = { pip = "pipskull", face = "morpheus" } },
+      plates = { style = "demon", look = { mark = "mark_chevron", markColor = { 1, 0.5, 0.1 } } },
+      chat = { style = "dragon", accent = { 1, 0.55, 0.3 } } },
+    { name = "Bambusowy gaj", hud = { style = "sidebamboo", look = { gradient = "light", blend = 0.2, pip = "pipdrop", colors = { combo = { 0.55, 1, 0.35 } } } },
+      plates = { style = "bamboo", look = { mark = "mark_arrow", markColor = { 0.6, 1, 0.4 } } },
+      chat = { style = "wood" } },
+    { name = "Ocean", hud = { style = "sideocean", look = { gradient = "light", blend = 0.25, pip = "pip" } },
+      plates = { style = "ocean", look = { mark = "mark_gem", markColor = { 0.55, 0.9, 1 } } },
+      chat = { style = "ice", accent = { 0.6, 0.88, 1 } } },
+    { name = "Kule ognia", hud = { style = "orbfire", size = 260, look = { cast = "staff", pip = "pipdrop" } },
+      plates = { style = "staff", look = { mark = "mark_gem", markColor = { 1, 0.6, 0.2 } } },
+      chat = { style = "fire", accent = { 1, 0.6, 0.2 } } },
+    { name = "Kule smoka", hud = { style = "orbdragon", size = 260, look = { cast = "dragon", pip = "pipdrop", face = "friz" } },
+      plates = { style = "castle", look = { mark = "mark_blade", markColor = { 1, 0.6, 0.3 } } },
+      chat = { style = "dragon", accent = { 1, 0.55, 0.3 } } },
+    { name = "Kule reaktora", hud = { style = "orbreactor", size = 260, look = { cast = "gaugebar", pip = "pipsquare" } },
+      plates = { style = "gaugebar", look = { mark = "mark_bracket", markColor = { 1, 0.75, 0.1 } } },
+      chat = { style = "steel", accent = { 0.85, 0.9, 1 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.
 local PARTS = {
     hud = { "style", "size", "font", "shadow", "fx", "color", "numbers" },
     plates = { "style", "width", "height", "shadow", "fx" },
+    chat = { "style", "border", "alpha", "trim", "shine", "color", "frame", "frameColor", "accent", "face", "outline" },
 }
+local MODULES = { "hud", "plates", "chat" }
 ns.undo = nil
 
 local function capture(module)
     local cfg, out = ns.db[module], {}
-    for _, k in ipairs(PARTS[module]) do out[k] = cfg[k] end
+    for _, k in ipairs(PARTS[module]) do out[k] = ns.Copy(cfg[k]) end
     out.look = ns.Copy(cfg.look)
+    return out
+end
+
+local function captureAll()
+    local out = {}
+    for _, m in ipairs(MODULES) do out[m] = capture(m) end
     return out
 end
 
@@ -144,24 +206,30 @@ end
 local function apply(module, set)
     local cfg, base = ns.db[module], ns.defaults[module]
     for _, k in ipairs(PARTS[module]) do
-        if set[k] ~= nil then cfg[k] = set[k] else cfg[k] = base[k] end
+        local v = set[k]
+        if type(v) ~= type(base[k]) then v = base[k] end
+        cfg[k] = ns.Copy(v)
     end
-    local look = ns.Copy(base.look)
-    merge(look, set.look or {})
-    cfg.look = look
+    if base.look then
+        local look = ns.Copy(base.look)
+        merge(look, set.look or {})
+        cfg.look = look
+    end
     ns.CheckStyles()
 end
 
 local function refresh()
     ns.ApplyHud()
     ns.ApplyPlates()
+    ns.ApplyChat()
 end
 
--- which: hud, plates albo both
+-- which: hud, plates, chat albo both (wszystko, co jest w zestawie)
 function ns.UseSet(set, which)
-    ns.undo = { hud = capture("hud"), plates = capture("plates") }
-    if which ~= "plates" and set.hud then apply("hud", set.hud) end
-    if which ~= "hud" and set.plates then apply("plates", set.plates) end
+    ns.undo = captureAll()
+    for _, m in ipairs(MODULES) do
+        if set[m] and (which == "both" or which == m) then apply(m, set[m]) end
+    end
     refresh()
 end
 
@@ -169,13 +237,12 @@ function ns.Undo()
     local last = ns.undo
     if not last then return end
     ns.undo = nil
-    apply("hud", last.hud)
-    apply("plates", last.plates)
+    for _, m in ipairs(MODULES) do apply(m, last[m]) end
     refresh()
 end
 
 function ns.ResetLook(module)
-    ns.undo = { hud = capture("hud"), plates = capture("plates") }
+    ns.undo = captureAll()
     ns.db[module].look = ns.Copy(ns.defaults[module].look)
     refresh()
 end
@@ -184,7 +251,7 @@ end
 function ns.SaveSet(name)
     name = (name or ""):gsub("|", ""):match("^%s*(.-)%s*$")
     if name == "" then return end
-    BystanderViewDB.sets[name] = { hud = capture("hud"), plates = capture("plates") }
+    BystanderViewDB.sets[name] = captureAll()
     return name
 end
 
@@ -202,5 +269,6 @@ function ns.CheckStyles()
     if not ns.PlateStyle(plates.style) then plates.style = "soft" end
     if not ns.StyleOf(hud.look.power) then hud.look.power = "same" end
     if not ns.StyleOf(hud.look.cast) then hud.look.cast = "same" end
+    if not ns.ChatStyle(ns.db.chat.style) then ns.db.chat.style = "soft" end
     if not ns.PlateStyle(plates.look.cast) then plates.look.cast = "same" end
 end

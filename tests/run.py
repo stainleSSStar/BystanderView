@@ -3,7 +3,10 @@
     pip install lupa
     python tests/run.py
 """
+import os
 import re
+import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from lupa.lua51 import LuaRuntime
@@ -12,7 +15,7 @@ TESTS = Path(__file__).resolve().parent
 ADDON = TESTS.parent / "BystanderView"
 ALLOWED = """BystanderViewDB SLASH_BYSTANDERVIEW1 SLASH_BYSTANDERVIEW2 BystanderViewHud BystanderViewMovePanel
 BystanderViewOptions BystanderViewMinimapButton BystanderView_player BystanderView_target BystanderView_pet
-BystanderView_tot BystanderView_focus NS MultiBarButtonNone""".split() + [
+BystanderView_tot BystanderView_focus BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone""".split() + [
     f"BystanderViewBar_{k}" for k in "main left right side1 side2 pet stance totem vehicle micro bags xp".split()]
 
 
@@ -27,9 +30,9 @@ def start(before=""):
         local allow = {}
         for n in names:gmatch("%S+") do allow[n] = true end
         setmetatable(_G, {
-            __newindex = function(t, k, v) if not allow[k] then error("wyciek globalnej " .. k, 2) end rawset(t, k, v) end,
+            __newindex = function(t, k, v) if not allow[k] and not k:find("^ChatFrame%d+") then error("wyciek globalnej " .. k, 2) end rawset(t, k, v) end,
             __index = function(_, k)
-                if not allow[k] and not k:find("NormalTexture2?$") and not k:find("^SHOW_MULTI_") then error("nieznana globalna " .. tostring(k), 2) end
+                if not allow[k] and not k:find("NormalTexture2?$") and not k:find("^SHOW_MULTI_") and not k:find("^ChatFrame%d+") then error("nieznana globalna " .. tostring(k), 2) end
             end,
         })
     end""")
@@ -44,6 +47,17 @@ def start(before=""):
     return lua
 
 
+def run_part(part):
+    """Jedna czesc testow na swiezo wczytanym dodatku. Zwraca tytul i tresc bledu albo None."""
+    title, _, code = part.partition("\n")
+    before = re.match(r"-- przed: (.*)", code)
+    try:
+        start(before.group(1) if before else "").execute(code)
+    except Exception as e:
+        return title, str(e)
+    return title, None
+
+
 if __name__ == "__main__":
     media = {p.stem for p in (ADDON / "media").glob("*.tga")}
     # w grze brakujacy plik to zielony kwadrat albo poprzednia tekstura, wiec sprawdzamy kazda nazwe
@@ -52,17 +66,20 @@ if __name__ == "__main__":
         assert {key + e for e in ends} <= media, f"brak tekstury {key}"
         assert "trim = true" in rest or key + "_r" not in media, f"nieuzywana ramka {key}"
         assert ("glow = " in rest) == (key + "_g" in media), f"swiatla {key}"
+    chat = (ADDON / "Chat.lua").read_text()
+    styles = re.findall(r'\{ key = "(\w+)", name = "[^"]+"(, glow = true)? \}', chat)
+    assert len(styles) == 25 and {k for k, _ in styles} == {m[5:-2] for m in media if m.startswith("chat_")}
+    for key, glow in styles:
+        assert {f"chat_{key}_b", f"chat_{key}_r"} <= media and bool(glow) == (f"chat_{key}_g" in media), f"czat {key}"
+    assert {"rank_elite", "rank_rare", "rank_rareelite", "rank_boss"} <= media
     text = (ADDON / "Options.lua").read_text() + (ADDON / "Looks.lua").read_text()
     for key in set(re.findall(r'"(pip\w*)"', text)) - {"pipSize", "pipGap"}:
         assert {key + e for e in ("_f", "_b", "_o", "_s")} <= media, f"brak tekstury {key}"
     assert set(re.findall(r'"(mark_\w+)"', text)) <= media
-    # kazda czesc testow zaczyna od swiezo wczytanego dodatku
-    for part in (TESTS / "test.lua").read_text().split("\n--== "):
-        title, _, code = part.partition("\n")
-        before = re.match(r"-- przed: (.*)", code)
-        try:
-            start(before.group(1) if before else "").execute(code)
-        except Exception:
-            print("BLAD w czesci:", title)
-            raise
-    print("OK, wszystkie testy przeszly")
+    # czesci sa niezalezne, wiec ida rownolegle; dwa rdzenie zostaja wolne
+    parts = (TESTS / "test.lua").read_text().split("\n--== ")
+    with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
+        failed = [r for r in pool.map(run_part, parts) if r[1]]
+    for title, error in failed: print("BLAD w czesci:", title, "\n", error)
+    if failed: sys.exit(1)
+    print(f"OK, wszystkie testy przeszly ({len(parts)} czesci)")

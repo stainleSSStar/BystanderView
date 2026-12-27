@@ -111,6 +111,8 @@ local PAGES = {
     { key = "platelook", name = "Wyglad plate'ow" },
     { key = "plates", name = "Nameplate'y" },
     { key = "bars", name = "Paski akcji" },
+    { key = "chatstyle", name = "Style czatu" },
+    { key = "chat", name = "Czat" },
     { key = "general", name = "Ogolne" },
 }
 local build = {}
@@ -132,7 +134,7 @@ function build.place()
     if ns.hud then add(button("Przesuwaj czesci HUD-a osobno", function() unlock("parts") end)) end
     add(check(ns.db, "grid", "Przyciagaj do siatki co 5 pikseli"))
     add(head("Dokladnie, w pikselach"))
-    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD i ramki" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
+    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD, ramki, czat" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
     local lists = {}
     for _, e in ipairs(ns.elements) do
         if not lists[e.group] then lists[e.group] = {} end
@@ -177,7 +179,7 @@ function build.sets()
     local out = {}
     local function add(item) out[#out + 1] = item end
     local choice = { which = setFor, own = setAt }
-    add(pick(choice, "which", "Wczytuj do", { { "both", "HUD-a i nameplate'ow" }, { "hud", "HUD-a" }, { "plates", "nameplate'ow" } }, function()
+    add(pick(choice, "which", "Wczytuj do", { { "both", "wszystkiego" }, { "hud", "HUD-a" }, { "plates", "nameplate'ow" }, { "chat", "czatu" } }, function()
         setFor = choice.which
         if setFor ~= "both" then peek = setFor end
     end))
@@ -303,7 +305,16 @@ function build.platelook()
     end
     add(pick(t, "value", "Liczba na pasku", { { "percent", "procent" }, { "value", "wartosc" }, { "both", "wartosc i procent" } }, go))
     if t.name ~= "inside" then add(pick(t, "valueAt", "Polozenie liczby", { { "CENTER", "srodek" }, { "LEFT", "lewa" }, { "RIGHT", "prawa" } }, go)) end
-    add(head("Wyroznienie celu"),
+    local dragon = t.rank == "dragon" or t.rank == "both"
+    add(head("Elite, rare i bossy"),
+        pick(t, "rank", "Oznaczenie", { { "dragon", "smok (jak w grze)" }, { "text", "napis" }, { "both", "smok i napis" }, { "none", "brak" } }, go))
+    if dragon then
+        add(pick(t, "rankAt", "Miejsce smoka", { { "right", "obok paska" }, { "name", "przed nazwa" } }, go),
+            number(t, "rankSize", "Wielkosc smoka", 0.5, 2.5, 0.1, go, true))
+    end
+    add(pick(t, "rankGlow", "Poswiata paska", { { "rare", "tylko rare" }, { "all", "elite, rare i bossy" }, { "none", "brak" } }, go),
+        note("Zloty smok: elite.  Srebrny: rare.  Srebrny ze zlotem: rare elite."),
+        head("Wyroznienie celu"),
         pick(t, "mark", "Znacznik", MARKS, go),
         color(t, "markColor", "Kolor znacznika i poswiaty", base, go))
     if t.mark ~= "none" then add(number(t, "markSize", "Wielkosc znacznika", 0.5, 2.5, 0.1, go, true)) end
@@ -342,6 +353,7 @@ function build.hud()
         number(t, "idle", "W spoczynku", 0, 1, 0.05, go, true),
         head("Elementy"),
         check(t, "playerName", "Twoja nazwa pod HUD-em", go),
+        check(t, "rank", "Smok i napis przy celu elite i rare", go),
         check(t, "cast", "Paski rzucania", go),
         check(t, "auras", "Buffy i debuffy celu", go),
         check(t, "points", "Punkty kombinacji / runy / totemy", go),
@@ -424,6 +436,59 @@ function build.bars()
     return out
 end
 
+local function chatOff()
+    if ns.chatRival then return { note("Czatem zajmuje sie dodatek " .. ns.chatRival .. ", wiec ten modul stoi z boku.") } end
+    return { note("Modul czatu jest wylaczony."), check(ns.db.chat, "on", "Wlacz okno czatu"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) }
+end
+
+function build.chat()
+    if not ns.chat then return chatOff() end
+    local t, base, go = ns.db.chat, ns.defaults.chat, ns.ApplyChat
+    local faces = {}
+    for i, f in ipairs(ns.FONTS) do faces[i] = { f[1], f[2] } end
+    local out = {
+        head("Polozenie i rozmiar"),
+        button("Przesuwaj i rozciagaj mysza", function() unlock() end),
+        axis("chat"),
+        axis("chat", true),
+        number(t, "width", "Szerokosc", 200, 1000, 10, ns.SizeChat),
+        number(t, "height", "Wysokosc", 60, 800, 10, ns.SizeChat),
+        head("Czcionka"),
+        number(t, "font", "Wielkosc liter", 8, 28, 1, go),
+        pick(t, "face", "Czcionka", faces, go),
+        pick(t, "outline", "Obrys liter", ns.OUTLINES, go),
+        head("Okno"),
+        button("Styl: " .. ns.ChatStyle(t.style).name .. "  (wybierz)", function() ns.OpenPage("chatstyle") end),
+        number(t, "alpha", "Krycie tla", 0, 1, 0.05, go, true),
+        color(t, "color", "Kolor tla", base, go),
+        number(t, "trim", "Krycie ramki", 0, 1, 0.05, go, true),
+        pick(t, "frame", "Kolor ramki", { { "own", "wedlug stylu" }, { "tint", "wybrany" } }, go),
+    }
+    local function add(...) for i = 1, select("#", ...) do out[#out + 1] = select(i, ...) end end
+    if t.frame == "tint" then add(color(t, "frameColor", "Wybrany kolor ramki", base, go)) end
+    if ns.ChatStyle(t.style).glow then add(number(t, "shine", "Swiatla ramki", 0, 1, 0.05, go, true)) end
+    add(number(t, "border", "Wielkosc ramki i ozdob", 0.5, 2, 0.1, go, true),
+        number(t, "pad", "Odstep tekstu od ramki", 0, 30, 1, go),
+        head("Zakladki i pole pisania"),
+        pick(t, "tabs", "Zakladki", { { "style", "w stylu okna" }, { "text", "sam napis" } }, go),
+        number(t, "tabFont", "Wielkosc nazw zakladek", 8, 20, 1, go),
+        number(t, "tabAlpha", "Zakladki bez kursora", 0, 1, 0.05, go, true),
+        color(t, "accent", "Kolor wybranej zakladki", base, go),
+        pick(t, "edit", "Pole pisania", { { "bottom", "pod oknem" }, { "top", "nad oknem" } }, go),
+        head("Wiadomosci"),
+        check(t, "fade", "Stare wiadomosci znikaja", go))
+    if t.fade then add(number(t, "fadeTime", "Po ilu sekundach", 5, 300, 5, go)) end
+    add(pick(t, "time", "Godzina przy wiadomosci", { { "none", "brak" }, { "%H:%M", "12:34" }, { "%H:%M:%S", "12:34:56" } }, go),
+        check(t, "short", "Krotkie nazwy kanalow: [2], [G]", go),
+        check(t, "classes", "Nazwy graczy w kolorach klas", go),
+        check(t, "links", "Klikalne adresy stron", go),
+        check(t, "copy", "Przycisk Kopiuj pod kursorem", go),
+        check(t, "wheel", "Przewijanie kolkiem (Shift: na koniec, wylaczenie po /reload)", go),
+        check(t, "buttons", "Przyciski gry obok okna", go),
+        note("Okna odczepione przesuwa sie jak w grze, za zakladke."))
+    return out
+end
+
 function build.general()
     local db = ns.db
     local out = {
@@ -431,6 +496,7 @@ function build.general()
         check(db.hud, "on", "HUD i ramki jednostek"),
         check(db.plates, "on", "Nameplate'y"),
         check(db.bars, "on", "Paski akcji"),
+        check(db.chat, "on", "Okno czatu"),
         note(RELOAD),
         button("Przeladuj interfejs", ReloadUI),
         head("Uklad"),
@@ -603,6 +669,12 @@ local function createTile(i)
     b:SetScript("OnLeave", function(self) self:SetBackdropColor(0.13, 0.14, 0.16, 1) end)
     b:SetScript("OnClick", function(self)
         local plate, key = page == "platestyle", self.style.key
+        if page == "chatstyle" then
+            ns.db.chat.style = key
+            ns.ApplyChat()
+            draw()
+            return
+        end
         local cfg = plate and ns.db.plates or ns.db.hud
         if part == "style" then
             cfg.style = key
@@ -617,8 +689,37 @@ local function createTile(i)
     return b
 end
 
+-- Kafelek stylu czatu: mala ramka z trzema wierszami.
+local TILE = { alpha = 0.75, trim = 1, shine = 0.7, color = { 0.04, 0.04, 0.05 }, frame = "own", frameColor = { 1, 1, 1 } }
+local function drawChatTile(b, style)
+    b.name:SetText(style.name)
+    if b.style == style then return end
+    b.style = style
+    for _, bar in ipairs(b.bars) do bar:Hide() end
+    local f = b.chat
+    if not f then
+        f = CreateFrame("Frame", nil, b)
+        f:SetWidth(84)
+        f:SetHeight(42)
+        f:SetPoint("TOP", 0, -10)
+        f.panel = ns.NewPanel(f)
+        f.panel.box:SetAllPoints()
+        for i, w in ipairs({ 56, 40, 48 }) do
+            local t = f:CreateTexture(nil, "ARTWORK")
+            t:SetTexture(0.75, 0.75, 0.75, 0.55)
+            t:SetWidth(w)
+            t:SetHeight(2)
+            t:SetPoint("TOPLEFT", 13, -5 - i * 8)
+        end
+        b.chat = f
+    end
+    f.panel:Dress(style.key, TILE, 0.55)
+    f:Show()
+end
+
 local function drawTile(b, style, plate)
     b.name:SetText(style.name)
+    if b.chat then b.chat:Hide() end
     if b.style == style and b.plate == plate then return end
     b.style, b.plate = style, plate
     for i, bar in ipairs(b.bars) do
@@ -686,8 +787,9 @@ local function drawChips()
 end
 
 local function drawTiles()
-    local plate = page == "platestyle"
+    local plate, chat = page == "platestyle", page == "chatstyle"
     local list = {}
+    if chat and ns.chat then list = ns.chatStyles end
     if page == "style" and ns.hud or plate and ns.plates then
         local main, wanted = ns.StyleOf(ns.db.hud.style), filters()[filter][2]
         for _, s in ipairs(ns.styles) do
@@ -707,32 +809,33 @@ local function drawTiles()
     local size = COLS * TROWS
     offset = ns.Clamp(offset, 0, max(0, ceil(#list / COLS) - TROWS))
     local cfg = plate and ns.db.plates or ns.db.hud
-    local now = part == "style" and cfg.style or cfg.look[part]
+    local now = chat and ns.db.chat.style or part == "style" and cfg.style or cfg.look[part]
     for i = 1, size do
         local s = list[offset * COLS + i]
         if s then
             local b = tiles[i] or createTile(i)
-            drawTile(b, s, plate)
+            if chat then drawChatTile(b, s) else drawTile(b, s, plate) end
             if s.key == now then b:SetBackdropBorderColor(1, 0.25, 0.25, 1) else b:SetBackdropBorderColor(0.22, 0.22, 0.24, 1) end
             b:Show()
         elseif tiles[i] then
             tiles[i]:Hide()
         end
     end
-    win.head:SetText("")
+    win.head:SetText(chat and "Kolory, krycie i czcionka sa na stronie Czat." or "")
     win.hint:SetText(#list == 0 and "Brak stylow do pokazania (inny filtr albo wylaczony modul)."
+        or chat and "Kolko myszy przewija liste."
         or part == "style" and "Kolko myszy przewija liste. Moc i rzucanie moga miec wlasny styl."
         or "Zmieniasz tylko ten pasek. Ponowny klik na wybrany styl: znow jak zycie.")
     win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
 end
 
-local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates" }
+local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
-    if what == "hud" and not ns.hud or what == "plates" and not ns.plates then what = nil end
+    if what and not ns[what] then what = nil end
     if what then win.preview:Show() else win.preview:Hide() end
     if page == "sets" then win.flip:Show() else win.flip:Hide() end
-    win.flip.label:SetText(peek == "hud" and "Pokaz nameplate'y" or "Pokaz HUD")
+    win.flip.label:SetText(peek == "hud" and "Pokaz nameplate'y" or peek == "plates" and "Pokaz czat" or "Pokaz HUD")
     if what == "plates" then
         if not (ns.samples[1] and ns.samples[1]:IsShown()) then ns.ShowSamples(win.preview) end
     elseif ns.plates then
@@ -742,6 +845,11 @@ local function drawPreview()
         if not (ns.hudPreview and ns.hudPreview:IsShown()) then ns.ShowHudPreview(win.preview) end
     elseif ns.hudPreview then
         ns.hudPreview:Hide()
+    end
+    if what == "chat" then
+        if not (ns.chatPreview and ns.chatPreview:IsShown()) then ns.ShowChatPreview(win.preview) end
+    elseif ns.chatPreview then
+        ns.chatPreview:Hide()
     end
 end
 
@@ -805,6 +913,7 @@ local function createWindow()
     win:SetScript("OnHide", function()
         if ns.plates then ns.HideSamples() end
         if ns.hudPreview then ns.hudPreview:Hide() end
+        if ns.chatPreview then ns.chatPreview:Hide() end
     end)
     table.insert(UISpecialFrames, "BystanderViewOptions")
 
@@ -879,7 +988,7 @@ local function createWindow()
     caption:SetText("Podglad")
     win.preview:Hide()
     win.flip = ns.Button(win.preview, 130, "", function()
-        peek = peek == "hud" and "plates" or "hud"
+        peek = peek == "hud" and "plates" or peek == "plates" and "chat" or "hud"
         draw()
     end)
     win.flip:SetPoint("TOPRIGHT", -5, -5)
@@ -971,11 +1080,13 @@ local function slash(msg)
         ns.testing = not ns.testing
         ns.Fire("test")
         ns.Print(ns.testing and "dane testowe wlaczone, /bview test je wylacza." or "dane testowe wylaczone.")
+    elseif cmd == "kopiuj" then
+        if ns.chat then ns.CopyChat() else ns.Print("modul czatu jest wylaczony.") end
     elseif cmd == "reset" then
         ns.ResetPositions()
         ns.Print("przywrocono polozenie elementow.")
     else
-        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview reset - polozenie")
+        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview kopiuj - tekst z czatu do skopiowania, /bview reset - polozenie")
     end
 end
 

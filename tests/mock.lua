@@ -27,10 +27,10 @@ local function new(kind,parent,layer,name)
  local o=setmetatable({kind=kind,parent=parent,layer=layer,name=name,pts={},scripts={},shown=true,ev={},kids={},anchored={},attr={},w=0,h=0,alpha=1,enabled=true,level=parent and (parent.level or 0)+1 or 0,strata=parent and parent.strata or "MEDIUM"},{__index=M})
  if parent then table.insert(parent.kids,o) end return o end
 function CreateFrame(k,name,parent,template)
- assert(({Frame=1,Button=1,CheckButton=1,StatusBar=1,Cooldown=1})[k],k)
- assert(template==nil or template=="SecureHandlerStateTemplate" or template=="SecureUnitButtonTemplate" or template=="BlizzardSecure",template)
+ assert(({Frame=1,Button=1,CheckButton=1,StatusBar=1,Cooldown=1,ScrollFrame=1,EditBox=1})[k] or template=="Blizzard",k)
+ assert(template==nil or template=="SecureHandlerStateTemplate" or template=="SecureUnitButtonTemplate" or template=="BlizzardSecure" or template=="Blizzard",template)
  local f=new(k,parent,nil,name) FRAMES[#FRAMES+1]=f if name then _G[name]=f end
- if template then f.secure=true end
+ if template and template~="Blizzard" then f.secure=true end
  if template=="SecureHandlerStateTemplate" then f.refs={} f.SetFrameRef=function(s,l,r) assert(r.kids) guard(s,"SetFrameRef") s.refs[l]=r end end
  return f end
 function M:CreateTexture(n,l) local t=new("Texture",self,l,n) if n then _G[n]=t end return t end
@@ -73,6 +73,18 @@ function M:EnableMouse(v) guard(self,"EnableMouse") self.mouse=v end
 function M:EnableMouseWheel(v) self.wheel=v end
 function M:SetMovable(v) guard(self,"SetMovable") self.movable=v end
 function M:SetUserPlaced(v) assert(self.movable) self.placed=v end
+function M:IsUserPlaced() return self.placed end
+function M:SetResizable(v) self.resizable=v end function M:SetMinResize(w,h) assert(w and h) end function M:SetMaxResize(w,h) assert(w and h) end
+function M:SetClampRectInsets(...) assert(select("#",...)==4) self.insets={...} end
+-- okno wiadomosci, pole tekstowe i przewijanie
+function M:SetFading(v) assert(type(v)=="boolean") self.fading=v end function M:SetTimeVisible(v) assert(type(v)=="number") self.visible=v end
+function M:ScrollUp() self.at=(self.at or 0)+1 end function M:ScrollDown() self.at=math.max(0,(self.at or 0)-1) end function M:PageUp() self.at=(self.at or 0)+10 end
+function M:PageDown() self.at=math.max(0,(self.at or 0)-10) end function M:ScrollToTop() self.at=99 end function M:ScrollToBottom() self.at=0 end function M:AtBottom() return (self.at or 0)==0 end
+function M:SetMultiLine(v) assert(self.kind=="EditBox") end function M:SetAutoFocus(v) assert(self.kind=="EditBox") end function M:SetFocus() assert(self.kind=="EditBox") FOCUS=self end function M:HighlightText() assert(self.kind=="EditBox") self.lit=true end
+function M:SetScrollChild(c) assert(self.kind=="ScrollFrame" and c.parent==self) self.child=c end function M:SetVerticalScroll(v) assert(v>=0) self.v=v end function M:GetVerticalScroll() return self.v or 0 end function M:GetVerticalScrollRange() return 120 end
+function M:GetID() return self.id or 0 end function M:GetFontString() return self.fs end
+function M:GetFont() return self.face,self.font,self.outline end
+FOCUS=false
 function M:GetFrameLevel() return self.level end
 function M:GetEffectiveScale() return 1 end
 -- polozenie na ekranie (poczatek w lewym dolnym rogu)
@@ -103,8 +115,8 @@ function M:SetTexCoord(...) assert(select("#",...)==4) self.tc={...} end
 function M:SetVertexColor(r,g,b,a) assert(type(b)=="number") self.vc={r,g,b,a or 1} self.grad=nil end
 function M:GetVertexColor() return unpack(self.vc or {1,1,1,1}) end
 function M:SetGradientAlpha(o,...) assert(o=="VERTICAL" or o=="HORIZONTAL") assert(select("#",...)==8) for i=1,8 do assert(type((select(i,...)))=="number") end self.grad={o,...} end
-function M:SetFont(f,s,o) assert(self.kind=="FontString" and type(s)=="number") assert(({["Fonts\\ARIALN.TTF"]=1,["Fonts\\FRIZQT__.TTF"]=1,["Fonts\\MORPHEUS.TTF"]=1,["Fonts\\SKURRI.TTF"]=1})[f],f) self.font=s self.face=f self.outline=o end
-function M:SetText(t) assert(self.kind=="FontString" and self.font,"brak czcionki") self.text=t and tostring(t) end
+function M:SetFont(f,s,o) assert((self.kind=="FontString" or self.kind=="EditBox" or self.kind=="ScrollingMessageFrame") and type(s)=="number") assert(({["Fonts\\ARIALN.TTF"]=1,["Fonts\\FRIZQT__.TTF"]=1,["Fonts\\MORPHEUS.TTF"]=1,["Fonts\\SKURRI.TTF"]=1})[f],f) self.font=s self.face=f self.outline=o end
+function M:SetText(t) assert((self.kind=="FontString" or self.kind=="EditBox") and self.font,"brak czcionki") self.text=t and tostring(t) end
 function M:GetText() return self.text end
 function M:SetTextColor(r,g,b) assert(type(b)=="number") self.tcol={r,g,b} end
 function M:SetJustifyH(j) self.j=j end
@@ -137,7 +149,7 @@ function UnregisterUnitWatch(f) assert(not LOCK) WATCH[f]=nil end
 function ClearOverrideBindings(f) assert(not LOCK) wipe(OVERRIDE) end
 function SetOverrideBindingClick(f,p,key,btn) assert(not LOCK and _G[btn]) OVERRIDE[key]=btn fire("UPDATE_BINDINGS") end
 function GetBindingKey(a) return unpack(BINDS[a] or {}) end
-function hooksecurefunc(n,f) local o=_G[n] assert(o,n) rawset(_G,n,function(...) o(...) f(...) end) end
+function hooksecurefunc(n,f) local o=_G[n] assert(o,n) rawset(_G,n,function(...) local r={o(...)} f(...) return unpack(r) end) end
 
 function fire(e,...) for i=1,#FRAMES do local f=FRAMES[i] if f.ev[e] then f.scripts.OnEvent(f,e,...) end end end
 function step(t) for _=1,math.floor(t/0.05+0.5) do NOW=NOW+0.05
@@ -151,7 +163,6 @@ WorldFrame=CreateFrame("Frame","WorldFrame") WorldFrame.w=1365 WorldFrame.h=768 
 Minimap=CreateFrame("Frame","Minimap",UIParent) Minimap.w=140 Minimap.h=140 Minimap:SetPoint("TOPRIGHT",-20,-20)
 GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1})[k],k) return function(_,a) if k=="SetText" then assert(a) TIPOWNER=a end end end})
 function GameTooltip_SetDefaultAnchor() end
-DEFAULT_CHAT_FRAME={AddMessage=function(_,m) CHAT[#CHAT+1]=m end}
 SlashCmdList={} UISpecialFrames={} StaticPopupDialogs={} YES="Tak" NO="Nie"
 function StaticPopup_Show(n,a) if StaticPopupDialogs[n].text:find("%%s") then assert(a) end assert(StaticPopupDialogs[n]) POPUPS[#POPUPS+1]=n end
 function ReloadUI() RELOADS=RELOADS+1 end
@@ -243,3 +254,40 @@ function GetWatchedFactionInfo() if WATCHED then return unpack(WATCHED) end end
 function IsXPUserDisabled() return false end
 function UnitXP() return XP[1] end function UnitXPMax() return XP[2] end function GetXPExhaustion() return REST or nil end
 SHOW_MULTI_ACTIONBAR_1=1 SHOW_MULTI_ACTIONBAR_2=nil SHOW_MULTI_ACTIONBAR_3=1 SHOW_MULTI_ACTIONBAR_4=nil EXITED=false
+
+-- okna czatu, wedlug FloatingChatFrame.lua z klienta
+CTRL=false function IsControlKeyDown() return CTRL end
+ADDONS={} function IsAddOnLoaded(n) return ADDONS[n] end
+function date(f) return (f:gsub("%%H","12"):gsub("%%M","34"):gsub("%%S","56")) end
+CHAT_FRAMES={} NUM_CHAT_WINDOWS=10 SAVED={} HOOKED={} MANAGED=0 LINKS={}
+CHAT_FRAME_TEXTURES={"Background","TopLeftTexture","BottomLeftTexture","TopRightTexture","BottomRightTexture","LeftTexture","RightTexture","BottomTexture","TopTexture","ButtonFrameBackground","ButtonFrameTopLeftTexture","ButtonFrameBottomLeftTexture","ButtonFrameTopRightTexture","ButtonFrameBottomRightTexture","ButtonFrameLeftTexture","ButtonFrameRightTexture","ButtonFrameBottomTexture","ButtonFrameTopTexture"}
+ChatTypeInfo={SAY={},GUILD={colorNameByClass=true},CHANNEL2={}}
+GENERAL_CHAT_DOCK=CreateFrame("Frame","GENERAL_CHAT_DOCK",UIParent) GENERAL_CHAT_DOCK.h=26 GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES={}
+CombatLogQuickButtonFrame_Custom=CreateFrame("Frame","CombatLogQuickButtonFrame_Custom",UIParent) CombatLogQuickButtonFrame_Custom.h=24
+function newChat(i)
+ local n="ChatFrame"..i local f=CreateFrame("ScrollingMessageFrame",n,UIParent,"Blizzard") f.id=i f.w=430 f.h=120 f.movable=true f.strata="LOW" f:SetPoint("BOTTOMLEFT",32,95) f.face="Fonts\\ARIALN.TTF" f.font=14
+ f.AddMessage=function(s,m,...) if i==1 then CHAT[#CHAT+1]=m end f.last=m f.args={...} end
+ f.buttonFrame=CreateFrame("Frame",n.."ButtonFrame",f)
+ for _,t in ipairs(CHAT_FRAME_TEXTURES) do local r=(t:find("^ButtonFrame") and f.buttonFrame or f):CreateTexture(n..t,"BACKGROUND") r:SetTexture("Interface\\ChatFrame\\x") end
+ local tab=CreateFrame("Button",n.."Tab",UIParent) tab.id=i tab.w=80 tab.h=32 tab.fs=tab:CreateFontString(nil,"ARTWORK") tab.fs.font=10 tab.fs.text=n
+ for _,t in ipairs{"Left","Middle","Right","SelectedLeft","SelectedMiddle","SelectedRight","HighlightLeft","HighlightMiddle","HighlightRight"} do tab:CreateTexture(n.."Tab"..t,"BACKGROUND"):SetTexture("tab") end
+ tab.leftSelectedTexture=_G[n.."TabSelectedLeft"] tab.leftHighlightTexture=tab:CreateTexture(nil,"BACKGROUND") tab.leftHighlightTexture:SetTexture("tab")
+ local e=CreateFrame("EditBox",n.."EditBox",f) e.h=32 e.font=14 f.editBox=e e:CreateFontString(n.."EditBoxHeader","ARTWORK").font=14
+ for _,t in ipairs{"Left","Mid","Right"} do e:CreateTexture(n.."EditBox"..t,"BACKGROUND"):SetTexture("edit") local r=e:CreateTexture(n.."EditBoxFocus"..t,"BORDER") r:SetTexture("focus") e["focus"..t]=r end
+ CHAT_FRAMES[#CHAT_FRAMES+1]=n return f end
+function FCFDock_GetSelectedWindow(d) return d.selected end
+function FCFTab_UpdateColors(tab,sel) local c=tab.selectedColorTable or {r=1,g=.82,b=0} tab.fs:SetTextColor(c.r,c.g,c.b) end
+function FCFTab_UpdateAlpha(cf) local t=_G[cf.name.."Tab"] local on=not cf.isDocked or cf==GENERAL_CHAT_DOCK.selected t.noMouseAlpha=on and .4 or .2 t.mouseOverAlpha=1 t:SetAlpha(t.noMouseAlpha) end
+function FCFDock_SetPrimary(d,cf) d.primary=cf d:SetPoint("BOTTOMLEFT",cf,"TOPLEFT",0,6) d:SetPoint("BOTTOMRIGHT",cf,"TOPRIGHT",0,6) end
+function FCFDock_SelectWindow(d,cf) d.selected=cf for _,f in ipairs(d.DOCKED_CHAT_FRAMES) do if f==cf then f:Show() else f:Hide() end FCFTab_UpdateAlpha(f) FCFTab_UpdateColors(_G[f.name.."Tab"],f==cf) end end
+function FCF_DockFrame(f,i,sel) if f.isDocked then return end f.isDocked=1 table.insert(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES,f) if i~=1 then f:ClearAllPoints() f:SetAllPoints(GENERAL_CHAT_DOCK.primary) f:SetMovable(false) end if sel then FCFDock_SelectWindow(GENERAL_CHAT_DOCK,f) end end
+function FCF_UnDockFrame(f) if f==ChatFrame1 or not f.isDocked then return end f.isDocked=nil for i,o in ipairs(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES) do if o==f then table.remove(GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES,i) end end f:SetMovable(true) end
+function FCF_SetTabPosition(f,x) local t=_G[f.name.."Tab"] t:ClearAllPoints() t:SetPoint("BOTTOMLEFT",_G[f.name.."Background"],"TOPLEFT",x+2,0) end
+function FCF_RestorePositionAndDimensions(f) local s=SAVED[f.id] if s then f.w,f.h=s[1],s[2] end if s and s[3] then f:ClearAllPoints() f:SetPoint(s[3],s[4],s[5]) f:SetUserPlaced(true) else f:SetUserPlaced(false) end end
+function FCF_SavePositionAndDimensions(f) SAVED[f.id]={f.w,f.h,"BOTTOMLEFT",f:GetLeft(),f:GetBottom()} end
+function FCF_SetChatWindowFontSize(s,f,size) size=size or s.value f.font=size end
+function FCF_OpenTemporaryWindow() local f=newChat(#CHAT_FRAMES+1) f.isTemporary=true _G[f.name.."Tab"].selectedColorTable={r=1,g=.5,b=1} return f end
+function UIParent_ManageFramePositions() MANAGED=MANAGED+1 if not ChatFrame1.placed then ChatFrame1:ClearAllPoints() ChatFrame1:SetPoint("BOTTOMLEFT",32,95) end end
+function ChatFrame_OnHyperlinkShow(f,link) assert(not link:find("bvurl")) LINKS[#LINKS+1]=link end
+for i=1,3 do newChat(i) end DEFAULT_CHAT_FRAME=ChatFrame1 FCFDock_SetPrimary(GENERAL_CHAT_DOCK,ChatFrame1) FCF_DockFrame(ChatFrame1,1,true) FCF_DockFrame(ChatFrame2,2) ChatFrame2.shown=false ChatFrame3.shown=false
+CreateFrame("Button","ChatFrameMenuButton",ChatFrame1.buttonFrame) CreateFrame("Button","FriendsMicroButton",UIParent)
