@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 212)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 227)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 212") eq(cfg.style, "orbocean") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 227") eq(cfg.style, "orbneonfire") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -153,7 +153,7 @@ combat(true) step(0.1) eq(#ns.plates[f].icons, 6) assert(icons(ns.plates[f]):fin
 -- efekty: slad po stracie czeka i znika, puls przy malym zyciu, odblask tylko na celu, wylacznik gasi wszystko
 ns.db.plates.style = "soft" ns.ApplyPlates() a.health.val = 90 step(0.1) a.health.val = 90 step(3) local bar = p.health assert(not bar.lights[1].shown)
 a.health.val = 50 step(0.15) assert(bar.lights[1].shown and bar.ghost > 0.85) step(2) assert(not bar.lights[1].shown) eq(bar.ghost, 0.5) assert(not bar.lights[3].shown)
-a.health.val = 10 step(0.1) assert(bar.lights[3].shown) local lit = false for _ = 1, 100 do step(0.05) lit = lit or bar.lights[4].shown end assert(not lit, "odblask tylko na celu")
+a.health.val = 10 local pulse, dark = 0, 0 for _ = 1, 40 do step(0.05) if bar.lights[3].shown then pulse = pulse + 1 else dark = dark + 1 end end assert(pulse > 25 and dark < 15, "puls") local lit = false for _ = 1, 100 do step(0.05) lit = lit or bar.lights[4].shown end assert(not lit, "odblask tylko na celu")
 UNITS.target = { guid = "P1", name = "Mag", hp = 1, max = 1 } fire("PLAYER_TARGET_CHANGED") m1.alpha, m2.alpha, b.alpha, f.alpha = 0.5, 0.5, 0.5, 0.5 a.health.val = 80 for _ = 1, 100 do step(0.05) lit = lit or bar.lights[4].shown end assert(lit) assert(#bar.lights == 10)
 CHANNELS.target = { name = "Kanal", from = NOW * 1000, to = NOW * 1000 + 3000 } for _ = 1, 40 do step(0.05) assert(not p.cast.lights[1].shown, "pasek rzucania bez sladu") end CHANNELS.target = nil
 ns.db.plates.fx = false ns.ApplyPlates() step(0.1) for _, t in ipairs(bar.lights) do assert(not t.shown) end ns.db.plates.fx = true ns.ApplyPlates() UNITS.target = nil fire("PLAYER_TARGET_CHANGED")
@@ -306,11 +306,11 @@ local function sweep()
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 52 do
+            for _ = 0, 56 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 212 or 100), page .. n)
+            assert(n == (page == "style" and 227 or 105), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do

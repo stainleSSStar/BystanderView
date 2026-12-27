@@ -225,6 +225,21 @@ ns.styles = {
     { key = "orbstorm",       name = "Kule burzy",           kind = "orb", deep = true, trim = true, glow = "flicker" },
     { key = "orblava",        name = "Kule lawy",            kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbocean",       name = "Kule oceanu",          kind = "orb", deep = true, trim = true },
+    { key = "neonskull",      name = "Neonowa czaszka",      kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "neonwing",       name = "Neonowe skrzydla",     kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "nitro",          name = "Nitro",                kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "arcade",         name = "Arkada",               kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "neonfire",       name = "Neonowy ogien",        kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "sideneonskull",  name = "Luk neonowa czaszka",  kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "sideneonwing",   name = "Luk neonowe skrzydlo", kind = "side", deep = true, trim = true, inner = 72, step = 40, glow = "pulse" },
+    { key = "sidenitro",      name = "Luk nitro",            kind = "side", deep = true, trim = true, inner = 72, step = 34, glow = "run" },
+    { key = "sidearcade",     name = "Luk arkada",           kind = "side", deep = true, trim = true, inner = 72, step = 36, glow = "pulse" },
+    { key = "sideneonfire",   name = "Luk neonowy ogien",    kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "orbneonskull",   name = "Kule neonowa czaszka", kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbneonwing",    name = "Kule neonowe skrzydla", kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbnitro",       name = "Kule nitro",           kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbarcade",      name = "Kule arkada",          kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbneonfire",    name = "Kule neonowy ogien",   kind = "orb", deep = true, trim = true, glow = "flicker" },
 }
 
 -- Do filtra na stronach stylow.
@@ -236,7 +251,9 @@ local FAMILY = {
     cyber = "cyber laser glitch circuit holo hexgrid neonsign data scope saber mech rail equalizer tron retrowave oscillo reactor "
         .. "sidecyber sideneon sidecircuit sideholo sidehex sidereactor sidedata sidesaber sidemech sidehud sideglitch sideequalizer sidetron sideretro "
         .. "orbcyber orbholo orbreactor samurai hazard city implant chip mantis sidesamurai sidecity sideimplant sidemantis "
-        .. "orbsamurai orbhazard orbtarget orbcity orbchip orbimplant orbneon",
+        .. "orbsamurai orbhazard orbtarget orbcity orbchip orbimplant orbneon "
+        .. "neonskull neonwing nitro arcade neonfire sideneonskull sideneonwing sidenitro sidearcade sideneonfire "
+        .. "orbneonskull orbneonwing orbnitro orbarcade orbneonfire",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do

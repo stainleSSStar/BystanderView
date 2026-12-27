@@ -198,6 +198,21 @@ ns.themes = {
     { name = "Kule alarmowe", hud = { style = "orbhazard", size = 260, look = { cast = "hazard", pip = "pipbar", pipGap = 0 } },
       plates = { style = "hazard", look = { mark = "mark_bracket", markColor = { 1, 0.86, 0.1 } } },
       chat = { style = "hazard", accent = { 1, 0.86, 0.1 } } },
+    { name = "Neonowa czaszka", hud = { style = "sideneonskull", look = { sat = 1.2, halo = "glow", pip = "pipskull", colors = { combo = { 0.6, 1, 0.25 } } } },
+      plates = { style = "neonskull", look = { sat = 1.2, mark = "mark_chevron", markColor = { 0.6, 1, 0.25 } } },
+      chat = { style = "neon", accent = { 0.6, 1, 0.35 } } },
+    { name = "Neonowe skrzydla", hud = { style = "sideneonwing", look = { gradient = "light", blend = 0.25, sat = 1.2, halo = "glow", pip = "pipdrop", colors = { combo = { 1, 0.3, 0.8 } } } },
+      plates = { style = "neonwing", look = { gradient = "light", blend = 0.25, sat = 1.2, mark = "mark_arrow", markColor = { 0.3, 0.92, 1 } } },
+      chat = { style = "neon", accent = { 1, 0.4, 0.8 } } },
+    { name = "Nitro", hud = { style = "sidenitro", look = { gradient = "none", sat = 1.2, halo = "glow", pip = "pipbar", pipGap = 0, colors = { combo = { 1, 0.45, 0.08 } } } },
+      plates = { style = "nitro", look = { gradient = "none", sat = 1.2, mark = "mark_chevron", markColor = { 1, 0.5, 0.1 } } },
+      chat = { style = "glitch", accent = { 1, 0.6, 0.2 } } },
+    { name = "Arkada", hud = { style = "orbarcade", size = 260, look = { gradient = "none", sat = 1.2, cast = "arcade", pip = "pipsquare" } },
+      plates = { style = "arcade", look = { gradient = "none", sat = 1.2, mark = "mark_arrow", markColor = { 0.6, 1, 0.25 } } },
+      chat = { style = "retro", accent = { 0.6, 1, 0.35 } } },
+    { name = "Neonowy ogien", hud = { style = "sideneonfire", look = { gradient = "color", color2 = { 1, 0.35, 0.75 }, blend = 0.25, sat = 1.2, halo = "glow", pip = "pipdrop" } },
+      plates = { style = "neonfire", look = { gradient = "color", color2 = { 1, 0.7, 0.2 }, blend = 0.25, sat = 1.2, mark = "mark_blade", markColor = { 1, 0.4, 0.75 } } },
+      chat = { style = "neon", accent = { 1, 0.65, 0.2 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.
