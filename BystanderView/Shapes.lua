@@ -240,6 +240,21 @@ ns.styles = {
     { key = "orbnitro",       name = "Kule nitro",           kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbarcade",      name = "Kule arkada",          kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbneonfire",    name = "Kule neonowy ogien",   kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "terminal",       name = "Terminal",             kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "binary",         name = "Kod binarny",          kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "firewall",       name = "Zapora",               kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "aieye",          name = "Oko AI",               kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "hacker",         name = "Haker",                kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "sideterminal",   name = "Luk terminal",         kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "sidebinary",     name = "Luk kod binarny",      kind = "side", deep = true, trim = true, inner = 72, step = 34, glow = "run" },
+    { key = "sidefirewall",   name = "Luk zapora",           kind = "side", deep = true, trim = true, inner = 72, step = 36, glow = "pulse" },
+    { key = "sideaieye",      name = "Luk oko AI",           kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sidehacker",     name = "Luk haker",            kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "orbterminal",    name = "Kule terminal",        kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbbinary",      name = "Kule kod binarny",     kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbfirewall",    name = "Kule zapora",          kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbaieye",       name = "Kule oko AI",          kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbhacker",      name = "Kule haker",           kind = "orb", deep = true, trim = true, glow = "flicker" },
 }
 
 -- Do filtra na stronach stylow.
@@ -253,7 +268,9 @@ local FAMILY = {
         .. "orbcyber orbholo orbreactor samurai hazard city implant chip mantis sidesamurai sidecity sideimplant sidemantis "
         .. "orbsamurai orbhazard orbtarget orbcity orbchip orbimplant orbneon "
         .. "neonskull neonwing nitro arcade neonfire sideneonskull sideneonwing sidenitro sidearcade sideneonfire "
-        .. "orbneonskull orbneonwing orbnitro orbarcade orbneonfire",
+        .. "orbneonskull orbneonwing orbnitro orbarcade orbneonfire "
+        .. "terminal binary firewall aieye hacker sideterminal sidebinary sidefirewall sideaieye sidehacker "
+        .. "orbterminal orbbinary orbfirewall orbaieye orbhacker",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do

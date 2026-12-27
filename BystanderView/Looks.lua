@@ -213,6 +213,21 @@ ns.themes = {
     { name = "Neonowy ogien", hud = { style = "sideneonfire", look = { gradient = "color", color2 = { 1, 0.35, 0.75 }, blend = 0.25, sat = 1.2, halo = "glow", pip = "pipdrop" } },
       plates = { style = "neonfire", look = { gradient = "color", color2 = { 1, 0.7, 0.2 }, blend = 0.25, sat = 1.2, mark = "mark_blade", markColor = { 1, 0.4, 0.75 } } },
       chat = { style = "neon", accent = { 1, 0.65, 0.2 } } },
+    { name = "Terminal", hud = { style = "sideterminal", look = { gradient = "none", halo = "glow", pip = "pipbar", pipGap = 0, colors = { combo = { 0.3, 1, 0.45 } } } },
+      plates = { style = "terminal", look = { gradient = "none", mark = "mark_bracket", markColor = { 0.3, 1, 0.45 } } },
+      chat = { style = "terminal", accent = { 0.4, 1, 0.5 } } },
+    { name = "Kod binarny", hud = { style = "sidebinary", look = { gradient = "light", blend = 0.2, halo = "glow", pip = "pipsquare", colors = { combo = { 0.3, 1, 0.45 } } } },
+      plates = { style = "binary", look = { gradient = "light", blend = 0.2, mark = "mark_chevron", markColor = { 0.3, 1, 0.45 } } },
+      chat = { style = "binary", accent = { 0.4, 1, 0.5 } } },
+    { name = "Zapora", hud = { style = "sidefirewall", look = { gradient = "color", color2 = { 1, 0.7, 0.2 }, blend = 0.2, pip = "pipsquare", colors = { combo = { 1, 0.65, 0.15 } } } },
+      plates = { style = "firewall", look = { mark = "mark_chevron", markColor = { 1, 0.6, 0.15 } } },
+      chat = { style = "firewall", accent = { 1, 0.7, 0.25 } } },
+    { name = "Oko AI", hud = { style = "orbaieye", size = 260, look = { cast = "aieye", pip = "pip", colors = { combo = { 1, 0.15, 0.1 } } } },
+      plates = { style = "aieye", look = { mark = "mark_arrow", markColor = { 1, 0.25, 0.2 } } },
+      chat = { style = "aieye", accent = { 1, 0.4, 0.35 } } },
+    { name = "Haker w kapturze", hud = { style = "sidehacker", look = { gradient = "light", blend = 0.2, sat = 1.1, halo = "glow", pip = "pipsquare", colors = { combo = { 0.3, 0.92, 1 } } } },
+      plates = { style = "hacker", look = { gradient = "light", blend = 0.2, sat = 1.1, mark = "mark_bracket", markColor = { 0.3, 0.92, 1 } } },
+      chat = { style = "hacker", accent = { 0.4, 0.92, 1 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.

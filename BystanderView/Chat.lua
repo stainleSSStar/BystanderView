@@ -7,7 +7,7 @@ local ADDON, ns = ...
 
 local ipairs, pairs, type, floor, max, min = ipairs, pairs, type, math.floor, math.max, math.min
 
--- glow = swiatla w teksturze _g. Rysuje je tools/build_chat.py.
+-- glow = swiatla w teksturze _g. Rysuja je tools/build_chat.py i build_hack.py.
 ns.chatStyles = {
     { key = "soft", name = "Cien" }, { key = "clean", name = "Czysty" }, { key = "glass", name = "Szklo" }, { key = "line", name = "Linia" },
     { key = "gold", name = "Zloto" }, { key = "royal", name = "Krolewski" }, { key = "steel", name = "Stal" }, { key = "stone", name = "Kamien" },
@@ -21,6 +21,8 @@ ns.chatStyles = {
     { key = "chain", name = "Lancuch" }, { key = "samurai", name = "Samuraj", glow = true }, { key = "hazard", name = "Alarm" }, { key = "city", name = "Nocne miasto", glow = true },
     { key = "glitch", name = "Zaklocenie", glow = true }, { key = "target", name = "Celownik", glow = true }, { key = "implant", name = "Implant", glow = true }, { key = "storm", name = "Burza", glow = true },
     { key = "lava", name = "Lawa", glow = true },
+    { key = "terminal", name = "Terminal", glow = true }, { key = "binary", name = "Kod binarny", glow = true }, { key = "firewall", name = "Zapora", glow = true }, { key = "aieye", name = "Oko AI", glow = true },
+    { key = "hacker", name = "Haker", glow = true },
 }
 
 function ns.ChatStyle(key)
