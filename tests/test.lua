@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 242)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 257)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 242") eq(cfg.style, "orbhacker") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 257") eq(cfg.style, "orbnosignal") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -286,6 +286,14 @@ cfg.style = "arrow" ns.ApplyHud() eq(t.health.fill.pts[1][1], "TOPRIGHT") eq(t.h
 cfg.look.cast = "same" cfg.style = "mech" ns.ApplyHud() step(0.1) assert(p.health.lamps[1].shown and p.health.lamps[1].tex:find("mech_g") and p.health.lamps[1].blend == "ADD") eq(p.health.lamps[1].tc[2], 1)
 do local a, b, c, d = RECT(p.health.lamps[1]) local e, f, g, h = RECT(p.health.trim) assert(math.abs(a - e) < 0.1 and math.abs(b - f) < 0.1 and math.abs(c - g) < 0.1 and math.abs(d - h) < 0.1, "swiatla nie leza na ramce") end
 cfg.style = "saber" ns.ApplyHud() step(3) assert(math.abs(t.health.lamps[1].tc[1] - 0.5) < 0.05, t.health.lamps[1].tc[1]) cfg.look.shine = 0 step(0.1) assert(not t.health.lamps[1].shown) cfg.look.shine = 1
+-- glitch: swiatla przeskakuja na chwile i wracaja na ramke, nigdy nie gasna, takze na pasku i na odbitej stronie
+for _, key in ipairs({ "critical", "sidevhs", "orbsliced" }) do cfg.style = key ns.ApplyHud() step(0.1)
+    for _, side in ipairs({ p, t }) do local off, on = 0, 0 local lamp = side.health.lamps[1]
+        for _ = 1, 108 do step(0.05) assert(lamp.shown and lamp.alpha > 0.7) local d = (RECT(lamp)) - (RECT(side.health.trim)) assert(math.abs(d) < 3) if math.abs(d) > 0.5 then off = off + 1 assert(side.health.lamps[2].shown) else on = on + 1 assert(not side.health.lamps[2].shown) end end
+        assert(off > 4 and on > 80, key .. " " .. off .. " " .. on)
+    end
+end
+cfg.style = "saber" ns.ApplyHud() step(0.1)
 cfg.fx = false ns.ApplyHud() step(0.1) assert(t.health.lamps[1].shown and t.health.lamps[1].alpha == 0.75) cfg.fx = true cfg.style = "gold" ns.ApplyHud() step(0.1) assert(not t.health.lamps[1].shown and not t.health.lamp)
 for _, s in ipairs(ns.styles) do cfg.style = s.key ns.ApplyHud() step(0.3) end
 -- gra co chwile przywraca nazwe, poziom i reszte: maja zniknac w nastepnej klatce, nie tylko u celu
@@ -306,11 +314,11 @@ local function sweep()
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 60 do
+            for _ = 0, 64 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 242 or 110), page .. n)
+            assert(n == (page == "style" and 257 or 115), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
@@ -489,7 +497,7 @@ local w = FCF_OpenTemporaryWindow() step(0.1) assert(ns.chat.skins[w]) eq(w.font
 FCF_UnDockFrame(ChatFrame2) ChatFrame2:ClearAllPoints() ChatFrame2:SetPoint("BOTTOMLEFT", 700, 300) ChatFrame2:Show() step(0.1) eq((RECT(ns.chat.skins[ChatFrame2].panel.box)), 692) eq(select(4, RECT(ns.chat.skins[ChatFrame2].panel.box)), 300 + 120 + 8 + 24) assert(select(2, RECT(ChatFrame2Tab)) >= 300 + 120 + 8)
 -- walka niczego nie blokuje, strona stylow i podglad, zestaw i cofniecie
 combat(true) cfg.style = "gold" ns.ApplyChat() UIParent_ManageFramePositions() ns.Shift("chat", 5, 5) combat(false)
-ns.OpenPage("chatstyle") step(0.1) assert(vis(ns.chatPreview)) eq(ns.chatPreview.lines[3].text:sub(1, 8), "|cffaaaa") cfg.time = "%H:%M" ns.ShowChatPreview() eq(ns.chatPreview.lines[3].text:sub(1, 18), "|cff80808012:34|r ") local n = 0 for _ = 0, 11 do for _, x in ipairs(ns.tiles) do if x.shown then click(x) n = n + 1 eq(cfg.style, x.style.key) assert(vis(x.chat) and not x.bars[1].shown) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end assert(n >= 47) ns.OpenPage("style") assert(not ns.tiles[1].chat.shown and ns.tiles[1].bars[1].shown and not ns.chatPreview.shown)
+ns.OpenPage("chatstyle") step(0.1) assert(vis(ns.chatPreview)) eq(ns.chatPreview.lines[3].text:sub(1, 8), "|cffaaaa") cfg.time = "%H:%M" ns.ShowChatPreview() eq(ns.chatPreview.lines[3].text:sub(1, 18), "|cff80808012:34|r ") local n = 0 for _ = 0, 13 do for _, x in ipairs(ns.tiles) do if x.shown then click(x) n = n + 1 eq(cfg.style, x.style.key) assert(vis(x.chat) and not x.bars[1].shown) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end assert(n >= 52) ns.OpenPage("style") assert(not ns.tiles[1].chat.shown and ns.tiles[1].bars[1].shown and not ns.chatPreview.shown)
 local own, pos = cfg.style, ns.db.pos.chat ns.UseSet(ns.themes[2], "both") eq(cfg.style, "gold") eq(cfg.font, 12) eq(ns.db.pos.chat, pos) cfg.accent[1] = 0.1 eq(ns.themes[2].chat.accent[1], 1) ns.Undo() eq(cfg.style, own) ns.UseSet(ns.themes[3], "hud") eq(cfg.style, own) ns.UseSet(ns.themes[3], "chat") eq(cfg.style, "ice") eq(ns.db.plates.style, "soft") ns.UseSet({ hud = { style = "arc" } }, "both") eq(cfg.style, "ice") ns.options:Hide() assert(not ns.chatPreview.shown)
 for _, x in ipairs(ns.themes) do assert(ns.ChatStyle(x.chat.style), x.name) end
 

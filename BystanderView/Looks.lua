@@ -228,6 +228,21 @@ ns.themes = {
     { name = "Haker w kapturze", hud = { style = "sidehacker", look = { gradient = "light", blend = 0.2, sat = 1.1, halo = "glow", pip = "pipsquare", colors = { combo = { 0.3, 0.92, 1 } } } },
       plates = { style = "hacker", look = { gradient = "light", blend = 0.2, sat = 1.1, mark = "mark_bracket", markColor = { 0.3, 0.92, 1 } } },
       chat = { style = "hacker", accent = { 0.4, 0.92, 1 } } },
+    { name = "Blad krytyczny", hud = { style = "sidecritical", look = { gradient = "none", sat = 1.2, halo = "glow", pip = "pipsquare", colors = { combo = { 1, 0.2, 0.2 } } } },
+      plates = { style = "critical", look = { gradient = "none", sat = 1.2, mark = "mark_bracket", markColor = { 1, 0.25, 0.25 } } },
+      chat = { style = "critical", accent = { 1, 0.4, 0.4 } } },
+    { name = "Rozpad danych", hud = { style = "sidedatamosh", look = { gradient = "color", color2 = { 0.6, 0.35, 1 }, blend = 0.25, sat = 1.2, pip = "pipsquare", colors = { combo = { 0.2, 1, 0.55 } } } },
+      plates = { style = "datamosh", look = { gradient = "color", color2 = { 0.6, 0.35, 1 }, blend = 0.25, sat = 1.2, mark = "mark_chevron", markColor = { 0.2, 0.95, 1 } } },
+      chat = { style = "datamosh", accent = { 0.3, 0.95, 1 } } },
+    { name = "Kaseta VHS", hud = { style = "sidevhs", look = { gradient = "light", blend = 0.2, sat = 0.9, pip = "pip", colors = { combo = { 1, 0.25, 0.65 } } } },
+      plates = { style = "vhs", look = { gradient = "light", blend = 0.2, sat = 0.9, mark = "mark_arrow", markColor = { 1, 0.3, 0.65 } } },
+      chat = { style = "vhs", accent = { 1, 0.45, 0.75 } } },
+    { name = "Pociety obraz", hud = { style = "orbsliced", size = 260, look = { gradient = "none", sat = 1.2, cast = "sliced", pip = "pipbar", pipGap = 0, colors = { combo = { 0.2, 0.95, 1 } } } },
+      plates = { style = "sliced", look = { gradient = "none", sat = 1.2, mark = "mark_chevron", markColor = { 1, 0.2, 0.65 } } },
+      chat = { style = "sliced", accent = { 0.4, 0.95, 1 } } },
+    { name = "Brak sygnalu", hud = { style = "sidenosignal", look = { gradient = "none", pip = "pipsquare" } },
+      plates = { style = "nosignal", look = { gradient = "none", mark = "mark_bracket", markColor = { 0.9, 0.9, 0.9 } } },
+      chat = { style = "nosignal", accent = { 0.9, 0.9, 0.3 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.

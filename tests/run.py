@@ -68,7 +68,7 @@ if __name__ == "__main__":
         assert ("glow = " in rest) == (key + "_g" in media), f"swiatla {key}"
     chat = (ADDON / "Chat.lua").read_text()
     styles = re.findall(r'\{ key = "(\w+)", name = "[^"]+"(, glow = true)? \}', chat)
-    assert len(styles) == 47 and {k for k, _ in styles} == {m[5:-2] for m in media if m.startswith("chat_")}
+    assert len(styles) == 52 and {k for k, _ in styles} == {m[5:-2] for m in media if m.startswith("chat_")}
     for key, glow in styles:
         assert {f"chat_{key}_b", f"chat_{key}_r"} <= media and bool(glow) == (f"chat_{key}_g" in media), f"czat {key}"
     assert {"rank_elite", "rank_rare", "rank_rareelite", "rank_boss"} <= media

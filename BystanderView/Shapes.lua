@@ -7,7 +7,8 @@ local ADDON, ns = ...
 -- Wymiary w pikselach tekstury o wysokosci 256: inner = dokad siega rysunek od strony postaci,
 -- step = o ile odsuwa sie kolejny pasek. grow = pierscienie rosna zamiast sie odsuwac.
 -- aura = cien przyjmuje kolor paska i swieci. trim = ramka z ozdobami w osobnej teksturze _r.
--- glow = swiatla w teksturze _g: pulse (oddech), flicker (migotanie neonu), run (biegnacy impuls).
+-- glow = swiatla w teksturze _g: pulse (oddech), flicker (migotanie neonu), run (biegnacy impuls),
+-- glitch (swiatla przeskakuja na boki).
 -- lit = swiatla widac tylko na wypelnionej czesci.
 ns.styles = {
     { key = "arc",        name = "Luk",             kind = "side", inner = 67,  step = 21 },
@@ -255,6 +256,21 @@ ns.styles = {
     { key = "orbfirewall",    name = "Kule zapora",          kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbaieye",       name = "Kule oko AI",          kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbhacker",      name = "Kule haker",           kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "critical",       name = "Blad krytyczny",       kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "datamosh",       name = "Rozpad danych",        kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "vhs",            name = "Kaseta VHS",           kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "sliced",         name = "Pociety obraz",        kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "nosignal",       name = "Brak sygnalu",         kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "sidecritical",   name = "Luk blad krytyczny",   kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidedatamosh",   name = "Luk rozpad danych",    kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidevhs",        name = "Luk kaseta VHS",       kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidesliced",     name = "Luk pociety obraz",    kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidenosignal",   name = "Luk brak sygnalu",     kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "orbcritical",    name = "Kule blad krytyczny",  kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbdatamosh",    name = "Kule rozpad danych",   kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbvhs",         name = "Kule kaseta VHS",      kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbsliced",      name = "Kule pociety obraz",   kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbnosignal",    name = "Kule brak sygnalu",    kind = "orb", deep = true, trim = true, glow = "glitch" },
 }
 
 -- Do filtra na stronach stylow.
@@ -270,7 +286,9 @@ local FAMILY = {
         .. "neonskull neonwing nitro arcade neonfire sideneonskull sideneonwing sidenitro sidearcade sideneonfire "
         .. "orbneonskull orbneonwing orbnitro orbarcade orbneonfire "
         .. "terminal binary firewall aieye hacker sideterminal sidebinary sidefirewall sideaieye sidehacker "
-        .. "orbterminal orbbinary orbfirewall orbaieye orbhacker",
+        .. "orbterminal orbbinary orbfirewall orbaieye orbhacker "
+        .. "critical datamosh vhs sliced nosignal sidecritical sidedatamosh sidevhs sidesliced sidenosignal "
+        .. "orbcritical orbdatamosh orbvhs orbsliced orbnosignal",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do
@@ -328,18 +346,19 @@ local HOLD, DRAIN = 0.35, 0.7                   -- slad po stracie: ile czeka i 
 
 local Bar = {}
 
--- Wycinek tekstury wypelnienia od a do b (0-1 calej tekstury).
-local function place(f, t, a, b)
+-- Wycinek tekstury wypelnienia od a do b (0-1 calej tekstury). dx: przesuniecie calosci w bok.
+local function place(f, t, a, b, dx)
+    dx = dx or 0
     local W, H = f.w + 2 * f.px, f.h + 2 * f.py
     t:ClearAllPoints()
     if f.up then
-        t:SetPoint("BOTTOMLEFT", -f.px, a * H - f.py)
+        t:SetPoint("BOTTOMLEFT", dx - f.px, a * H - f.py)
         t:SetWidth(W)
         t:SetHeight((b - a) * H)
         t:SetTexCoord(f.art and 1 or 0, f.art and 0 or 1, 1 - b, 1 - a)
     else
         local x = a * W - f.px
-        t:SetPoint(f.flip and "TOPRIGHT" or "TOPLEFT", f.flip and -x or x, f.py)
+        t:SetPoint(f.flip and "TOPRIGHT" or "TOPLEFT", dx + (f.flip and -x or x), f.py)
         t:SetWidth((b - a) * W)
         t:SetHeight(H)
         if f.flip then a, b = 1 - b, 1 - a end          -- od lewej strony paska
@@ -458,13 +477,16 @@ function Bar:Shine(now)
     if now and how == "pulse" then a = 0.65 + 0.35 * sin(now * 2.4)
     elseif now and how == "flicker" then a = sin(now * 23) + sin(now * 37.7) + sin(now * 5.1) > 1.9 and 0.25 or 0.9 + 0.1 * sin(now * 11)
     elseif now and how == "run" then a = 0.4 end
+    -- glitch: co kilka sekund swiatla na chwile rozjezdzaja sie na boki, bez gasniecia
+    local beat = math.floor((now or 0) * 14)
+    local jump = now and how == "glitch" and now % 2.7 < 0.4 and (beat * 3 % 5 - 2) * 1.3 or 0
     local still = self.lamps[1]
     a = a * power
     if a <= 0.01 or top <= self.inset + 0.002 then
         for _, t in ipairs(self.lamps) do t:Hide() end
         return
     end
-    place(self, still, 0, top)
+    place(self, still, 0, top, jump)
     still:SetAlpha(a)
     still:Show()
     local at = now and how == "run" and now * 0.55 % 1.3 - 0.15 or 2
@@ -477,6 +499,11 @@ function Bar:Shine(now)
         else
             t:Hide()
         end
+    end
+    if jump ~= 0 then                                   -- odbicie w druga strone
+        place(self, self.lamps[2], 0, top, -1.6 * jump)
+        self.lamps[2]:SetAlpha(a * 0.55)
+        self.lamps[2]:Show()
     end
 end
 
