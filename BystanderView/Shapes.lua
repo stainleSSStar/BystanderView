@@ -170,7 +170,79 @@ ns.styles = {
     { key = "orbtoxic",       name = "Kule toksyny",      kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbgear",        name = "Kule zebate",       kind = "orb", deep = true, trim = true },
     { key = "orbgalaxy",      name = "Kule galaktyka",    kind = "orb", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "goldwing",       name = "Zlote skrzydla",       kind = "bar", deep = true, trim = true },
+    { key = "goldsun",        name = "Zlote slonce",         kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "laurel",         name = "Wawrzyn",              kind = "bar", deep = true, trim = true },
+    { key = "filigree",       name = "Filigran",             kind = "bar", deep = true, trim = true },
+    { key = "goldink",        name = "Czarne zloto",         kind = "bar", deep = true, trim = true },
+    { key = "steelblade",     name = "Stalowe ostrza",       kind = "bar", deep = true, trim = true },
+    { key = "steelplate",     name = "Pancerz",              kind = "bar", deep = true, trim = true },
+    { key = "steelspike",     name = "Kolczasta stal",       kind = "bar", deep = true, trim = true },
+    { key = "darksteel",      name = "Ciemna stal",          kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "damascus",       name = "Damast",               kind = "bar", deep = true, trim = true },
+    { key = "chrome",         name = "Chrom",                kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "samurai",        name = "Samuraj",              kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "hazard",         name = "Alarm",                kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "city",           name = "Nocne miasto",         kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "implant",        name = "Implant",              kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "chip",           name = "Procesor",             kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "mantis",         name = "Neonowe ostrza",       kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "sidegoldwing",   name = "Zlote skrzydlo",       kind = "side", deep = true, trim = true, inner = 72, step = 40 },
+    { key = "sidelaurel",     name = "Luk wawrzyn",          kind = "side", deep = true, trim = true, inner = 72, step = 34 },
+    { key = "sidegoldink",    name = "Luk czarne zloto",     kind = "side", deep = true, trim = true, inner = 73, step = 34 },
+    { key = "sidesun",        name = "Luk slonca",           kind = "side", deep = true, trim = true, inner = 76, step = 38, glow = "pulse" },
+    { key = "sidespike",      name = "Luk kolczasty",        kind = "side", deep = true, trim = true, inner = 73, step = 34 },
+    { key = "sideplate",      name = "Luk pancerz",          kind = "side", deep = true, trim = true, inner = 72, step = 28 },
+    { key = "sidedarksteel",  name = "Luk ciemna stal",      kind = "side", deep = true, trim = true, inner = 73, step = 34, glow = "pulse" },
+    { key = "sidechrome",     name = "Luk chrom",            kind = "side", deep = true, trim = true, inner = 72, step = 28, glow = "pulse" },
+    { key = "sidesamurai",    name = "Luk samuraj",          kind = "side", deep = true, trim = true, inner = 74, step = 34, glow = "flicker" },
+    { key = "sidecity",       name = "Luk nocne miasto",     kind = "side", deep = true, trim = true, inner = 72, step = 34, glow = "flicker" },
+    { key = "sideimplant",    name = "Luk implant",          kind = "side", deep = true, trim = true, inner = 72, step = 34, glow = "pulse" },
+    { key = "sidemantis",     name = "Luk neonowe ostrza",   kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "orbsun",         name = "Kule slonca",          kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbcrown",       name = "Kule krolewskie",      kind = "orb", deep = true, trim = true },
+    { key = "orblaurel",      name = "Kule wawrzyn",         kind = "orb", deep = true, trim = true },
+    { key = "orbgoldink",     name = "Kule czarne zloto",    kind = "orb", deep = true, trim = true },
+    { key = "orbfiligree",    name = "Kule filigran",        kind = "orb", deep = true, trim = true },
+    { key = "orbserpent",     name = "Kule zlotego weza",    kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbtalon",       name = "Kule zlote szpony",    kind = "orb", deep = true, trim = true },
+    { key = "orbspike",       name = "Kule kolczaste",       kind = "orb", deep = true, trim = true },
+    { key = "orbdarksteel",   name = "Kule ciemna stal",     kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbchrome",      name = "Kule chrom",           kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbblades",      name = "Kule ostrzy",          kind = "orb", deep = true, trim = true },
+    { key = "orbchain",       name = "Kule w lancuchu",      kind = "orb", deep = true, trim = true },
+    { key = "orbdamascus",    name = "Kule damast",          kind = "orb", deep = true, trim = true },
+    { key = "orbhatch",       name = "Kule wlaz",            kind = "orb", deep = true, trim = true },
+    { key = "orbsamurai",     name = "Kule samuraj",         kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbhazard",      name = "Kule alarm",           kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbtarget",      name = "Kule celownik",        kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbcity",        name = "Kule nocne miasto",    kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbchip",        name = "Kule procesor",        kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbimplant",     name = "Kule implant",         kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbneon",        name = "Kule potrojny neon",   kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbskull",       name = "Kule czaszek",         kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbblood",       name = "Kule krwi",            kind = "orb", deep = true, trim = true },
+    { key = "orbstorm",       name = "Kule burzy",           kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orblava",        name = "Kule lawy",            kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbocean",       name = "Kule oceanu",          kind = "orb", deep = true, trim = true },
 }
+
+-- Do filtra na stronach stylow.
+local FAMILY = {
+    gold = "gold royal crown arcgold orbgold goldwing goldsun laurel filigree goldink sidegoldwing sidelaurel sidegoldink sidesun "
+        .. "orbsun orbcrown orblaurel orbgoldink orbfiligree orbserpent orbtalon",
+    steel = "steel sword chainbar gear axe katanabar trident arcsteel sidechain orbsteel orbgear steelblade steelplate steelspike darksteel damascus chrome "
+        .. "sidespike sideplate sidedarksteel sidechrome orbspike orbdarksteel orbchrome orbblades orbchain orbdamascus orbhatch",
+    cyber = "cyber laser glitch circuit holo hexgrid neonsign data scope saber mech rail equalizer tron retrowave oscillo reactor "
+        .. "sidecyber sideneon sidecircuit sideholo sidehex sidereactor sidedata sidesaber sidemech sidehud sideglitch sideequalizer sidetron sideretro "
+        .. "orbcyber orbholo orbreactor samurai hazard city implant chip mantis sidesamurai sidecity sideimplant sidemantis "
+        .. "orbsamurai orbhazard orbtarget orbcity orbchip orbimplant orbneon",
+}
+for family, keys in pairs(FAMILY) do
+    for key in keys:gmatch("%S+") do
+        for _, s in ipairs(ns.styles) do if s.key == key then s.family = family end end
+    end
+end
 
 function ns.StyleOf(key)
     for i, s in ipairs(ns.styles) do

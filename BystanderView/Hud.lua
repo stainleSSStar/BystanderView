@@ -308,8 +308,8 @@ local function dressSide(s)
     ns.SetFont(s.pw, look, max(8, f - 2))
     ns.SetFont(s.castText, look, max(8, f - 2))
     s.name:SetHeight(f + 2)
-    s.rank:SetWidth(f * 2)
-    s.rank:SetHeight(f * 2)
+    s.rank:SetWidth(f * 2.8)
+    s.rank:SetHeight(f * 2.8)
 end
 
 local function placeClicks()

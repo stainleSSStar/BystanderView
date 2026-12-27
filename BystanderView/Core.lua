@@ -214,6 +214,11 @@ ns.On("PLAYER_LOGIN", function()
         old.style = nil
         if old.width == 120 and old.height == 11 then old.width, old.height = nil, nil end
     end
+    if not db.v17 then                          -- 1.7.0: godzina na czacie i wiekszy smok; zmieniamy tylko dawne ustawienia domyslne
+        db.v17 = true
+        if db.chat and db.chat.time == "none" then db.chat.time = nil end
+        if old and old.look and old.look.rankSize == 1 then old.look.rankSize = nil end
+    end
     fill(db, ns.defaults)
     ns.db = db
     ns.CheckStyles()

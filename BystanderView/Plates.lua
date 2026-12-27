@@ -250,8 +250,8 @@ end
 -- Znak rajdowy ustepuje mu miejsca.
 local function placeRank(p)
     local on = p.rank and (look.rank == "dragon" or look.rank == "both")
-    local size = cfg.height * 2 * look.rankSize
     local named = look.rankAt == "name" and look.name == "top"
+    local size = cfg.height * 2 * look.rankSize * (named and 0.67 or 1)     -- przed nazwa jest mniej miejsca
     local x = p.marked and p.side - 2 or wings(cfg.width) - 1
     if on then
         p.dragon:SetTexture(ns.MEDIA .. "rank_" .. p.rank)

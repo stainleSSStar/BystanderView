@@ -1,4 +1,4 @@
-"""Rysuje style z wersji 1.4.0: poziome paski, luki, kule i znaki rangi (smok elite i rare).
+"""Rysuje style z wersji 1.4.0: poziome paski, luki i kule.
 
     pip install pillow numpy
     python tools/build_more.py
@@ -500,66 +500,7 @@ def orbs():
           glow=lambda l: l.add((0.9, 0.85, 1), inside(R - 62) * clip(0.7 * swirl + clip(1 - R / 16) + inside(stars)) * 0.6))
 
 
-# ---------------------------------------------------------------------------
-# Rangi: smok (elite zloty, rare srebrny, rare elite srebrny ze zlotem) i czaszka bossa
-# ---------------------------------------------------------------------------
-def ranks():
-    c = B.Canvas(128, 128, 64, 64, 4)
-    U, V = c.X, c.Y
-    X0, Y0 = c.X, c.Y
-    disc, gem, seg, spike, leaf, union, inside = B.disc, B.gem, B.seg, B.spike, B.leaf, B.union, B.inside
-    curve = lambda pts, w0, w1: union(*[np.hypot(U - x, V - y) - (w0 + (w1 - w0) * i / (len(pts) - 1)) for i, (x, y) in enumerate(pts)])
-
-    def poly(*pts):
-        d = np.full_like(U, -1e9)
-        for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
-            d = np.maximum(d, ((U - ax) * (by - ay) - (V - ay) * (bx - ax)) / np.hypot(bx - ax, by - ay))
-        return d
-
-    # smok z profilu, patrzy w lewo: szyja, duza glowa z rogami i skrzydlo. Glowa zajmuje pol znaku,
-    # bo przy nameplacie ma on dwadziescia pare pikseli.
-    U, V = X0 * 0.76 + 3, Y0 * 0.76 + 1
-    t = np.linspace(0, 1, 60)
-    neck = curve([(24 + 13 * s + 4 * np.sin(s * 5.0), 19 + 33 * s) for s in t], 5.6, 10)
-    head = union(poly((2, 20), (9, 13.5), (24, 9.5), (32, 14), (31, 24), (20, 24.5), (4, 23.6)), disc(U, V, 25, 17, 7.6))
-    jaw = poly((8, 26.6), (24, 24), (29, 27), (22, 31), (10, 29.4))
-    horns = [curve([(25 + 19 * s, 11 - 13 * s + 5 * s * s) for s in t], 3.2, 0.4), curve([(30 + 17 * s, 16 - 6 * s + 3 * s * s) for s in t], 2.6, 0.4)]
-    wing = np.maximum(poly((29, 40), (34, 6), (52, -1), (52, 42), (42, 48)), -union(disc(U, V, 55, 17, 7.5), disc(U, V, 54, 33, 7), disc(U, V, 48, 48, 6.5)))
-    bones = union(seg(U, V, 34, 7, 51, 0, 1.4), seg(U, V, 35, 9, 48, 25, 1.1), seg(U, V, 35, 13, 46, 41, 1.1))
-    fins = [spike(U, V, x, y, 9, -4, 3.4) for x, y in ((32, 26), (36, 34))]
-    eye = gem(U, V, 20, 16.8, 4.2, 2.7)
-
-    def dragon(name, body, membrane, horn):
-        l = c.layer()
-        l.solid(wing, membrane, 0.3, 1.05, 1.6)
-        l.solid(np.maximum(bones, wing - 2), horn, 0.35, 1.15, 0.7)
-        for d in fins: l.solid(d, horn, 0.35, 1.15)
-        l.solid(neck, body, 0.3, 1.15, 1.6)
-        l.add(BLACK, inside(neck) * (np.abs((V + U * 0.35) % 5 - 2.5) < 0.5) * 0.28)
-        for d in horns: l.solid(d, horn, 0.4, 1.2, 1.3)
-        l.solid(jaw, body, 0.3, 1.0, 1.4)
-        l.solid(head, body, 0.4, 1.2, 1.5)
-        l.add((0.1, 0.05, 0.02), inside(union(eye - 1, disc(U, V, 6.6, 18.6, 1.1))))
-        l.add((1, 0.25, 0.1), inside(eye))
-        l.write(name)
-    dragon("rank_elite", (1, 0.74, 0.22), (0.8, 0.45, 0.12), (1, 0.9, 0.55))
-    dragon("rank_rare", (0.82, 0.86, 0.94), (0.5, 0.55, 0.66), (0.97, 0.98, 1))
-    dragon("rank_rareelite", (0.84, 0.88, 0.96), (0.95, 0.62, 0.14), (1, 0.82, 0.36))
-
-    U, V = X0, Y0
-    skull = union(disc(U, V, 32, 26, 21), B.box(U, V, 21, 34, 43, 55, 5))
-    holes = union(disc(U, V, 24, 28, 5.8), disc(U, V, 40, 28, 5.8), gem(U, V, 32, 38, 3, 4.4), *[seg(U, V, x, 48, x, 55, 0.7) for x in (26.5, 32, 37.5)])
-    spikes = [curve([(32 + s * (17 + 14 * k), 14 - 22 * k + 6 * k * k) for k in t], 4.4, 0.5) for s in (-1, 1)]
-    l = c.layer()
-    for d in spikes: l.solid(d, (0.6, 0.12, 0.1), 0.35, 1.15, 1.4)
-    l.solid(skull, (0.98, 0.9, 0.78), 0.4, 1.08, 1.8)
-    l.add((0.1, 0.02, 0.02), inside(holes, 1))
-    l.add((1, 0.2, 0.08), inside(union(disc(U, V, 24, 28, 2.4), disc(U, V, 40, 28, 2.4)), 1.4))
-    l.write("rank_boss")
-
-
 if __name__ == "__main__":
     bars()
     sides()
     orbs()
-    ranks()

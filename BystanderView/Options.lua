@@ -449,6 +449,8 @@ function build.chat()
     local faces = {}
     for i, f in ipairs(ns.FONTS) do faces[i] = { f[1], f[2] } end
     local out = {
+        head("Godzina"),
+        pick(t, "time", "Godzina przy wiadomosci", { { "none", "brak" }, { "%H:%M", "12:34" }, { "%H:%M:%S", "12:34:56" } }, go),
         head("Polozenie i rozmiar"),
         button("Przesuwaj i rozciagaj mysza", function() unlock() end),
         axis("chat"),
@@ -480,8 +482,7 @@ function build.chat()
         head("Wiadomosci"),
         check(t, "fade", "Stare wiadomosci znikaja", go))
     if t.fade then add(number(t, "fadeTime", "Po ilu sekundach", 5, 300, 5, go)) end
-    add(pick(t, "time", "Godzina przy wiadomosci", { { "none", "brak" }, { "%H:%M", "12:34" }, { "%H:%M:%S", "12:34:56" } }, go),
-        check(t, "short", "Krotkie nazwy kanalow: [2], [G]", go),
+    add(check(t, "short", "Krotkie nazwy kanalow: [2], [G]", go),
         check(t, "classes", "Nazwy graczy w kolorach klas", go),
         check(t, "links", "Klikalne adresy stron", go),
         check(t, "copy", "Przycisk Kopiuj pod kursorem", go),
@@ -851,8 +852,11 @@ local FILTERS = {
     { "paski", function(s) return s.kind == "bar" end },
     { "kule", function(s) return s.kind == "orb" end },
     { "z ramka", function(s) return s.trim end },
+    { "zlote", function(s) return s.family == "gold" end },
+    { "stalowe", function(s) return s.family == "steel" end },
+    { "cyberpunk", function(s) return s.family == "cyber" end },
 }
-local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end } }
+local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end }, FILTERS[6], FILTERS[7], FILTERS[8] }
 local PARTS = { style = { { "style", "Calosc" }, { "power", "Moc" }, { "cast", "Rzucanie" } }, platestyle = { { "style", "Zycie" }, { "cast", "Rzucanie" } } }
 
 local function filters() return page == "platestyle" and PLATE_FILTERS or FILTERS end

@@ -44,7 +44,7 @@ ns.defaults.plates.look = extend({
     mark = "none", markColor = { 1, 1, 1 }, markSize = 1,       -- znacznik i poswiata celu
     big = 1, fade = 1,                                          -- skala celu, widocznosc pozostalych
     iconGap = 4, iconY = 0,
-    rank = "dragon", rankAt = "right", rankSize = 1,            -- elite i rare: dragon, text, both, none; right, name
+    rank = "dragon", rankAt = "right", rankSize = 1.5,            -- elite i rare: dragon, text, both, none; right, name
     rankGlow = "rare",                                          -- poswiata paska: none, rare, all
     colors = {
         enemy = { 0.9, 0.2, 0.15 }, neutral = { 1, 0.85, 0.2 }, friend = { 0.2, 0.8, 0.25 }, player = { 0.3, 0.5, 1 },
@@ -171,6 +171,33 @@ ns.themes = {
     { name = "Kule reaktora", hud = { style = "orbreactor", size = 260, look = { cast = "gaugebar", pip = "pipsquare" } },
       plates = { style = "gaugebar", look = { mark = "mark_bracket", markColor = { 1, 0.75, 0.1 } } },
       chat = { style = "steel", accent = { 0.85, 0.9, 1 } } },
+    { name = "Zloty wiek", hud = { style = "sidegoldwing", look = { gradient = "light", blend = 0.25, pip = "pipgem", face = "friz" } },
+      plates = { style = "goldwing", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 } } },
+      chat = { style = "laurel", accent = { 1, 0.85, 0.4 } } },
+    { name = "Czarne zloto", hud = { style = "sidegoldink", look = { pip = "pipgem", face = "friz" } },
+      plates = { style = "goldink", look = { mark = "mark_bracket", markColor = { 1, 0.8, 0.35 } } },
+      chat = { style = "goldink", accent = { 1, 0.8, 0.35 } } },
+    { name = "Stalowa twierdza", hud = { style = "sideplate", look = { sat = 0.9, pip = "pipsquare" } },
+      plates = { style = "steelplate", look = { sat = 0.9, mark = "mark_chevron", markColor = { 0.8, 0.88, 1 } } },
+      chat = { style = "plate", accent = { 0.85, 0.9, 1 } } },
+    { name = "Ciemna stal", hud = { style = "sidedarksteel", look = { pip = "pipsquare", colors = { combo = { 1, 0.4, 0.12 } } } },
+      plates = { style = "darksteel", look = { mark = "mark_chevron", markColor = { 1, 0.4, 0.12 } } },
+      chat = { style = "darksteel", accent = { 1, 0.5, 0.25 } } },
+    { name = "Samuraj", hud = { style = "sidesamurai", look = { gradient = "none", sat = 1.2, pip = "pipbar", pipGap = 0, colors = { combo = { 1, 0.15, 0.18 } } } },
+      plates = { style = "samurai", look = { gradient = "none", sat = 1.2, mark = "mark_bracket", markColor = { 1, 0.2, 0.22 } } },
+      chat = { style = "samurai", accent = { 1, 0.35, 0.35 } } },
+    { name = "Nocne miasto", hud = { style = "sidecity", look = { gradient = "color", color2 = { 1, 0.35, 0.8 }, blend = 0.3, sat = 1.2, halo = "glow", pip = "pipbar", pipGap = 0 } },
+      plates = { style = "city", look = { gradient = "color", color2 = { 1, 0.35, 0.8 }, blend = 0.3, sat = 1.2, mark = "mark_chevron", markColor = { 0.4, 0.95, 1 } } },
+      chat = { style = "city", accent = { 1, 0.45, 0.85 } } },
+    { name = "Kule krola", hud = { style = "orbcrown", size = 260, look = { cast = "filigree", pip = "pipgem", face = "friz" } },
+      plates = { style = "filigree", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 } } },
+      chat = { style = "filigree", accent = { 1, 0.8, 0.35 } } },
+    { name = "Kule z chromu", hud = { style = "orbchrome", size = 260, look = { cast = "chrome", pip = "pip" } },
+      plates = { style = "chrome", look = { mark = "mark_arrow", markColor = { 0.6, 0.95, 1 } } },
+      chat = { style = "chrome", accent = { 0.8, 0.9, 1 } } },
+    { name = "Kule alarmowe", hud = { style = "orbhazard", size = 260, look = { cast = "hazard", pip = "pipbar", pipGap = 0 } },
+      plates = { style = "hazard", look = { mark = "mark_bracket", markColor = { 1, 0.86, 0.1 } } },
+      chat = { style = "hazard", accent = { 1, 0.86, 0.1 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.

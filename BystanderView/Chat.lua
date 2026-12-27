@@ -16,6 +16,11 @@ ns.chatStyles = {
     { key = "void", name = "Pustka", glow = true }, { key = "blood", name = "Krew" }, { key = "toxic", name = "Toksyna", glow = true },
     { key = "neon", name = "Neon", glow = true }, { key = "cyber", name = "Cyberpunk", glow = true }, { key = "tron", name = "Siec swiatla", glow = true },
     { key = "holo", name = "Hologram", glow = true }, { key = "circuit", name = "Obwod", glow = true }, { key = "retro", name = "Retrofala", glow = true },
+    { key = "laurel", name = "Wawrzyn" }, { key = "filigree", name = "Filigran" }, { key = "goldink", name = "Czarne zloto" }, { key = "sun", name = "Zlote slonce", glow = true },
+    { key = "plate", name = "Pancerz" }, { key = "spike", name = "Kolce" }, { key = "darksteel", name = "Ciemna stal", glow = true }, { key = "chrome", name = "Chrom" },
+    { key = "chain", name = "Lancuch" }, { key = "samurai", name = "Samuraj", glow = true }, { key = "hazard", name = "Alarm" }, { key = "city", name = "Nocne miasto", glow = true },
+    { key = "glitch", name = "Zaklocenie", glow = true }, { key = "target", name = "Celownik", glow = true }, { key = "implant", name = "Implant", glow = true }, { key = "storm", name = "Burza", glow = true },
+    { key = "lava", name = "Lawa", glow = true },
 }
 
 function ns.ChatStyle(key)
@@ -31,7 +36,7 @@ ns.defaults.chat = {
     font = 14, face = "arial", outline = "none",
     tabs = "style", tabFont = 12, tabAlpha = 0.7,               -- style, text; widocznosc bez kursora
     edit = "bottom", buttons = false, wheel = true, fade = true, fadeTime = 60,
-    time = "none", short = true, classes = true, links = true, copy = true,
+    time = "%H:%M", short = true, classes = true, links = true, copy = true,
 }
 
 local cfg, main, element
@@ -152,11 +157,16 @@ local function plain(text)
     return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|Hbvurl:(.-)|h.-|h", "%1"):gsub("|H.-|h(.-)|h", "%1"))
 end
 
+-- Godzina przed wiadomoscia. Gdy gracz wlaczyl ja w opcjach gry, zostaje tamta.
+local function stamp(text)
+    if cfg.time == "none" or CHAT_TIMESTAMP_FORMAT then return text end
+    return "|cff808080" .. date(cfg.time) .. "|r " .. text
+end
+
 local function rewrite(text)
     if cfg.short then text = shorten(text) end
     if cfg.links then text = linkify(text) end
-    if cfg.time ~= "none" and not CHAT_TIMESTAMP_FORMAT then text = "|cff808080" .. date(cfg.time) .. "|r " .. text end
-    return text
+    return stamp(text)
 end
 
 local function wrap(cf)
@@ -458,10 +468,10 @@ end
 ---------------------------------------------------------------------------
 local stage
 local SAMPLE = {
-    "|cffffc0c0[2]|r [|cffff7d0aMruk|r]: szukam grupy do ICC 25",
+    "|cffffc0c0[2]|r [|cffff7d0aMruk|r]: szukam grupy do ICC",
     "|cff40ff40[G]|r [|cff69ccf0Liselle|r]: czesc wszystkim!",
     "|cffaaaaff[P]|r [|cfff58cbaTarcza|r]: gotowi?",
-    "|cffff80ff[Szept]|r [|cffabd473Lowca|r]: |cff66ccff[www.warmane.com]|r",
+    "|cffff80ff[Szept]|r [|cffabd473Lowca|r]: |cff66ccff[warmane.com]|r",
 }
 function ns.ShowChatPreview(parent)
     if not ns.chat then return end
@@ -487,7 +497,6 @@ function ns.ShowChatPreview(parent)
         for i, text in ipairs(SAMPLE) do
             local t = ns.Text(stage, 12)
             t:SetWidth(200)
-            t:SetText(text)
             if i == 1 then t:SetPoint("TOPLEFT") else t:SetPoint("TOPLEFT", stage.lines[i - 1], "BOTTOMLEFT", 0, -3) end
             stage.lines[i] = t
         end
@@ -512,7 +521,10 @@ function ns.ShowChatPreview(parent)
         ns.SetFont(t.text, cfg, cfg.tabFont)
         if i == 1 then t.text:SetTextColor(cfg.accent[1], cfg.accent[2], cfg.accent[3]) else t.text:SetTextColor(0.65, 0.65, 0.65) end
     end
-    for _, t in ipairs(stage.lines) do ns.SetFont(t, cfg, cfg.font) end
+    for i, t in ipairs(stage.lines) do
+        ns.SetFont(t, cfg, cfg.font)
+        t:SetText(stamp(SAMPLE[i]))
+    end
     local e, height = stage.edit, max(22, cfg.font + 10)
     e:ClearAllPoints()
     e:SetWidth(200 + 2 * pad)

@@ -12,9 +12,12 @@ Tekstura 128x128 to dziewiec pol: narozniki maja po 48 pikseli i nie sa rozciaga
 okno zajmuje 0-208, po 24 jednostki z kazdej strony zostaja na cien i ozdoby, ktore moga siegac
 najwyzej 72 jednostek od naroznika.
 """
+from concurrent.futures import ProcessPoolExecutor
+
 import numpy as np
 
 import build_side as B
+from build_forge import DARK, INK, PALE, YELLOW, mirror
 from build_neon import AMBER, CYAN, LIME, PINK, RED, VIOLET, rgb, tube
 
 clip, BLACK, WHITE, GOLD, STEEL, BONE, IRON = B.clip, B.BLACK, B.WHITE, B.GOLD, B.STEEL, B.BONE, B.IRON
@@ -55,9 +58,10 @@ def band(shape, thick):
     return np.maximum(shape, -shape - thick)
 
 
-def main():
-    neon = lambda l, d, col, **k: tube(l, inside, d, col, **{"core": 0.9, "halo": 4, **k})
+def neon(l, d, col, **k): tube(l, inside, d, col, **{"core": 0.9, "halo": 4, **k})
 
+
+def main():
     # proste
     make("clean", rect(0, 1), lambda l: l.add((0.03, 0.03, 0.04), inside(band(rect(0, 1), 2.2))), shadow=0, spread=1)
     make("soft", rect(0, 9), lambda l: l.add(WHITE, inside(band(rect(0, 9), 1.2), 1.5) * 0.14), shadow=0.85, spread=22)
@@ -236,5 +240,159 @@ def main():
     make("rune", rect(3, 1), rune, lambda l: neon(l, glyphs, (0.4, 0.75, 1), core=0.4, halo=5, power=0.9), body=rect(-4, 3))
 
 
+FAR = np.maximum(U, V)                                          # polozenie wzdluz krawedzi, liczone od rogu
+NEAR = np.minimum(U, V)                                         # w poprzek krawedzi
+
+
+def along(shape, spots):
+    """Ozdoba shape(wzdluz, w poprzek) powtorzona na obu krawedziach kazdego rogu."""
+    return union(*[shape(a - k, b) for k in spots for a, b in ((U, V), (V, U))])
+
+
+def metal():
+    """Wersja 1.7.0: zlote i stalowe."""
+    def laurel(l):
+        l.solid(band(rect(-2, 4), 5), GOLD, 0.35, 1.15, 1)
+        for k in range(12, 64, 9):
+            for s in (-1, 1): l.solid(along(lambda a, b: leaf(a, b, 0, 0, 9, s * 7, 3.4), [k]), PALE, 0.3, 1.15, 0.9)
+        l.solid(corners(lambda u, v: disc(u, v, 1, 1, 9)), GOLD, 0.35, 1.2, 1.3); l.solid(corners(lambda u, v: disc(u, v, 1, 1, 5.4)), (0.08, 0.6, 0.26), 0.4, 1.35, 0.9)
+    make("laurel", rect(0, 3), laurel, body=rect(-3, 4))
+
+    def filigree(l):
+        for m in (-3, 5): l.solid(band(rect(m, 4), 1.8), GOLD, 0.45, 1.2, 0.6)
+        for k, y, rad in ((20, -7, 5), (30, 6, 5), (42, -6, 4.2), (52, 6, 4.2), (62, -5, 3)): l.solid(along(lambda a, b: np.abs(np.hypot(a, b - y) - rad) - 0.9, [k]), GOLD, 0.4, 1.25, 0.6)
+        for k, y in ((25, -12), (36, 11), (47, -11), (57, 10)): l.solid(along(lambda a, b: np.hypot(a, b - y) - 1.9, [k]), (1, 0.97, 0.9), 0.55, 1.1, 0.6)
+        for q in (13, 8): l.solid(corners(lambda u, v: np.abs(disc(u, v, 2, 2, q)) - 1.1), GOLD, 0.4, 1.25, 0.7)
+        l.solid(corners(lambda u, v: disc(u, v, 2, 2, 5)), (1, 0.97, 0.9), 0.5, 1.12, 0.9)
+    make("filigree", rect(0, 3), filigree, body=rect(-3, 4))
+
+    # czarne zloto: laka, podwojna linia i wachlarze w rogach
+    fan = corners(lambda u, v: np.minimum.reduce([np.abs(np.hypot(u + 4, v + 4) - k) - 0.7 for k in (12, 19, 26, 33)] + [np.maximum(seg(u, v, -4, -4, -4 + 33 * np.cos(t), -4 + 33 * np.sin(t), 0.45), 12 - np.hypot(u + 4, v + 4)) for t in np.radians((15, 30, 45, 60, 75))]))
+    plate = union(band(rect(-6, 0), 12), np.maximum(rect(-6), corners(lambda u, v: np.hypot(u + 4, v + 4) - 35)))
+    lines = union(np.abs(rect(-3.4)) - 0.8, np.maximum(np.abs(rect(3)) - 0.6, 31 - corners(lambda u, v: np.hypot(u + 4, v + 4))), np.maximum(fan, rect(-4)))
+    make("goldink", rect(0), lambda l: (l.solid(plate, INK, 0.7, 1.7, 1.2), l.solid(lines, GOLD, 0.5, 1.2, 0.5)), body=rect(-6))
+
+    def sun(l):
+        l.solid(band(rect(-2, 3), 6), GOLD, 0.35, 1.15, 1.1)
+        for i, t in enumerate(np.radians(np.arange(0, 360, 24))): l.solid(corners(lambda u, v: leaf(u, v, 1 + 9 * np.cos(t), 1 + 9 * np.sin(t), (13, 9)[i % 2] * np.cos(t), (13, 9)[i % 2] * np.sin(t), 2.6)), GOLD, 0.35, 1.2, 0.8)
+        l.solid(corners(lambda u, v: disc(u, v, 1, 1, 11)), GOLD, 0.35, 1.2, 1.3); l.solid(corners(lambda u, v: disc(u, v, 1, 1, 7.4)), (1, 0.45, 0.06), 0.5, 1.3, 1)
+        for k in (30, 44, 58): l.solid(along(lambda a, b: gem(a, b, 0, 0, 5, 3.4), [k]), PALE, 0.4, 1.15, 0.8)
+    make("sun", rect(0, 3), sun, lambda l: l.add((1, 0.6, 0.12), clip(1 - np.maximum(corners(lambda u, v: disc(u, v, 1, 1, 6)), 0) / 15) ** 2 * 0.8), body=rect(-3, 3))
+
+    def armor(l):
+        d = band(rect(-6, 2), 13)
+        step = np.where(FAR < 68, (FAR % 17) / 17, 1)
+        l.solid(d, np.asarray(STEEL)[None, None] * (0.6 + 0.45 * step)[..., None], 0.28, 1.15, 1.4); l.add(BLACK, inside(d) * clip(1 - step / 0.06) * (FAR < 68) * 0.85)
+        l.solid(corners(lambda u, v: np.maximum(np.maximum(-10 - u, -10 - v), (u + v - 26) / 1.41)), STEEL, 0.28, 1.15, 1.6)
+        l.solid(corners(lambda u, v: np.maximum(np.maximum(-4 - u, -4 - v), (u + v - 12) / 1.41)), DARK, 0.4, 1.4, 1)
+        l.solid(along(lambda a, b: np.hypot(a, b) - 2.1, (30, 47, 64)), (0.95, 0.97, 1), 0.4, 1.15, 0.8)
+    make("plate", rect(3), armor, body=rect(-6, 2))
+
+    def thorns(l):
+        for k, h in ((14, 15), (26, 12), (37, 10), (47, 8), (56, 6)): l.solid(along(lambda a, b: spike(a, b, 0, -2, 0, -h, 4.4), [k]), (0.72, 0.75, 0.82), 0.22, 1.2, 1)
+        l.solid(corners(lambda u, v: spike(u, v, 4, 4, -23, -23, 9)), (0.8, 0.83, 0.9), 0.22, 1.2, 1.4)
+        l.solid(band(rect(-3, 1), 8), (0.52, 0.55, 0.62), 0.25, 1.2, 1.3)
+        l.solid(along(lambda a, b: np.hypot(a, b - 1) - 1.8, (8, 20, 32, 44)), (0.95, 0.97, 1), 0.4, 1.15, 0.7)
+    make("spike", rect(0, 1), thorns, body=rect(-3, 1))
+
+    slits = along(lambda a, b: np.maximum(np.abs(b + 1) - 1.1, np.abs(a) - 9), (28, 52))
+    hull = np.minimum(band(rect(-5, 1), 11), np.maximum(rect(-9, 1), np.maximum(NEAR - 9, FAR - 62 - NEAR * 0.6)))
+    make("darksteel", rect(2), lambda l: (l.solid(hull, np.asarray(DARK) * 0.9, 0.3, 1.5, 1.5), l.solid(corners(lambda u, v: gem(u, v, 1, 1, 12, 12)), (0.42, 0.44, 0.5), 0.3, 1.3, 1.3), neon(l, slits, (1, 0.28, 0.06), core=0.3, halo=2.4)),
+         lambda l: neon(l, slits, (1, 0.25, 0.05), core=0, halo=8, power=0.8), body=rect(-6, 1))
+
+    def chrome(l):
+        d = band(rect(-7, 16), 13)
+        l.add(BLACK, inside(d - 1)); l.add(mirror(clip(-rect(-7, 16) / 13)), inside(d)); l.add(BLACK, inside(np.abs(d) - 0.4, 1) * 0.5)
+        l.add(WHITE, inside(d) * clip(1 - np.abs(U - V + 6) / 9) * (X < 104) * (Y < 104) * 0.7)
+    make("chrome", rect(3, 10), chrome, body=rect(-7, 16))
+
+    # lancuch: ogniwa przy rogach, dalej sztaba
+    m = 13.0
+    a0, a1 = (FAR % m) - m / 2, ((FAR + m / 2) % m) - m / 2
+    link = np.maximum(np.abs(np.hypot(np.maximum(np.abs(a0) - 3, 0), NEAR) - 4.6) - 1.6, np.maximum(FAR - 65, 11 - FAR))
+    joint = np.maximum(np.hypot(np.maximum(np.abs(a1) - 3.8, 0), NEAR) - 1.9, np.maximum(FAR - 65, 11 - FAR))
+    def chain(l):
+        l.solid(np.maximum(np.abs(rect()) - 3, 63 - FAR), (0.55, 0.58, 0.65), 0.25, 1.2, 1.1); l.solid(along(lambda a, b: box(a, b, -4, -7, 4, 7, 2), [66]), DARK, 0.3, 1.6, 1.2)
+        l.solid(link, (0.7, 0.73, 0.8), 0.22, 1.2, 0.8); l.solid(joint, (0.88, 0.9, 0.96), 0.25, 1.2, 0.8)
+        l.solid(corners(lambda u, v: disc(u, v, 0, 0, 13)), DARK, 0.3, 1.6, 1.4); l.solid(corners(lambda u, v: np.abs(disc(u, v, 0, 0, 7)) - 2.2), (0.8, 0.83, 0.9), 0.25, 1.2, 1)
+    make("chain", rect(), chain)
+
+
+def wired():
+    """Wersja 1.7.0: cyberpunkowe i zywioly."""
+    RD = (0.94, 0.08, 0.11)
+
+    slab = np.maximum(rect(), (30 - X - (208 - Y)) / 1.41)                              # sciety lewy dolny rog
+    slab = np.maximum(slab, (30 - (208 - X) - Y) / 1.41)
+    edge = np.abs(slab) - 1.3
+    tag = box(X, Y, -14, 6, 2, 62)
+    sign = union(*[seg(X, Y, *p, 1) for p in ((-11, 14, -1, 14), (-6, 10, -6, 30), (-11, 21, -1, 21), (-11, 37, -1, 37), (-6, 33, -6, 45), (-6, 45, -11, 56), (-6, 45, -1, 56))])
+    dash = union(box(X, Y, 8, -7, 48, -3.6), box(X, Y, 52, -7, 57, -3.6), box(X, Y, 151, 211.6, 200, 215), box(X, Y, 142, 211.6, 147, 215))
+    make("samurai", slab, lambda l: (l.add(RD, inside(union(edge, tag, dash))), l.add((0.05, 0.02, 0.03), inside(sign)), l.add(WHITE, inside(box(X, Y, -14, 64, 2, 66)))),
+         lambda l: l.add((1, 0.08, 0.1), clip(1 - np.abs(slab) / 8) ** 2 * 0.45), body=union(slab, tag))
+
+    chop = cut(-4, 18)
+    tape = np.maximum(band(chop, 11), FAR - 62 - NEAR)
+    make("hazard", cut(0, 16), lambda l: (l.add((0.07, 0.07, 0.08), inside(band(chop, 9))), l.add(YELLOW, inside(union(band(chop, 1.8), np.abs(chop + 9) - 0.7, tape))), l.add((0.05, 0.05, 0.06), inside(tape + 1.6) * (np.abs((U - V) % 14 - 7) < 3.5))), body=chop)
+
+    # nocne miasto: na gorze wiezowce, wokol neon
+    rng = np.random.default_rng(841)
+    tall = np.append(rng.uniform(5, 19, 12), 4)
+    col = clip(np.where(U < 70, U / 6, 12), 0, 12).astype(int)
+    town = np.maximum(np.maximum(-Y - tall[col], Y), -U)
+    lit = ((np.floor(U / 2) * 7 + np.floor(Y / 2.6) * 13) % 5 < 2) & (U % 2 < 1.1) & (Y % 2.6 < 1.5) & (U < 70)
+    top, low = np.where(Y < 104, np.abs(rect(0, 2)), 99), np.where(Y >= 104, np.abs(rect(0, 2)), 99)
+    fade = clip((Y - 50) / 108)[..., None]
+    mix = np.asarray(PINK)[None, None] * (1 - fade) + np.asarray(CYAN)[None, None] * fade
+    make("city", rect(0, 2), lambda l: (l.add((0.08, 0.06, 0.15), inside(town)), l.add(np.where((col % 3 == 0)[..., None], np.array(CYAN), np.array(AMBER)), inside(town + 1) * lit), l.add(mix, clip(1 - np.abs(rect(0, 2)) / 5) ** 2 * 0.7), l.add(WHITE, inside(np.abs(rect(0, 2)) - 0.8) * 0.75)),
+         lambda l: l.add(mix, clip(1 - np.abs(rect(0, 2)) / 11) ** 2 * 0.7))
+
+    # zaklocenie: rozjechane kolory i poszarpane rogi
+    shift = lambda dx, dy: np.abs(np.maximum(np.abs(X + dx - 104), np.abs(Y + dy - 104)) - 104) - 1
+    bits = [(RD, ((-10, 10, 20, 14), (34, -8, 56, -5), (-6, 40, 8, 42))), (CYAN, ((-4, 18, 30, 21), (20, 3, 44, 5), (-12, 52, 2, 56))), (WHITE, ((-8, 25, 14, 26.4), (46, -3, 64, -1.6)))]
+    def glitch(l):
+        l.add(RD, inside(shift(3, 1.6)) * 0.85); l.add(CYAN, inside(shift(-3, -1.6)) * 0.85); l.add(WHITE, inside(shift(0, 0)))
+        for colr, list_ in bits:
+            for b in list_: l.add(colr, inside(np.minimum(box(X, Y, *b), box(208 - X, 208 - Y, *b))) * 0.95)
+    make("glitch", rect(), glitch, lambda l: (l.add(RD, clip(1 - np.abs(shift(3, 1.6)) / 6) ** 2 * 0.4), l.add(CYAN, clip(1 - np.abs(shift(-3, -1.6)) / 6) ** 2 * 0.4)))
+
+    # celownik
+    hook = np.maximum(np.abs(rect(-7)) - 1.7, FAR - 24)
+    tick = np.maximum(np.maximum(np.abs(FAR % 6 - 3) - 0.6, np.abs(NEAR + 4) - 2.2), np.maximum(FAR - 66, 26 - FAR))
+    dot = corners(lambda u, v: np.minimum(np.abs(disc(u, v, 0, 0, 8)) - 0.8, union(seg(u, v, -12, 0, 12, 0, 0.6), seg(u, v, 0, -12, 0, 12, 0.6))))
+    make("target", rect(), lambda l: (l.add((1, 0.3, 0.25), inside(np.abs(rect()) - 0.7) * 0.8), l.add((1, 0.45, 0.4), inside(union(tick, dot)) * 0.9), l.add((1, 0.85, 0.82), inside(hook))),
+         lambda l: (l.add((1, 0.12, 0.08), clip(1 - np.maximum(hook, 0) / 8) ** 2 * 0.6), l.add((1, 0.12, 0.08), clip(1 - np.abs(rect()) / 7) ** 2 * 0.45)), shadow=0.45)
+
+    # implant: przewody i chromowane zaciski
+    flat = clip((66 - FAR) / 12)
+    wires = [np.abs(NEAR + 3 + o - 4 * flat * np.sin(FAR * f + ph)) - 1.7 for o, f, ph in ((0, 0.16, 0), (3.4, 0.2, 2), (-3.4, 0.13, 4))]
+    grips = along(lambda a, b: box(a, b, -5, -11, 5, 6, 2), (30, 60))
+    leds = union(along(lambda a, b: np.hypot(a, b + 3) - 1.8, (30, 60)), corners(lambda u, v: disc(u, v, -1, -1, 3.4)))
+    def implant(l):
+        for d, colr in zip(wires, ((0.75, 0.1, 0.14), (0.1, 0.5, 0.65), (0.75, 0.55, 0.1))): l.solid(d, colr, 0.3, 1.35, 0.8)
+        l.solid(band(rect(0, 1), 4), (0.42, 0.44, 0.5), 0.3, 1.25, 1); l.solid(grips, (0.7, 0.73, 0.8), 0.22, 1.2, 1.2)
+        l.solid(corners(lambda u, v: box(u, v, -13, -13, 11, 11, 4)), (0.7, 0.73, 0.8), 0.22, 1.2, 1.5); l.add((0.12, 0.02, 0.02), inside(leds - 1.6)); l.add((1, 0.25, 0.2), inside(leds))
+    make("implant", rect(0, 1), implant, lambda l: l.add((1, 0.15, 0.1), clip(1 - np.maximum(leds, 0) / 9) ** 2 * 0.85), body=rect(-5, 3))
+
+    # burza
+    bolts = []
+    for seed, flip in ((842, 0), (843, 1)):
+        r2 = np.random.default_rng(seed)
+        pts = [(-6 + 11.5 * i, r2.uniform(-10, 5) * (i < 6)) for i in range(7)]
+        a, b = (V, U) if flip else (U, V)
+        bolts += [seg(a, b, *p, *q) for p, q in zip(pts, pts[1:])] + [seg(a, b, *pts[k], pts[k][0] + 8, pts[k][1] - 11) for k in (1, 3)]
+    bolt = union(*bolts)
+    make("storm", rect(0, 3), lambda l: (l.solid(band(rect(-1, 3), 4), (0.35, 0.42, 0.6), 0.3, 1.25, 1), neon(l, bolt, (0.55, 0.8, 1), core=0.9, halo=3.6)), lambda l: (neon(l, bolt, (0.5, 0.75, 1), core=0.6, halo=9, power=0.7), l.add((0.4, 0.65, 1), clip(1 - np.abs(rect(0, 3)) / 8) ** 2 * 0.4)))
+
+    # lawa: skala z zarem w peknieciach
+    wob = clip((68 - FAR) / 14)
+    rock = band(rect(-6, 4), 13) - wob * (2.2 * np.sin(FAR * 0.55) * np.cos(FAR * 0.23 + 1))
+    crack = np.minimum(np.abs(NEAR - 0.5 - 4 * wob * np.sin(FAR * 0.31)) - 0.9, np.maximum(np.minimum.reduce([seg(FAR, NEAR, k, 0, k + d, s, 0.6) for k, d, s in ((14, 5, -9), (27, -4, 9), (39, 5, -9), (52, -5, 9))]), FAR - 66))
+    make("lava", rect(3), lambda l: (l.solid(rock, (0.34, 0.27, 0.26), 0.3, 1.35, 1.6), l.add((0.7, 0.12, 0.02), inside(np.maximum(crack - 1.4, rock + 1.2))), l.add((1, 0.62, 0.14), inside(np.maximum(crack, rock + 1.2)))), lambda l: l.add((1, 0.4, 0.05), clip(1 - np.maximum(crack, 0) / 8) ** 2 * inside(rock - 2, 3) * 0.75), body=rect(-6, 4))
+
+
+def draw(part): part()
+
+
 if __name__ == "__main__":
-    main()
+    with ProcessPoolExecutor(3) as pool: list(pool.map(draw, (main, metal, wired)))

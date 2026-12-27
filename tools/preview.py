@@ -238,8 +238,8 @@ def ranks():
         lua.execute(NOCHAT)
         lua.execute(f"""local L=NS.db.plates.look L.{look} NS.db.plates.style="{style}" NS.db.plates.scale=1.15 NS.ApplyPlates()
         NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false
-        newPlate("Wilk",{{x=-430,hp=80,color={{1,1,0}}}}) newPlate("Ogr",{{x=-215,hp=70,elite=true}}) newPlate("Broken Tooth",{{x=0,hp=90}}) newPlate("Vyragosa",{{x=215,hp=55,elite=true}}) newPlate("Krol Lisz",{{x=430,hp=88,elite=true,boss=true}}) step(1)""")
-        shots.append(Shot(lua, (145, 350, 1220, 415), 1.3).save())
+        newPlate("Wilk",{{x=-470,hp=80,color={{1,1,0}}}}) newPlate("Ogr",{{x=-240,hp=70,elite=true}}) newPlate("Broken Tooth",{{x=-10,hp=90}}) newPlate("Vyragosa",{{x=220,hp=55,elite=true}}) newPlate("Krol Lisz",{{x=450,hp=88,elite=true,boss=true}}) step(1)""")
+        shots.append(Shot(lua, (105, 345, 1270, 418), 1.2).save())
     return join(shots, 1)
 
 
@@ -255,7 +255,7 @@ def chat(style):
     ChatFrame1Tab.fs.text="Ogolny" ChatFrame2Tab.fs.text="Walka" for i=1,2 do local t=_G["ChatFrame"..i.."Tab"] t:ClearAllPoints() t:SetPoint("BOTTOMLEFT",GENERAL_CHAT_DOCK,"BOTTOMLEFT",(i-1)*82,-3) t.fs:SetPoint("CENTER",0,-5) t.level=5 end
     ChatFrame1EditBoxHeader.text="|cff40ff40Gildia:|r hej" ChatFrame1EditBoxHeader:SetPoint("LEFT",12,0)
     for _,t in ipairs(NS.themes) do if t.chat.style=="{style}" then NS.UseSet(t,"chat") break end end NS.db.chat.style="{style}" NS.ApplyChat()
-    local up for i,text in ipairs({lines}) do local f=ChatFrame1:CreateFontString(nil,"ARTWORK") NS.SetFont(f,NS.db.chat,14) f:SetText(text) f:SetPoint("TOPLEFT",0,-(i-1)*17) end step(1)""")
+    local up for i,text in ipairs({lines}) do local f=ChatFrame1:CreateFontString(nil,"ARTWORK") NS.SetFont(f,NS.db.chat,14) f:SetText("|cff80808020:1"..i.."|r "..text) f:SetPoint("TOPLEFT",0,-(i-1)*17) end step(1)""")
     im = Shot(lua, (6, 50, 488, 262), 1.25).save()
     ImageDraw.Draw(im).text((im.width - 8, 6), lua.eval(f'NS.ChatStyle("{style}").name'), font=font(20), anchor="ra", fill=(255, 220, 90))
     return im

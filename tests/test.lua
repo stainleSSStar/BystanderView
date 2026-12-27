@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 157)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 212)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 157") eq(cfg.style, "orbgalaxy") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 212") eq(cfg.style, "orbocean") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -296,8 +296,9 @@ for _, f in ipairs({ a, b }) do
 end
 
 --== Opcje: kazdy przelacznik na kazdej stronie
--- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11 } } } }
+-- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11, look = { rankSize = 1 } }, chat = { time = "none" } } } }
 local ns = NS
+assert(ns.db.chat.time == "%H:%M" and ns.db.plates.look.rankSize == 1.5, "nowe ustawienia domyslne w starym profilu")
 assert(ns.db.plates.style == "soft" and ns.db.plates.width == 130, "ustawienia z 1.0.0")
 step(4)
 local function sweep()
@@ -305,11 +306,11 @@ local function sweep()
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 42 do
+            for _ = 0, 52 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 157 or 83), page .. n)
+            assert(n == (page == "style" and 212 or 100), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
@@ -398,7 +399,8 @@ local c = hud.look.colors.mana local before = c[1] r = find("Mana") click(r) ass
 click(find("Przywroc domyslny")) eq(hud.look.gloss, 1) eq(hud.style, "wing")
 -- strona stylow: osobny styl mocy, ponowny klik, filtr
 ns.OpenPage("style") click(ns.chips[2]) for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.kind, "side") end end click(ns.tiles[2]) eq(hud.look.power, ns.tiles[2].style.key) eq(hud.style, "wing") click(ns.tiles[2]) eq(hud.look.power, "same")
-click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 18)
+click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 20)
+for _, w in ipairs({ { 2, "gold" }, { 1, "steel" }, { 1, "cyber" } }) do for _ = 1, w[1] do click(ns.filter) end for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.family, w[2]) end end end
 -- podglad: wlasciwy dla strony, gasnie razem z oknem, miesci sie w panelu
 local function fits(f) local a, b, c, d = RECT(f) local e, g, h, i = RECT(ns.options.preview) assert(a >= e - 1 and b >= g - 1 and c <= h + 1 and d <= i + 1, "podglad wystaje") end
 for _, s in ipairs(ns.styles) do hud.style = s.key ns.ApplyHud() step(0.05) for _, u in pairs(ns.hudPreview.sides) do fits(u.health) fits(u.power) fits(u.cast) end end
@@ -466,8 +468,9 @@ CURSOR = 100 h.grip.scripts.OnMouseDown(h.grip) CURSOR = 160 step(0.1) h.grip.sc
 click(h, "RightButton") eq(BystanderViewOptions.shown, true) SlashCmdList.BYSTANDERVIEW("ruch") ns.ResetPosition("chat") eq(one:GetLeft(), 10) eq(one:GetBottom(), 60) eq(one.w, 540)
 -- gracz przeciagnal okno sposobem z gry
 one:ClearAllPoints() one:SetPoint("BOTTOMLEFT", 300, 200) one.w = 420 FCF_SavePositionAndDimensions(one) eq(cfg.width, 420) assert(math.abs(one:GetLeft() - 300) < 1) assert(ns.db.pos.chat)
--- wiadomosci
+-- wiadomosci; godzina jest domyslnie
 local function say(text, frame) (frame or one):AddMessage(text, 1, 0.5, 0.2, 7) return (frame or one).last end
+eq(cfg.time, "%H:%M") eq(say("a"), "|cff80808012:34|r a") cfg.time = "none"
 eq(say("|Hchannel:channel:2|h[2. Handel - Miasto]|h |Hplayer:Ktos|h[Ktos]|h: hej"), "|Hchannel:channel:2|h[2]|h |Hplayer:Ktos|h[Ktos]|h: hej") eq(one.args[4], 7) eq(say("|Hchannel:raid|h[Raid Leader]|h x"), "|Hchannel:raid|h[RL]|h x")
 eq(say("|Hchannel:Guild|h[\197\129owcy]|h x"), "|Hchannel:Guild|h[\197\129]|h x") eq(say("wejdz na https://a.pl/x?y=1%20z, ok"), "wejdz na |cff66ccff|Hbvurl:https://a.pl/x?y=1%20z|h[https://a.pl/x?y=1%20z]|h|r, ok")
 eq(say("bez adresu: 1.5 www. |cffffffff|Hitem:1|h[Miecz]|h|r"), "bez adresu: 1.5 www. |cffffffff|Hitem:1|h[Miecz]|h|r") eq(say(nil), nil)
@@ -483,7 +486,7 @@ local w = FCF_OpenTemporaryWindow() step(0.1) assert(ns.chat.skins[w]) eq(w.font
 FCF_UnDockFrame(ChatFrame2) ChatFrame2:ClearAllPoints() ChatFrame2:SetPoint("BOTTOMLEFT", 700, 300) ChatFrame2:Show() step(0.1) eq((RECT(ns.chat.skins[ChatFrame2].panel.box)), 692) eq(select(4, RECT(ns.chat.skins[ChatFrame2].panel.box)), 300 + 120 + 8 + 24) assert(select(2, RECT(ChatFrame2Tab)) >= 300 + 120 + 8)
 -- walka niczego nie blokuje, strona stylow i podglad, zestaw i cofniecie
 combat(true) cfg.style = "gold" ns.ApplyChat() UIParent_ManageFramePositions() ns.Shift("chat", 5, 5) combat(false)
-ns.OpenPage("chatstyle") step(0.1) assert(vis(ns.chatPreview)) local n = 0 for _ = 0, 5 do for _, x in ipairs(ns.tiles) do if x.shown then click(x) n = n + 1 eq(cfg.style, x.style.key) assert(vis(x.chat) and not x.bars[1].shown) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end assert(n >= 25) ns.OpenPage("style") assert(not ns.tiles[1].chat.shown and ns.tiles[1].bars[1].shown and not ns.chatPreview.shown)
+ns.OpenPage("chatstyle") step(0.1) assert(vis(ns.chatPreview)) eq(ns.chatPreview.lines[3].text:sub(1, 8), "|cffaaaa") cfg.time = "%H:%M" ns.ShowChatPreview() eq(ns.chatPreview.lines[3].text:sub(1, 18), "|cff80808012:34|r ") local n = 0 for _ = 0, 9 do for _, x in ipairs(ns.tiles) do if x.shown then click(x) n = n + 1 eq(cfg.style, x.style.key) assert(vis(x.chat) and not x.bars[1].shown) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end assert(n >= 42) ns.OpenPage("style") assert(not ns.tiles[1].chat.shown and ns.tiles[1].bars[1].shown and not ns.chatPreview.shown)
 local own, pos = cfg.style, ns.db.pos.chat ns.UseSet(ns.themes[2], "both") eq(cfg.style, "gold") eq(cfg.font, 12) eq(ns.db.pos.chat, pos) cfg.accent[1] = 0.1 eq(ns.themes[2].chat.accent[1], 1) ns.Undo() eq(cfg.style, own) ns.UseSet(ns.themes[3], "hud") eq(cfg.style, own) ns.UseSet(ns.themes[3], "chat") eq(cfg.style, "ice") eq(ns.db.plates.style, "soft") ns.UseSet({ hud = { style = "arc" } }, "both") eq(cfg.style, "ice") ns.options:Hide() assert(not ns.chatPreview.shown)
 for _, x in ipairs(ns.themes) do assert(ns.ChatStyle(x.chat.style), x.name) end
 
@@ -667,8 +670,9 @@ click(w.take) eq(POPUPS[#POPUPS], "GUILDBANK_WITHDRAW") click(w.give) eq(POPUPS[
 click(w.log) assert(GuildBankFrame.shown and GOPEN and not w.frame.shown) GuildBankFrame:Hide() CloseGuildBankFrame() openGuild() click(w.close) eq(GOPEN, false) assert(not ns.bags.inv.frame.shown) GTABS = {} openGuild() assert(w.note.text:find("Brak")) click(w.sort) assert(not ns.Sorting())
 
 --== Torby: okna banku z gry
--- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { bags = { bank = false, guild = false } } } }
+-- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { v17 = true, chat = { time = "none" }, bags = { bank = false, guild = false } } } }
 local ns = NS assert(not ns.bags.bank and not ns.bags.gbank and not ns.bags.inv.far) openBank() assert(BankFrame.shown) ToggleBag(6) assert(OPENED[1] == "ToggleBag:6") ToggleBag(1) assert(#OPENED == 1 and UIParent.ev.GUILDBANKFRAME_OPENED == nil) SlashCmdList.BYSTANDERVIEW("bank")
+assert(NS.db.chat.time == "none", "wylaczona recznie godzina zostaje wylaczona")
 
 --== Torby: inny dodatek juz to robi
 -- przed: ADDONS.Bagnon = 1
