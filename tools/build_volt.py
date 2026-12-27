@@ -170,7 +170,7 @@ def orbs():
     line = np.where(head > 0.8, rim, 99)
     outer_ring = np.where((head > 2) & (np.abs((ang / (2 * np.pi) * 24) % 1 - 0.5) < 0.3), np.abs(R - 71.5), 99)
     def bone(l, **k): neon(l, line, VIOLET, **k); neon(l, outer_ring, VIOLET, **{**k, "core": 0.6}); neon(l, np.abs(head), LIME, **k)
-    shell("orbneonskull", union(R - 68, head - 1, outer_ring - 1.4), ball * (0.86 + 0.2 * c.noise(7, 7, 921)), lambda l: (bone(l), l.add(LIME, inside(teeth - 0.4)), l.add(PINK, inside(eyes))), lambda l: (bone(l, core=0.4, halo=7, power=0.55), neon(l, eyes, PINK, core=0, halo=6, power=0.9)))
+    shell("orbneonskull", union(R - 73.2, head - 1), ball * (0.86 + 0.2 * c.noise(7, 7, 921)), lambda l: (bone(l), l.add(LIME, inside(teeth - 0.4)), l.add(PINK, inside(eyes))), lambda l: (bone(l, core=0.4, halo=7, power=0.55), neon(l, eyes, PINK, core=0, halo=6, power=0.9)))
 
     # dlugie piora zawiniete ku gorze, u gory i na dole wolne
     quill = []

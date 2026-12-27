@@ -450,13 +450,28 @@ function Bar:Value(p)
     if not self.fx then self:Shine() end
 end
 
+-- Poziom calego paska: cien pod nim, swiatla nad nim. Paski z tego samego poziomu gra rysuje warstwami
+-- na przemian, wiec stykajace sie musza miec rozne, inaczej widac obie ramki naraz.
+-- low: poziom kolorowej poswiaty, ktora ma swiecic zza sasiada, a nie po nim (cien na niego pada).
+function Bar:Level(n, low)
+    self.low = low
+    self:SetFrameLevel(n)
+    self:Sink()
+    if self.front then self.front:SetFrameLevel(n + 1) end
+end
+
+function Bar:Sink()
+    local n = max(0, self:GetFrameLevel() - 1)
+    self.under:SetFrameLevel(self.mode ~= "shade" and self.low or n)
+end
+
 -- Swiatla ozdob: osobna ramka, bo musza lezec nad ramka paska. Dalsze tekstury to biegnacy impuls.
 function Bar:Lamp(file)
     if file and not self.lamps then
         local front = CreateFrame("Frame", nil, self)
         front:SetAllPoints()
         front:SetFrameLevel(self:GetFrameLevel() + 1)
-        self.lamps = {}
+        self.front, self.lamps = front, {}
         for i = 1, 1 + #RUN do
             self.lamps[i] = front:CreateTexture(nil, "ARTWORK")
             self.lamps[i]:SetBlendMode("ADD")
@@ -582,6 +597,7 @@ function Bar:Halo(r, g, b, a)
     local mode = r and "glow" or aura and "aura" or "shade"
     if mode ~= self.mode then
         self.mode = mode
+        self:Sink()
         local drop = mode ~= "shade" and 0 or self.up and 2 or max(1, self.h * 0.1)
         self.halo:ClearAllPoints()
         self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -self.hx, self.hy - drop)
@@ -671,7 +687,7 @@ function ns.NewBar(parent)
     local f = CreateFrame("Frame", nil, parent)
     local under = CreateFrame("Frame", nil, f)          -- cienie leza pod wszystkimi paskami sasiadow
     under:SetFrameLevel(max(0, f:GetFrameLevel() - 1))
-    f.shade, f.look = 0.8, ns.LOOK
+    f.shade, f.look, f.under = 0.8, ns.LOOK, under
     f.halo = under:CreateTexture(nil, "BACKGROUND")
     f.back = f:CreateTexture(nil, "BACKGROUND")
     f.fill = f:CreateTexture(nil, "BORDER")

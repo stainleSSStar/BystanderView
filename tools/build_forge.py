@@ -440,7 +440,7 @@ def orbs(part):
         jaws = np.maximum(ring(73.5, 1.5), (np.abs(turn(4, 0.125) - 0.5) * 2 - 0.42) * 50)
         tick = np.maximum(ring(69.4, 1.6), np.abs(turn(72) - 0.5) * 5.6 - 1.2)
         red = np.abs(R - 66)
-        shell("orbtarget", R - 67, ball * (0.86 + 0.14 * (np.abs(R - 34) > 0.8)), lambda l: (neon(l, red, (1, 0.25, 0.2), core=0.8), l.add((1, 0.5, 0.42), inside(tick) * 0.85), l.add((1, 0.75, 0.7), inside(union(jaws, *cross)))), None, glow=lambda l: (l.add((1, 0.12, 0.08), clip(1 - red / 8) ** 2 * 0.5), l.add((1, 0.12, 0.08), clip(1 - np.maximum(jaws, 0) / 5) ** 2 * 0.3)))
+        shell("orbtarget", R - 72, ball * (0.86 + 0.14 * (np.abs(R - 34) > 0.8)), lambda l: (neon(l, red, (1, 0.25, 0.2), core=0.8), l.add((1, 0.5, 0.42), inside(tick) * 0.85), l.add((1, 0.75, 0.7), inside(union(jaws, *cross)))), None, glow=lambda l: (l.add((1, 0.12, 0.08), clip(1 - red / 8) ** 2 * 0.5), l.add((1, 0.12, 0.08), clip(1 - np.maximum(jaws, 0) / 5) ** 2 * 0.3)))
 
         # nocne miasto dookola kuli
         rng = np.random.default_rng(826)
@@ -468,7 +468,9 @@ def orbs(part):
 
         # potrojny neon
         trio = [(np.where(np.abs(turn(3, 0.25) - 0.5) < 0.43, np.abs(R - 66), 99), PINK), (np.where(np.abs(turn(3, 0.42) - 0.5) < 0.36, np.abs(R - 70.5), 99), CYAN), (np.where(np.abs(turn(3, 0.08) - 0.5) < 0.22, np.abs(R - 75), 99), (0.7, 0.35, 1))]
-        shell("orbneon", R - 66, ball, lambda l: [neon(l, d, col_, core=1) for d, col_ in trio], None, glow=lambda l: [l.add(col_, clip(1 - d / 8) ** 2 * 0.5) for d, col_ in trio])
+        # ciemny podklad pod lukami: bez niego przez przerwy widac oprawe malej kuli
+        plate = union(R - 67, np.where(np.abs(turn(3, 0.42) - 0.5) < 0.37, R - 73, 99), np.where(np.abs(turn(3, 0.08) - 0.5) < 0.23, R - 77.4, 99))
+        shell("orbneon", plate, ball, lambda l: [neon(l, d, col_, core=1) for d, col_ in trio], None, glow=lambda l: [l.add(col_, clip(1 - d / 8) ** 2 * 0.5) for d, col_ in trio])
 
     def wild():
         # czaszki na oprawie

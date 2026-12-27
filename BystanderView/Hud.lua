@@ -213,6 +213,12 @@ local function layoutSide(s, dir, style, root, h, gap)
     s.name:SetJustifyH("CENTER")
     s.castText:SetJustifyH("CENTER")
 
+    -- duza kula w calosci nad mala: w miejscu styku widac tylko jej oprawe
+    local level = root:GetFrameLevel()
+    s.power:Level(level + 1)
+    s.cast:Level(level + 1)
+    s.health:Level(level + (style.kind == "orb" and 4 or 1), level)
+
     if style.kind == "side" then
         local u = h / 256
         local extra = style.grow and 0 or 55
@@ -286,7 +292,7 @@ local function layoutSide(s, dir, style, root, h, gap)
     s.health:Shape(style.key, big, big, true, flip)
     s.power:Shape(kinds[2].key, small, small, true, flip)
     s.cast:Shape(kinds[3].key, big * 1.25, 14 * look.third, false, false, flip)
-    local px, py = x + dir * (big * 0.5 + small * 0.28 + edge + look.space), y - big * 0.3
+    local px, py = x + dir * (big * 0.5 + small * (style.deep and 0.36 or 0.28) + edge + look.space), y - big * 0.3
     s.health:SetPoint("CENTER", root, "CENTER", x + ax, y + ay)
     s.power:SetPoint("CENTER", root, "CENTER", px + bx, py + by)
     s.cast:SetPoint("TOP", root, "CENTER", x + cx, y - big / 2 - 6 - 1.4 * edge + cy)
@@ -718,7 +724,7 @@ local function newSide(parent, unit)
     s.cast.plain = true
     local top = CreateFrame("Frame", nil, parent)       -- napisy nad paskami
     top:SetAllPoints()
-    top:SetFrameLevel(parent:GetFrameLevel() + 5)
+    top:SetFrameLevel(parent:GetFrameLevel() + 8)      -- duza kula ze swiatlami siega 5
     s.name, s.hp, s.pw = ns.Text(top, 14, "CENTER", true), ns.Text(top, 15, "CENTER", true), ns.Text(top, 12, "CENTER", true)
     s.castText = ns.Text(top, 12, "CENTER", true)
     s.castText:SetTextColor(1, 0.8, 0.35)

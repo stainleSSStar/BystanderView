@@ -287,6 +287,15 @@ cfg.look.cast = "same" cfg.style = "mech" ns.ApplyHud() step(0.1) assert(p.healt
 do local a, b, c, d = RECT(p.health.lamps[1]) local e, f, g, h = RECT(p.health.trim) assert(math.abs(a - e) < 0.1 and math.abs(b - f) < 0.1 and math.abs(c - g) < 0.1 and math.abs(d - h) < 0.1, "swiatla nie leza na ramce") end
 cfg.style = "saber" ns.ApplyHud() step(3) assert(math.abs(t.health.lamps[1].tc[1] - 0.5) < 0.05, t.health.lamps[1].tc[1]) cfg.look.shine = 0 step(0.1) assert(not t.health.lamps[1].shown) cfg.look.shine = 1
 -- glitch: swiatla przeskakuja na chwile i wracaja na ramke, nigdy nie gasna, takze na pasku i na odbitej stronie
+-- kule: kazda warstwa duzej nad kazda warstwa malej, napisy nad wszystkim; po innym stylu poziomy wracaja
+do local function span(b) local lo, hi = b:GetFrameLevel(), b:GetFrameLevel() if b.mode == "shade" then lo = b.under:GetFrameLevel() eq(lo, hi - 1) else assert(b.under:GetFrameLevel() < hi) end if b.front then hi = math.max(hi, b.front:GetFrameLevel()) end return lo, hi end
+    for _, key in ipairs({ "orbneon", "orbneonwing", "orbsliced", "orb", "sidevhs", "critical", "orbneonskull", "orbneon" }) do cfg.style = key cfg.look.halo = _ == 8 and "glow" or "style" ns.ApplyHud() step(0.1)
+        for _, side in ipairs({ p, t }) do local lo, hi = span(side.health) local _, small = span(side.power) local orb = ns.StyleOf(key).kind == "orb"
+            if orb then assert(lo > small, key) else eq(side.health:GetFrameLevel(), side.power:GetFrameLevel()) end
+            assert(side.pw:GetParent():GetFrameLevel() > math.max(hi, small), key)
+            if _ == 8 then eq(side.health.mode, "glow") end end
+    end cfg.look.halo = "style"
+end
 for _, key in ipairs({ "critical", "sidevhs", "orbsliced", "frozen", "sidewaveform", "orbcracked" }) do cfg.style = key ns.ApplyHud() step(0.1)
     for _, side in ipairs({ p, t }) do local off, on = 0, 0 local lamp = side.health.lamps[1]
         for _ = 1, 108 do step(0.05) assert(lamp.shown and lamp.alpha > 0.7) local d = (RECT(lamp)) - (RECT(side.health.trim)) assert(math.abs(d) < 3) if math.abs(d) > 0.5 then off = off + 1 assert(side.health.lamps[2].shown) else on = on + 1 assert(not side.health.lamps[2].shown) end end

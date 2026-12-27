@@ -5,6 +5,7 @@
 
 Czcionka to Arial Narrow z systemu, a w miejscu ikon gry sa kolorowe pola.
 """
+from itertools import groupby
 import os
 import re
 import sys
@@ -76,7 +77,16 @@ class Shot:
         self.rect = lua.eval("RECT")
         self.frames = []
         for root in ("WorldFrame", "UIParent"): self.walk(lua.globals()[root], 1.0, 1.0)
-        for *_, f, alpha, scale in sorted(self.frames, key=lambda v: v[:3]): self.frame(f, alpha, scale)
+        # jak w grze: ramki z tego samego poziomu rysuja sie warstwami na przemian, a nie jedna po drugiej
+        self.frames.sort(key=lambda v: v[:3])
+        for _, group in groupby(self.frames, key=lambda v: v[:2]):
+            group = [v[3:] for v in group]
+            for v in group: self.backdrop(*v)
+            parts = [(LAYERS[c.layer or "ARTWORK"], c.kind == "FontString", n, c, alpha, scale) for n, (f, alpha, scale) in enumerate(group)
+                     for c in f.kids.values() if c.kind in ("Texture", "FontString") and c.shown]
+            for _, words, _, c, alpha, scale in sorted(parts, key=lambda v: v[:3]):
+                if words: self.text(c, alpha * c.alpha, scale)
+                else: self.image(c, alpha * c.alpha)
 
     def walk(self, f, alpha, scale):
         if not f.shown: return
@@ -85,7 +95,7 @@ class Shot:
         for c in f.kids.values():
             if c.kids and c.kind not in ("Texture", "FontString"): self.walk(c, alpha, scale)
 
-    def frame(self, f, alpha, scale):
+    def backdrop(self, f, alpha, scale):
         if f.bd:
             box = self.rect(f)
             if f.bdc: self.fill(box, list(f.bdc.values()), alpha)
@@ -93,10 +103,6 @@ class Shot:
                 l, b, r, t = box
                 for part in ((l, b, r, b + scale), (l, t - scale, r, t), (l, b, l + scale, t), (r - scale, b, r, t)):
                     self.fill(part, list(f.bdb.values()), alpha)
-        parts = [c for c in f.kids.values() if c.kind in ("Texture", "FontString") and c.shown]
-        for c in sorted(parts, key=lambda c: (LAYERS[c.layer or "ARTWORK"], c.kind == "FontString")):
-            if c.kind == "FontString": self.text(c, alpha * c.alpha, scale)
-            else: self.image(c, alpha * c.alpha)
 
     def span(self, box):
         l, b, r, t = box
