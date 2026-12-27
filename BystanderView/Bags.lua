@@ -323,7 +323,7 @@ local function drawCell(b)
     v.link = link
     b.hasItem, b.readable, b.count = tex and 1 or nil, readable, n or 0
     if tex then
-        v.icon:SetTexture(tex)
+        ns.SetIcon(v.icon, tex, link and GetItemIcon(tonumber(link:match("item:(%d+)")) or 0))
         v.icon:Show()
     else
         v.icon:Hide()
@@ -523,7 +523,7 @@ local function drawStrip(w, y)
                 local full, n = used(w, bag)
                 s.n:SetText(n > 0 and n - full or "")
             end
-            s.icon:SetTexture(icon or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
+            ns.SetIcon(s.icon, icon or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
             s.icon:SetDesaturated(shut and 1 or nil)
             if live(w) and not w.guild and not bought(bag) then s.icon:SetVertexColor(1, 0.25, 0.25) else s.icon:SetVertexColor(1, 1, 1) end
             s:SetAlpha(shut and 0.55 or 1)
@@ -963,7 +963,7 @@ end
 ---------------------------------------------------------------------------
 local stage
 local SAMPLE = { { "INV_Sword_39", 4 }, { "INV_Chest_Plate06", 4 }, { "INV_Helmet_08", 3 }, { "INV_Boots_05", 3 }, { "INV_Jewelry_Ring_36", 2 }, { "INV_Potion_54", 1, 20 },
-    { "INV_Fabric_Frostweave", 1, 12 }, { "INV_Misc_Herb_Frostlotus", 2, 5 }, { "INV_Misc_Gem_Diamond_07", 3 }, { "INV_Misc_Bone_01", 0, 3 } }
+    { "INV_Fabric_Soulcloth", 1, 12 }, { "INV_Misc_Herb_Frostlotus", 2, 5 }, { "INV_Misc_Gem_Diamond_07", 3 }, { "INV_Misc_Bone_01", 0, 3 } }
 function ns.ShowBagPreview(parent)
     if not ns.bags then return end
     if not stage then

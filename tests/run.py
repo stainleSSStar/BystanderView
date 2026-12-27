@@ -72,6 +72,11 @@ if __name__ == "__main__":
     for key, glow in styles:
         assert {f"chat_{key}_b", f"chat_{key}_r"} <= media and bool(glow) == (f"chat_{key}_g" in media), f"czat {key}"
     assert {"rank_elite", "rank_rare", "rank_rareelite", "rank_boss"} <= media
+    # nazwy ikon wpisane recznie; kazda sprawdzona w ItemDisplayInfo.dbc albo SpellIcon.dbc klienta 3.3.5a
+    known = set("""INV_Axe_113 INV_Axe_120 Spell_Frost_FrozenCore INV_Fabric_Soulcloth INV_Sword_39 INV_Chest_Plate06 INV_Helmet_08 INV_Boots_05 INV_Jewelry_Ring_36
+        INV_Potion_54 INV_Misc_Herb_Frostlotus INV_Misc_Gem_Diamond_07 INV_Misc_Bone_01 INV_Misc_Bag_10 INV_Misc_Key_03 INV_Misc_QuestionMark INV_Misc_Spyglass_03 Spell_Shadow_SealOfKings""".split())
+    for p in ADDON.glob("*.lua"):
+        if p.name != "Icons.lua": assert not (bad := set(re.findall(r"\b(?:INV|Spell|Ability|Trade)_\w+", p.read_text())) - known), f"nieznane ikony {p.name}: {bad}"
     text = (ADDON / "Options.lua").read_text() + (ADDON / "Looks.lua").read_text()
     for key in set(re.findall(r'"(pip\w*)"', text)) - {"pipSize", "pipGap"}:
         assert {key + e for e in ("_f", "_b", "_o", "_s")} <= media, f"brak tekstury {key}"

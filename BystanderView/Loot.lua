@@ -113,7 +113,8 @@ local function fillItem(f, d)
     f.panel:Dress(styleKey(), panelLook(r, g, b), cfg.border, true)
     f.wash:SetGradientAlpha("HORIZONTAL", r, g, b, cfg.glow, r, g, b, 0)
     f.edge:SetVertexColor(r, g, b)
-    f.icon:SetTexture(d.tex)
+    local item = d.link and tonumber(d.link:match("item:(%d+)"))
+    ns.SetIcon(f.icon, d.tex, item and GetItemIcon(item))
     f.count:SetText(d.count and d.count > 1 and d.count or "")
     f.label:SetText(d.name)
     f.label:SetTextColor(r, g, b)
@@ -180,9 +181,14 @@ local function reason(n, skill)
     return text
 end
 
-local function onStart(id, ms)
+local onStart
+function onStart(id, ms, tries)
     local tex, name, count, quality, bop, need, greed, de, whyNeed, whyGreed, whyDe, skill = GetLootRollItemInfo(id)
-    if not name then return end
+    if not name then                                            -- gra jeszcze pobiera dane przedmiotu z serwera
+        tries = (tries or 0) + 1
+        if tries <= 25 then ns.After(0.2, function() if cfg.roll then onStart(id, max(1000, (ms or 60000) - 200), tries) end end) end
+        return
+    end
     local d = newRoll(id, name, tex, count, quality, bop, (ms or 60000) / 1000)
     d.link = GetLootRollItemLink(id)
     d.key = itemKey(d.link)
@@ -493,9 +499,9 @@ end
 ---------------------------------------------------------------------------
 local SAMPLES = {
     { "Shadowmourne", "Interface\\Icons\\INV_Axe_113", 5, true, "284  Two-Handed Axes" },
-    { "Bryntroll, the Bone Arbiter", "Interface\\Icons\\INV_Axe_114", 4, true, "264  Two-Handed Axes", noDe = true },
-    { "Frozen Orb", "Interface\\Icons\\INV_Misc_FrozenOrb", 3, false, "Trade Goods", noNeed = true },
-    { "Frostweave Cloth", "Interface\\Icons\\INV_Fabric_Frostweave", 2, false, "Trade Goods", count = 4 },
+    { "Bryntroll, the Bone Arbiter", "Interface\\Icons\\INV_Axe_120", 4, true, "264  Two-Handed Axes", noDe = true },
+    { "Frozen Orb", "Interface\\Icons\\Spell_Frost_FrozenCore", 3, false, "Trade Goods", noNeed = true },
+    { "Frostweave Cloth", "Interface\\Icons\\INV_Fabric_Soulcloth", 2, false, "Trade Goods", count = 4 },
 }
 local function sample(d, s)
     d.fake, d.extra = true, (s[4] and cfg.info and "  " or "") .. (cfg.info and s[5] or "")
@@ -607,7 +613,7 @@ local function drawLoot()
                 f.info:SetPoint("TOPLEFT", f.edge, "RIGHT", 8, -1)
             end
             f.info:SetText(text)
-            fillItem(f, { tex = tex, name = (item or ""):gsub("\n", " "), count = count, quality = quality })
+            fillItem(f, { tex = tex, link = not coin and GetLootSlotLink(slot) or nil, name = (item or ""):gsub("\n", " "), count = count, quality = quality })
             if locked then f.icon:SetVertexColor(1, 0.3, 0.3) else f.icon:SetVertexColor(1, 1, 1) end
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", 6, y)

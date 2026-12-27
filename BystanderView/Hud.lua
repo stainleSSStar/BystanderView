@@ -169,7 +169,7 @@ local function drawCast(s, unit, made)
     s.cast:Value(p)
     s.cast:Tint(unpack(solid and look.colors.solid or look.colors.cast))
     s.castText:SetText(name .. " |cffffffff" .. ns.Time(left) .. "|r")
-    s.castIcon:SetTexture(icon)
+    ns.SetIcon(s.castIcon, icon)
     s.castIcon:Show()
 end
 
@@ -308,8 +308,8 @@ local function dressSide(s)
     ns.SetFont(s.pw, look, max(8, f - 2))
     ns.SetFont(s.castText, look, max(8, f - 2))
     s.name:SetHeight(f + 2)
-    s.rank:SetWidth(f * 2.8)
-    s.rank:SetHeight(f * 2.8)
+    s.rank:SetWidth(f * 2 * cfg.rankSize)
+    s.rank:SetHeight(f * 2 * cfg.rankSize)
 end
 
 local function placeClicks()
@@ -388,7 +388,7 @@ local function newAura()
 end
 
 local function drawAura(a, icon, count, debuff, mine, index, filter)
-    a.icon:SetTexture(icon)
+    ns.SetIcon(a.icon, icon)
     a.count:SetText(count and count > 1 and count or "")
     a.index, a.filter = index, filter
     if debuff then a:SetBackdropBorderColor(mine and 1 or 0.55, 0.1, 0.1, 1) else a:SetBackdropBorderColor(0.2, 0.6, 0.2, 1) end

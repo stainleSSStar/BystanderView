@@ -1,4 +1,4 @@
-BystanderView 1.7.0 - WoW 3.3.5a
+BystanderView 1.7.1 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -67,8 +67,9 @@ Obok nameplate'a stoi smok, tak jak na oryginalnej ramce celu:
   srebrny smok, zlote skrzydlo    rare elite
   czaszka z rogami                boss
   bez znaku                       zwykly przeciwnik
-To samo widac przy nazwie celu na HUD-zie. Na stronie "Wyglad plate'ow"
-mozna wybrac smoka, napis albo oba, miejsce, wielkosc i poswiate paska.
+To samo widac przy nazwie celu na HUD-zie (wielkosc: strona "HUD").
+Na stronie "Wyglad plate'ow" mozna wybrac smoka, napis albo oba, miejsce,
+wielkosc i poswiate paska.
 Gra 3.3.5a pokazuje na nameplacie tylko elite. Rare dodatek poznaje po nazwie
 z listy 512 potworow (nazwy angielskie). Kazdego innego zapamieta, gdy raz
 wezmiesz go na cel albo najedziesz na niego mysza.

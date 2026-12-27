@@ -296,9 +296,9 @@ for _, f in ipairs({ a, b }) do
 end
 
 --== Opcje: kazdy przelacznik na kazdej stronie
--- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11, look = { rankSize = 1 } }, chat = { time = "none" } } } }
+-- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11, look = { rankSize = 1.5 } }, chat = { time = "none" } } } }
 local ns = NS
-assert(ns.db.chat.time == "%H:%M" and ns.db.plates.look.rankSize == 1.5, "nowe ustawienia domyslne w starym profilu")
+assert(ns.db.chat.time == "%H:%M" and ns.db.plates.look.rankSize == 1, "nowe ustawienia domyslne w starym profilu")
 assert(ns.db.plates.style == "soft" and ns.db.plates.width == 130, "ustawienia z 1.0.0")
 step(4)
 local function sweep()
@@ -554,6 +554,10 @@ b = start(7, "Kula", 4) ROLLS[8] = { name = "Kula", q = 4, need = 1, greed = 1, 
 MODIFIED = true click(rows[1]) eq(HANDLED[1], b) MODIFIED = false step(62) eq(#rolls, 0) ROLLS = {}
 -- przedmiot dziedziczony (7) nie ma koloru w tabeli gry; duzo naraz miesci sie na ekranie
 start(20, "Dziedzic", 7) eq(rows[1].label.tcol[1], 0.9) for i = 21, 40 do start(i, "P" .. i, 2) end step(0.1) local seen = 0 for i, f in ipairs(rows) do if f.shown then seen = seen + 1 local _, d, _, t = RECT(f) assert(d >= 0 and t <= 768, "poza ekranem " .. i) end end assert(seen >= 14) step(62) eq(#rolls, 0) ROLLS = {}
+-- wiersz po innym przedmiocie nie moze zostawic jego ikony: zly plik daje ikone z danych przedmiotu, a bez nich znak zapytania
+start(60, "Topor", 4, { tex = "topor" }) start(61, "Kamien", 3, { tex = "BRAK" }) ROLLS[62] = { name = "Nic", q = 2, need = 1, greed = 1, tex = "BRAK2", link = "x" } fire("START_LOOT_ROLL", 62, 60000) step(0.1) eq(rows[1].icon.tex, "topor") eq(rows[2].icon.tex, "i61") stop(60) eq(rows[1].d.name, "Kamien") eq(rows[1].icon.tex, "i61") stop(61) eq(rows[1].d.name, "Nic") assert(rows[1].icon.tex:find("QuestionMark")) stop(62) eq(#rolls, 0) ROLLS = {}
+-- dane przedmiotu przychodza z opoznieniem
+fire("START_LOOT_ROLL", 63, 60000) step(0.5) eq(#rolls, 0) ROLLS[63] = { name = "Pozny", q = 3, need = 1, greed = 1, link = link(63, "Pozny", 3) } step(0.5) eq(#rolls, 1) eq(rows[1].label.text, "Pozny") assert(rolls[1].ends - GetTime() < 60) stop(63) fire("START_LOOT_ROLL", 64, 60000) step(10) eq(#rolls, 0) ROLLS = {}
 -- proba na ekranie, kazdy styl, przesuwanie, walka
 SlashCmdList.BYSTANDERVIEW("loot") eq(#rolls, 4) click(B(rows[1], 1)) eq(#ROLLED, 4) eq(rolls[1].winner, "Ja") combat(true) for _, s in ipairs(ns.chatStyles) do cfg.style = s.key ns.ApplyLoot() assert(rows[1].panel.layers._r[1].tex:find("chat_" .. s.key .. "_r")) end combat(false) cfg.style = "same" step(40) eq(#rolls, 0)
 SlashCmdList.BYSTANDERVIEW("ruch") local h for _, f in ipairs(FRAMES) do if f.e and f.e.key == "rolls" then h = f end end assert(vis(h)) h.scripts.OnMouseWheel(h, 1) assert(math.abs(cfg.scale - 1.05) < 0.001) click(h, "RightButton") step(0.1) assert(vis(ns.lootStage) and vis(ns.lootStage.rows[4])) local l, d, r, t = RECT(ns.options.preview) for _, f in ipairs(ns.lootStage.rows) do local x, y, z, w = RECT(f) assert(x >= l and z <= r and y >= d and w <= t, "podglad wystaje") end SlashCmdList.BYSTANDERVIEW("ruch")

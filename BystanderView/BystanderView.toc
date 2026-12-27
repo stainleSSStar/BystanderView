@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: |cffc8c8c8Bystander|r|cffff3333View|r
 ## Notes: HUD z 212 stylami, 100 stylow nameplate'ow ze smokiem elite i rare, okno czatu z godzina, losowanie lootu, jedno okno na torby, bank i bank gildii oraz paski akcji.
-## Version: 1.7.0
+## Version: 1.7.1
 ## SavedVariables: BystanderViewDB
 
 Core.lua

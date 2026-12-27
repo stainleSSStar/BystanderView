@@ -438,7 +438,7 @@ local function drawIcons(p, now)
             p.icons[i] = f
             sizeIcon(f)
         end
-        f.icon:SetTexture(a.icon)
+        ns.SetIcon(f.icon, a.icon)
         local c = COLORS[a.kind]
         f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
         local shade = a.kind == "use" and 0.5 or 1
@@ -529,7 +529,7 @@ local function drawCast(p, now)
     if not name then p.cast:Hide() return end
     p.cast:Value(v)
     p.cast:Tint(unpack(solid and look.colors.solid or look.colors.cast))
-    p.spell:SetTexture(icon)
+    ns.SetIcon(p.spell, icon)
     p.spellName:SetText(name)
     p.cast:Show()
 end

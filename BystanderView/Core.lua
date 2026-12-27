@@ -17,7 +17,7 @@ ns.defaults = {
         combat = 1, target = 0.85, idle = 0.35,
         color = "class", numbers = "both", font = 14, playerName = false,
         cast = true, auras = true, points = true, pet = true, tot = true, focus = true,
-        rank = true, hideBlizzard = true, hideCastBar = true, shadow = 0.8, fx = true,
+        rank = true, rankSize = 1.4, hideBlizzard = true, hideCastBar = true, shadow = 0.8, fx = true,
     },
     plates = {
         on = true, style = "soft", width = 130, height = 14, scale = 1, percent = true, level = true,
@@ -153,6 +153,20 @@ end
 ---------------------------------------------------------------------------
 -- Klocki wspolne dla wszystkich okien
 ---------------------------------------------------------------------------
+-- Ikona z gry. Gdy pliku nie ma, SetTexture zostawia poprzedni obrazek, a wiersze i pola sa uzywane
+-- na zmiane, wiec najpierw czyscimy. spare: druga proba, na koncu znak zapytania.
+function ns.SetIcon(t, file, spare)
+    if file and t.bvFile == file then return end
+    t.bvFile = file
+    for _, v in ipairs({ file or false, spare or false, "Interface\\Icons\\INV_Misc_QuestionMark" }) do
+        if v then
+            t:SetTexture(nil)
+            t:SetTexture(v)
+            if t:GetTexture() then return end
+        end
+    end
+end
+
 function ns.Skin(f, a)
     f:SetBackdrop({ bgFile = ns.FLAT, edgeFile = ns.FLAT, edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 } })
@@ -214,10 +228,13 @@ ns.On("PLAYER_LOGIN", function()
         old.style = nil
         if old.width == 120 and old.height == 11 then old.width, old.height = nil, nil end
     end
-    if not db.v17 then                          -- 1.7.0: godzina na czacie i wiekszy smok; zmieniamy tylko dawne ustawienia domyslne
+    if not db.v17 then                          -- 1.7.0: godzina na czacie; zmieniamy tylko dawne ustawienie domyslne
         db.v17 = true
         if db.chat and db.chat.time == "none" then db.chat.time = nil end
-        if old and old.look and old.look.rankSize == 1 then old.look.rankSize = nil end
+    end
+    if not db.v171 then                         -- 1.7.0 powiekszalo smoka na nameplate'ach, wraca dawna wielkosc
+        db.v171 = true
+        if old and old.look and old.look.rankSize == 1.5 then old.look.rankSize = nil end
     end
     fill(db, ns.defaults)
     ns.db = db

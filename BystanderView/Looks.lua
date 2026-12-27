@@ -44,7 +44,7 @@ ns.defaults.plates.look = extend({
     mark = "none", markColor = { 1, 1, 1 }, markSize = 1,       -- znacznik i poswiata celu
     big = 1, fade = 1,                                          -- skala celu, widocznosc pozostalych
     iconGap = 4, iconY = 0,
-    rank = "dragon", rankAt = "right", rankSize = 1.5,            -- elite i rare: dragon, text, both, none; right, name
+    rank = "dragon", rankAt = "right", rankSize = 1,            -- elite i rare: dragon, text, both, none; right, name
     rankGlow = "rare",                                          -- poswiata paska: none, rare, all
     colors = {
         enemy = { 0.9, 0.2, 0.15 }, neutral = { 1, 0.85, 0.2 }, friend = { 0.2, 0.8, 0.25 }, player = { 0.3, 0.5, 1 },

@@ -24,7 +24,7 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 *Podglad wygenerowany poza gra z danych testowych, z polami zamiast ikon.*
 
-> **Stan:** wersja 1.3.0 zostala sprawdzona w grze. Nowosci z 1.4.0 (smoki elite i rare, czat, nowe style), 1.5.0 (loot, ikony rzemiosla), 1.6.0 (torby, bank, bank gildii) i 1.7.0 (nowe smoki, godzina na czacie, 72 style) przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
+> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu) przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 

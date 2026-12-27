@@ -356,6 +356,7 @@ function build.hud()
         head("Elementy"),
         check(t, "playerName", "Twoja nazwa pod HUD-em", go),
         check(t, "rank", "Smok i napis przy celu elite i rare", go),
+        number(t, "rankSize", "Wielkosc smoka przy celu", 0.5, 2.5, 0.1, go, true),
         check(t, "cast", "Paski rzucania", go),
         check(t, "auras", "Buffy i debuffy celu", go),
         check(t, "points", "Punkty kombinacji / runy / totemy", go),

@@ -113,7 +113,7 @@ function M:GetCenter() local l,b,r,t=RECT(self) return (l+r)/2,(b+t)/2 end
 function M:SetBackdrop(b) self.bd=b end
 function M:SetBackdropColor(...) self.bdc={...} end
 function M:SetBackdropBorderColor(...) assert(select("#",...)>=3) self.bdb={...} end
-function M:SetTexture(a,b,c,d) if type(a)=="number" then self.rgba={a,b,c,d or 1} self.tex=nil else self.tex=a self.rgba=nil end end
+function M:SetTexture(a,b,c,d) if type(a)=="string" and a:find("BRAK") then return end if type(a)=="number" then self.rgba={a,b,c,d or 1} self.tex=nil else self.tex=a self.rgba=nil end end
 function M:GetTexture() return self.tex end
 function M:SetBlendMode(m) assert(self.kind=="Texture" and (m=="ADD" or m=="BLEND")) self.blend=m end
 function M:SetTexCoord(...) assert(select("#",...)==4) self.tc={...} end
