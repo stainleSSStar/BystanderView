@@ -108,18 +108,47 @@ end
 ---------------------------------------------------------------------------
 -- Rzucanie czarow
 ---------------------------------------------------------------------------
+-- Gra daje przepisom ikone wspolna dla calego zawodu (bandaze i jedzenie: ciemna runa). Icons.lua zna wlasciwe.
+-- O rzucanym czarze klient mowi tylko nazwe i range, wiec szukamy po nich, a z dziennika walki po id.
+local byId, byName
+local function learnIcons()
+    byId, byName = {}, {}
+    for icon, ids in pairs(ns.icons) do
+        icon = "Interface\\Icons\\" .. icon
+        for id in ids:gmatch("%d+") do
+            id = tonumber(id)
+            byId[id] = icon
+            local name, rank, own = GetSpellInfo(id)
+            if name then
+                local v = { icon, own }
+                byName[name] = byName[name] or v
+                if rank and rank ~= "" then byName[name .. "|" .. rank] = v end
+            end
+        end
+    end
+end
+
+-- craft: gra mowi, ze to rzemioslo. Inny czar o tej samej nazwie ma inna ikone i zostaje przy swojej.
+function ns.SpellIcon(icon, id, name, rank, craft)
+    if not byId then learnIcons() end
+    if id and byId[id] then return byId[id] end
+    local v = name and (byName[name .. "|" .. (rank or "")] or byName[name])
+    if v and (craft or v[2] == icon) then return v[1] end
+    return icon
+end
+
 -- Zwraca nazwe, ikone, postep 0-1, pozostaly czas, czy nie da sie przerwac.
 function ns.CastOf(unit)
-    local name, _, _, icon, from, to, _, _, solid = UnitCastingInfo(unit)
+    local name, rank, _, icon, from, to, craft, _, solid = UnitCastingInfo(unit)
     local channel
     if not name then
-        name, _, _, icon, from, to, _, solid = UnitChannelInfo(unit)
+        name, rank, _, icon, from, to, craft, solid = UnitChannelInfo(unit)
         channel = true
     end
     if not name or not from or to <= from then return end
     local now = GetTime() * 1000
     local p = ns.Clamp((now - from) / (to - from), 0, 1)
-    return name, icon, channel and 1 - p or p, max(0, (to - now) / 1000), solid
+    return name, ns.SpellIcon(icon, nil, name, rank, craft), channel and 1 - p or p, max(0, (to - now) / 1000), solid
 end
 
 local function drawCast(s, unit, made)

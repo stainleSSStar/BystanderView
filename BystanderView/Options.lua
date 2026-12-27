@@ -113,6 +113,7 @@ local PAGES = {
     { key = "bars", name = "Paski akcji" },
     { key = "chatstyle", name = "Style czatu" },
     { key = "chat", name = "Czat" },
+    { key = "loot", name = "Loot" },
     { key = "general", name = "Ogolne" },
 }
 local build = {}
@@ -134,7 +135,7 @@ function build.place()
     if ns.hud then add(button("Przesuwaj czesci HUD-a osobno", function() unlock("parts") end)) end
     add(check(ns.db, "grid", "Przyciagaj do siatki co 5 pikseli"))
     add(head("Dokladnie, w pikselach"))
-    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD, ramki, czat" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
+    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD, ramki, czat, loot" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
     local lists = {}
     for _, e in ipairs(ns.elements) do
         if not lists[e.group] then lists[e.group] = {} end
@@ -489,6 +490,51 @@ function build.chat()
     return out
 end
 
+function build.loot()
+    local t, go = ns.db.loot, ns.ApplyLoot
+    if ns.lootRival then return { note("Lootem zajmuje sie dodatek " .. ns.lootRival .. ", wiec ten modul stoi z boku.") } end
+    if not ns.loot then return { note("Modul lootu jest wylaczony."), check(t, "on", "Wlacz loot"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) } end
+    local faces, styles = {}, { { "same", "taki jak czat" } }
+    for i, f in ipairs(ns.FONTS) do faces[i] = { f[1], f[2] } end
+    for _, s in ipairs(ns.chatStyles) do styles[#styles + 1] = { s.key, s.name } end
+    local out = {
+        head("Losowanie w grupie i raidzie"),
+        check(t, "roll", "Wlasne wiersze: need, greed, disenchant, pass", go),
+    }
+    local function add(...) for i = 1, select("#", ...) do out[#out + 1] = select(i, ...) end end
+    if t.roll then
+        add(button("Pokaz probne losowanie na ekranie", ns.TestRolls),
+            button("Przesuwaj mysza", function() unlock() end),
+            axis("rolls"),
+            axis("rolls", true),
+            pick(t, "grow", "Kolejne przedmioty", { { "up", "w gore" }, { "down", "w dol" } }, go),
+            pick(t, "result", "Po wybraniu zostaw wynik", { { "mine", "gdy nie pasuje" }, { "all", "zawsze" }, { "none", "nigdy" } }, go),
+            number(t, "width", "Szerokosc", 260, 600, 10, go),
+            number(t, "icon", "Wielkosc ikony", 26, 60, 1, go),
+            number(t, "button", "Wielkosc przyciskow", 16, 40, 1, go),
+            number(t, "gap", "Odstep miedzy wierszami", 0, 30, 1, go))
+    end
+    add(head("Okno lupu"), check(t, "window", "Wlasne okno lupu", go))
+    if t.window then
+        add(pick(t, "at", "Miejsce", { { "cursor", "przy kursorze" }, { "fixed", "stale" } }, go))
+        if t.at == "fixed" then add(axis("loot"), axis("loot", true)) end
+        add(number(t, "lootWidth", "Szerokosc", 160, 420, 10, go), number(t, "lootIcon", "Wielkosc ikony", 20, 50, 1, go))
+    end
+    add(head("Wyglad"),
+        pick(t, "style", "Styl ramki", styles, go),
+        pick(t, "tint", "Kolor ramki", { { "rarity", "rzadkosc przedmiotu" }, { "style", "wedlug stylu" } }, go),
+        number(t, "border", "Wielkosc ramki i ozdob", 0.4, 1.2, 0.1, go, true),
+        number(t, "glow", "Kolor rzadkosci w tle", 0, 1, 0.05, go, true),
+        number(t, "alpha", "Krycie tla", 0, 1, 0.05, go, true),
+        number(t, "scale", "Skala", 0.5, 2, 0.05, go, true),
+        check(t, "info", "Poziom i rodzaj przedmiotu pod nazwa", go),
+        number(t, "font", "Wielkosc liter", 9, 20, 1, go),
+        pick(t, "face", "Czcionka", faces, go),
+        pick(t, "outline", "Obrys liter", ns.OUTLINES, go),
+        note("Liczniki i wynik wymagaja opcji gry: szczegolowe informacje o lupach."))
+    return out
+end
+
 function build.general()
     local db = ns.db
     local out = {
@@ -497,6 +543,7 @@ function build.general()
         check(db.plates, "on", "Nameplate'y"),
         check(db.bars, "on", "Paski akcji"),
         check(db.chat, "on", "Okno czatu"),
+        check(db.loot, "on", "Loot: losowanie i okno lupu"),
         note(RELOAD),
         button("Przeladuj interfejs", ReloadUI),
         head("Uklad"),
@@ -829,7 +876,7 @@ local function drawTiles()
     win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
 end
 
-local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat" }
+local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
     if what and not ns[what] then what = nil end
@@ -850,6 +897,11 @@ local function drawPreview()
         if not (ns.chatPreview and ns.chatPreview:IsShown()) then ns.ShowChatPreview(win.preview) end
     elseif ns.chatPreview then
         ns.chatPreview:Hide()
+    end
+    if what == "loot" then
+        if not (ns.lootStage and ns.lootStage:IsShown()) then ns.ShowLootPreview(win.preview) end
+    elseif ns.lootStage then
+        ns.lootStage:Hide()
     end
 end
 
@@ -914,6 +966,7 @@ local function createWindow()
         if ns.plates then ns.HideSamples() end
         if ns.hudPreview then ns.hudPreview:Hide() end
         if ns.chatPreview then ns.chatPreview:Hide() end
+        if ns.lootStage then ns.lootStage:Hide() end
     end)
     table.insert(UISpecialFrames, "BystanderViewOptions")
 
@@ -1082,11 +1135,13 @@ local function slash(msg)
         ns.Print(ns.testing and "dane testowe wlaczone, /bview test je wylacza." or "dane testowe wylaczone.")
     elseif cmd == "kopiuj" then
         if ns.chat then ns.CopyChat() else ns.Print("modul czatu jest wylaczony.") end
+    elseif cmd == "loot" then
+        if ns.loot then ns.TestRolls() else ns.Print("modul lootu jest wylaczony.") end
     elseif cmd == "reset" then
         ns.ResetPositions()
         ns.Print("przywrocono polozenie elementow.")
     else
-        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview kopiuj - tekst z czatu do skopiowania, /bview reset - polozenie")
+        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview kopiuj - tekst z czatu do skopiowania, /bview loot - probne losowanie, /bview reset - polozenie")
     end
 end
 

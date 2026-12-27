@@ -223,6 +223,7 @@ ns.On("PLAYER_LOGIN", function()
     if db.plates.on then ns.InitPlates() end
     if db.bars.on then ns.InitBars() end
     if db.chat.on then ns.InitChat() end
+    if db.loot.on then ns.InitLoot() end
     ns.InitOptions()
     if ns.first then
         ns.Print("dziala. |cffffffff/bview|r - opcje i style, |cffffffff/bview ruch|r - przesuwanie. Nameplate'y wrogow wlacza klawisz V.")

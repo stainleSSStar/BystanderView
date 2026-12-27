@@ -125,7 +125,7 @@ function LOG.SPELL_AURA_APPLIED(src, _, sflags, dst, _, dflags, id, name, _, aur
         put(dst, name, s.kind, s.icon, dur, dur and now + dur, stacks)
     elseif src == me and auraType == "DEBUFF" then
         local dur = learned[id]
-        put(dst, name, "mine", select(3, GetSpellInfo(id)), dur, dur and now + dur, stacks)
+        put(dst, name, "mine", ns.SpellIcon(select(3, GetSpellInfo(id)), id), dur, dur and now + dur, stacks)
     end
 end
 LOG.SPELL_AURA_REFRESH = LOG.SPELL_AURA_APPLIED
@@ -143,7 +143,7 @@ function LOG.SPELL_CAST_START(src, _, _, _, _, _, id, name)
     local _, _, icon, _, _, _, length = GetSpellInfo(id)
     if not length or length <= 0 or src == me then return end
     local now = GetTime()
-    casts[src] = { name = name, icon = icon, from = now, to = now + length / 1000 }
+    casts[src] = { name = name, icon = ns.SpellIcon(icon, id, name), from = now, to = now + length / 1000 }
 end
 
 function LOG.SPELL_CAST_SUCCESS(src, _, sflags, _, _, _, _, name)
@@ -750,7 +750,7 @@ function ns.InitPlates()
     look = cfg.look
     for _, s in ipairs(ns.spells) do
         local name, _, icon = GetSpellInfo(s[1])
-        if name then spells[name] = { kind = s[2], dur = s[3], cd = s[4], icon = icon } end
+        if name then spells[name] = { kind = s[2], dur = s[3], cd = s[4], icon = ns.SpellIcon(icon, s[1]) } end
     end
     ns.plates, ns.auras, ns.samples = plates, active, samples
     ns.On("COMBAT_LOG_EVENT_UNFILTERED", onLog)

@@ -492,8 +492,88 @@ for _, x in ipairs(ns.themes) do assert(ns.ChatStyle(x.chat.style), x.name) end
 local ns = NS assert(not ns.chat and ChatFrame1Background.tex) ns.OpenPage("chat") step(0.1) assert(ns.optionRows[1].item.label:find("Chatter")) ns.OpenPage("chatstyle") step(0.1)
 
 --== Wylaczone moduly
--- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false }, chat = { on = false } } } }
+-- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false }, chat = { on = false }, loot = { on = false } } } }
 local ns = NS
-assert(not ns.hud and not ns.plates and not ns.bars.main and not ns.chat and ChatFrame1Background.tex) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
-newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "chatstyle", "chat", "general" }) do ns.OpenPage(page) step(0.1) end
+assert(not ns.hud and not ns.plates and not ns.bars.main and not ns.chat and not ns.loot and ChatFrame1Background.tex) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
+newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "chatstyle", "chat", "loot", "general" }) do ns.OpenPage(page) step(0.1) end
 SlashCmdList.BYSTANDERVIEW("styl 2") SlashCmdList.BYSTANDERVIEW("ruch") SlashCmdList.BYSTANDERVIEW("test") SlashCmdList.BYSTANDERVIEW("reset")
+
+--== Ikony rzemiosla
+-- przed: RUNE = "Interface\\Icons\\Spell_Shadow_SealOfKings" NAMES[27033] = "Heavy Netherweave Bandage" NAMES[45544] = "First Aid" NAMES[746] = "First Aid" RANKS = { [746] = "Rank 1", [45544] = "Rank 15" } OWNICON = { [27033] = RUNE, [45544] = "heal", [746] = "heal" }
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local function I(n) return "Interface\\Icons\\" .. n end
+-- robienie bandaza: przedmiot zamiast runy, takze na nameplacie celu i z dziennika walki
+CASTS.player = { name = "Heavy Netherweave Bandage", icon = RUNE, craft = 1, from = NOW * 1000, to = NOW * 1000 + 5000 } step(0.1) eq(ns.sides.player.castIcon.tex, I("INV_Misc_Bandage_Netherweave_Heavy"))
+CASTS.player.craft = nil step(0.1) eq(ns.sides.player.castIcon.tex, I("INV_Misc_Bandage_Netherweave_Heavy")) CASTS.player = nil
+-- uzywanie bandaza: ranga rozstrzyga
+CHANNELS.player = { name = "First Aid", rank = "Rank 1", icon = "heal", from = NOW * 1000, to = NOW * 1000 + 8000 } step(0.1) eq(ns.sides.player.castIcon.tex, I("INV_Misc_Bandage_15")) CHANNELS.player.rank = "Rank 15" step(0.1) eq(ns.sides.player.castIcon.tex, I("INV_Misc_Bandage_Frostweave_Heavy")) CHANNELS.player = nil
+-- inny czar o tej samej nazwie i zwykle czary zostaja przy swojej ikonie
+eq(ns.SpellIcon("inna", nil, "Heavy Netherweave Bandage"), "inna") eq(ns.SpellIcon("kula", 133, "Fireball", "Rank 1"), "kula") eq(ns.SpellIcon("x", 42292), I("INV_Jewelry_TrinketPVP_01"))
+newPlate("Krawiec") step(0.1) for _, p in pairs(ns.plates) do p.guid = "K1" end log("SPELL_CAST_START", "K1", "Krawiec", 0x400, nil, nil, 0, 9001, "Czar9001", 1) step(0.2)
+
+--== Loot: losowanie
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local cfg, rolls, rows = ns.db.loot, ns.loot.rolls, ns.loot.rows
+local function start(id, name, q, o) o = o or {} o.name, o.q, o.link = name, q, link(id, name, q, o.suffix) if o.need == nil then o.need = 1 end if o.greed == nil then o.greed = 1 end ROLLS[id] = o fire("START_LOOT_ROLL", id, 60000) return o.link end
+local function stop(id) ROLLS[id] = nil fire("CANCEL_LOOT_ROLL", id) step(0.1) end
+local function say(t) fire("CHAT_MSG_LOOT", t) step(0.1) end
+local function B(row, id) for _, b in ipairs(row.buttons) do if b.kind.id == id then return b end end end
+UNITS.party1 = { guid = "P1", name = "Mruk", class = "DRUID", player = true }
+INFO[1] = { "Zbroja", "l", 4, 264, 80, "Armor", "Plate", 1, "INVTYPE_CHEST" }
+-- kazdy przedmiot ma wiersz, ikone, nazwe i kolor rzadkosci; ramka gry sie nie pokazuje
+local a, b, c = start(1, "Zbroja", 4, { bop = 1, count = 1 }), start(2, "Miecz", 3, { need = false }), start(3, "Material", 2, { count = 5, de = 1 }) step(0.1)
+eq(STARTED, 0) eq(#rolls, 3) for i, q in ipairs({ 4, 3, 2 }) do local f, col = rows[i], ITEM_QUALITY_COLORS[q] assert(vis(f)) eq(f.label.tcol[1], col.r) eq(f.edge.vc[2], col.g) eq(f.panel.layers._r[1].vc[3], col.b) eq(f.bar.grad[8], col.b) eq(f.icon.tex, "i" .. i) end
+eq(rows[1].label.text, "Zbroja") eq(rows[1].info.text, "|cffff6060BoP|r  264  Plate  Chest") eq(rows[3].count.text, "5") eq(rows[1].count.text, "") eq(rows[1].time.text, "60 s")
+-- wiersze sie nie nakladaja, przyciski i napisy mieszcza sie w wierszu
+local function inside(f) local l, d, r, t = RECT(f) for _, v in ipairs(f.buttons) do local x, y, z, w = RECT(v) assert(x >= l and z <= r and y >= d and w <= t) end local _, _, nr = RECT(f.label) assert(nr <= (RECT(f.buttons[1])), "nazwa pod przyciskiem") local _, gy, _, gt = RECT(f.groove) local _, iy = RECT(f.info) assert(gy >= d and gt <= iy + 1.5, "pasek na napisie") end
+for _, v in ipairs({ { 360, 34, 24, 13 }, { 260, 34, 40, 13 }, { 600, 60, 16, 20 } }) do cfg.width, cfg.icon, cfg.button, cfg.font = unpack(v) for _, g in ipairs({ "up", "down" }) do cfg.grow = g ns.ApplyLoot() for i = 1, 3 do inside(rows[i]) end
+    local _, y1, _, t1 = RECT(rows[1]) local _, y2, _, t2 = RECT(rows[2]) assert(g == "up" and y2 >= t1 or g == "down" and t2 <= y1) end end cfg.width, cfg.icon, cfg.button, cfg.font, cfg.grow = 360, 34, 24, 13, "up" ns.ApplyLoot()
+-- niedostepne need: przygaszone, z powodem, klik nic nie robi
+local need = B(rows[2], 1) assert(need.pic.grey and need.alpha < 0.5) need.scripts.OnEnter(need) eq(TIP[1], LOOT_ROLL_INELIGIBLE_REASON1) need.scripts.OnLeave(need) click(need) eq(#ROLLED, 0) local de = B(rows[2], 3) de.scripts.OnEnter(de) eq(TIP[1], "You do not have an Enchanter of skill 375 in your group.") de.scripts.OnLeave(de)
+-- liczniki z wiadomosci, zwykle i samoczynne pass, lista w podpowiedzi
+say("Mruk has selected Need for: " .. a) say("Liselle has selected Greed for: " .. a) say("Tarcza passed on: " .. a) say("Lowca automatically passed on: " .. a .. " because he cannot loot that item.") say("Mruk has selected Disenchant for: " .. c) say("You receive loot: " .. a .. ".")
+eq(B(rows[1], 1).n.text, "1") eq(B(rows[1], 2).n.text, "1") eq(B(rows[1], 0).n.text, "2") eq(B(rows[3], 3).n.text, "1") eq(rolls[1].picks.Lowca, 0) B(rows[1], 1).scripts.OnEnter(B(rows[1], 1)) eq(TIP[1], "|cffff7c0aMruk|r") B(rows[1], 1).scripts.OnLeave(B(rows[1], 1))
+-- klik wysyla wybor; wiersz czeka na gre (BoP pyta o zgode), potem pokazuje wynik
+click(B(rows[1], 1)) eq(ROLLED[1], "1:1") assert(not rolls[1].done) click(B(rows[2], 2)) eq(ROLLED[2], "2:2") click(B(rows[3], 0)) eq(ROLLED[3], "3:0")
+say("You have selected Need for: " .. a) stop(1) assert(rolls[1].done and rows[1].d == rolls[1]) eq(HIDDEN[#HIDDEN], "CONFIRM_LOOT_ROLL") eq(B(rows[1], 1).n.text, "2") eq(B(rows[1], 1).alpha, 1) click(B(rows[1], 2)) eq(#ROLLED, 3)
+rows[1].scripts.OnEnter(rows[1]) rows[1].scripts.OnLeave(rows[1])
+-- pass znika od razu, wynik zostaje na chwile
+stop(3) eq(#rolls, 2) say("Need Roll - 87 for " .. a .. " by Mruk") say("Need Roll - 12 for " .. a .. " by Ja") say("Mruk won: " .. a) eq(rolls[1].winner, "Mruk") assert(rows[1].info.text:find("Mruk") and rows[1].info.text:find("87")) step(7) eq(#rolls, 1) eq(rows[1].d.name, "Miecz")
+-- krotkie teksty zwyciezcy, wlasna wygrana, wszyscy pass, prawy klik zamyka
+stop(2) say("You won: " .. b .. " |cff818181(Greed - 55)|r") eq(rolls[1].winner, "Ja") eq(rolls[1].dice.Ja, 55) click(rows[1], "RightButton") eq(#rolls, 0) assert(not rows[1].shown)
+b = start(4, "Tarcza", 4) say("Liselle won: " .. b .. " |cff818181(Need - 99)|r") eq(rolls[1].winner, "Liselle") eq(rolls[1].dice.Liselle, 99) eq(rolls[1].picks.Liselle, 1) stop(4) eq(#rolls, 0)
+cfg.result = "all" b = start(5, "Helm", 4) stop(5) say("Everyone passed on: " .. b) eq(rolls[1].winner, false) eq(rows[1].info.text, "Nikt nie chcial.") step(7) eq(#rolls, 0) cfg.result = "none" start(6, "Pas", 4) click(B(rows[1], 1)) stop(6) eq(#rolls, 0) cfg.result = "mine"
+-- dwa takie same przedmioty: drugi wybor tego samego gracza idzie do drugiego wiersza; inna losowa wersja to inny przedmiot
+b = start(7, "Kula", 4) ROLLS[8] = { name = "Kula", q = 4, need = 1, greed = 1, link = b } fire("START_LOOT_ROLL", 8, 60000) c = start(7, "Kula", 4, { suffix = -12 }) say("Mruk has selected Greed for: " .. b) say("Mruk has selected Need for: " .. b) eq(rolls[1].picks.Mruk, 2) eq(rolls[2].picks.Mruk, 1) eq(rolls[3].picks.Mruk, nil) say("Mruk has selected Need for: " .. c) eq(rolls[3].picks.Mruk, 1)
+-- czas mija bez wiadomosci od gry, link na czat
+MODIFIED = true click(rows[1]) eq(HANDLED[1], b) MODIFIED = false step(62) eq(#rolls, 0) ROLLS = {}
+-- przedmiot dziedziczony (7) nie ma koloru w tabeli gry; duzo naraz miesci sie na ekranie
+start(20, "Dziedzic", 7) eq(rows[1].label.tcol[1], 0.9) for i = 21, 40 do start(i, "P" .. i, 2) end step(0.1) local seen = 0 for i, f in ipairs(rows) do if f.shown then seen = seen + 1 local _, d, _, t = RECT(f) assert(d >= 0 and t <= 768, "poza ekranem " .. i) end end assert(seen >= 14) step(62) eq(#rolls, 0) ROLLS = {}
+-- proba na ekranie, kazdy styl, przesuwanie, walka
+SlashCmdList.BYSTANDERVIEW("loot") eq(#rolls, 4) click(B(rows[1], 1)) eq(#ROLLED, 4) eq(rolls[1].winner, "Ja") combat(true) for _, s in ipairs(ns.chatStyles) do cfg.style = s.key ns.ApplyLoot() assert(rows[1].panel.layers._r[1].tex:find("chat_" .. s.key .. "_r")) end combat(false) cfg.style = "same" step(40) eq(#rolls, 0)
+SlashCmdList.BYSTANDERVIEW("ruch") local h for _, f in ipairs(FRAMES) do if f.e and f.e.key == "rolls" then h = f end end assert(vis(h)) h.scripts.OnMouseWheel(h, 1) assert(math.abs(cfg.scale - 1.05) < 0.001) click(h, "RightButton") step(0.1) assert(vis(ns.lootStage) and vis(ns.lootStage.rows[4])) local l, d, r, t = RECT(ns.options.preview) for _, f in ipairs(ns.lootStage.rows) do local x, y, z, w = RECT(f) assert(x >= l and z <= r and y >= d and w <= t, "podglad wystaje") end SlashCmdList.BYSTANDERVIEW("ruch")
+for _ = 1, 20 do for _, x in ipairs(ns.optionRows) do if x.shown and x.item.func and x.item.kind ~= "button" and x.item.kind ~= "color" then x.item.func(1) x.item.func(-1) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end ns.options:Hide() assert(not ns.lootStage.shown)
+-- wylaczenie oddaje losowanie grze
+cfg.roll = false ns.ApplyLoot() start(50, "X", 4) eq(STARTED, 1) eq(#rolls, 0) cfg.roll = true ns.ApplyLoot() start(51, "X", 4) eq(STARTED, 1) eq(#rolls, 1)
+
+--== Loot: okno lupu
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local cfg = ns.db.loot
+SLOTS = { { name = "3 Gold\n20 Silver", coin = true }, { name = "Zbroja", q = 4, count = 1, link = link(1, "Zbroja") }, { name = "Material", q = 2, count = 7, link = link(3, "Material"), locked = true } } INFO[1] = { "Zbroja", "l", 4, 264, 80, "Armor", "Plate", 1, "INVTYPE_CHEST" }
+UNITS.target = { guid = "T", name = "Lord Marrowgar", hp = 0, max = 100, dead = true, level = 80 } CURSOR = 700 fire("LOOT_OPENED", 0) eq(BLIZZLOOT, 0)
+local box, s = BystanderViewLoot, ns.loot.slots assert(vis(box) and vis(s[3])) eq(box.title.text, "Lord Marrowgar") eq(s[1].label.text, "3 Gold 20 Silver") eq(s[2].label.tcol[1], ITEM_QUALITY_COLORS[4].r) eq(s[2].info.text, "264  Plate  Chest") eq(s[3].count.text, "7") eq(s[3].icon.vc[2], 0.3) eq(s[1].count.text, "")
+local l, d, r, t = RECT(box) for i, f in ipairs(s) do local x, y, z, w = RECT(f) assert(x >= l and z <= r and y >= d and w <= t) if i > 1 then assert(w <= (select(2, RECT(s[i - 1])))) end end
+-- klik bierze przedmiot i podaje dane menu master lootera
+click(s[2]) eq(TAKEN[1], 2) eq(LootFrame.selectedLootButton, "BystanderViewLoot2") eq(LootFrame.selectedQuality, 4) eq(LootFrame.selectedItemName, "Zbroja") eq(LootFrame.selectedSlot, 2) assert(LootFrame.ev.OPEN_MASTER_LOOT_LIST) MODIFIED = true click(s[3]) eq(HANDLED[1], SLOTS[3].link) MODIFIED = false s[2].scripts.OnEnter(s[2]) s[2].scripts.OnLeave(s[2])
+SLOTS[2].gone = true fire("LOOT_SLOT_CLEARED", 2) eq(s[2].slot, 3) assert(not s[3].shown) click(s[2]) eq(TAKEN[2], 3)
+fire("LOOT_CLOSED") assert(not box.shown) assert(CLOSED >= 1) local n = CLOSED fire("LOOT_OPENED", 0) click(box.close) eq(CLOSED, n + 1) assert(not box.shown)
+-- polow, puste zwloki, stale miejsce, wylaczenie
+FISH = true fire("LOOT_OPENED", 0) eq(box.title.text, "Polow") eq(SOUNDS[#SOUNDS], "FISHING REEL IN") fire("LOOT_CLOSED") FISH = false SLOTS = {} fire("LOOT_OPENED", 0) assert(vis(box.empty)) fire("LOOT_CLOSED")
+cfg.at = "fixed" ns.ApplyLoot() fire("LOOT_OPENED", 0) eq((RECT(box)), 20) ns.db.grid = false assert(ns.Shift("loot", 30, 0)) eq((RECT(box)), 50) fire("LOOT_CLOSED") cfg.window = false ns.ApplyLoot() fire("LOOT_OPENED", 0) eq(BLIZZLOOT, 1) assert(not box.shown)
+
+--== Loot: inny dodatek juz to robi
+-- przed: ADDONS.XLoot = 1
+local ns = NS assert(not ns.loot) fire("START_LOOT_ROLL", 1, 60000) fire("LOOT_OPENED") assert(STARTED == 1 and BLIZZLOOT == 1) ns.OpenPage("loot") step(0.1) assert(ns.optionRows[1].item.label:find("XLoot")) SlashCmdList.BYSTANDERVIEW("loot")

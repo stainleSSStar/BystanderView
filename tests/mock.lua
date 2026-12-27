@@ -1,7 +1,7 @@
 -- Atrapa klienta 3.3.5a. Nieznana metoda, nieznana funkcja albo ruszenie chronionej ramki w walce to blad.
 NOW=1000; CHAT={}; FRAMES={}; LOCK=false; TRUSTED=0; UNITS={}; AURAS={}; CASTS={}; CHANNELS={}; PAGE=1; BONUS=0; ACTIONS={}; RANGE={}
 BINDS={}; OVERRIDE={}; HOVER={}; CLASS="WARRIOR"; COMBO=0; RUNEUSED={}; TOTEMS={}; VEHICLE=false; CANEXIT=false; AIM=false; FORMS=0
-RELOADS=0; LEVEL=80; WATCHED=false; XP={0,1000}; REST=false; HAPPYNESS=3; NAMES={}; PLAYERS={}; POPUPS={}; MARK=false; TIPOWNER=false
+RELOADS=0; LEVEL=80; WATCHED=false; XP={0,1000}; REST=false; HAPPYNESS=3; NAMES={}; PLAYERS={}; POPUPS={}; MARK=false; TIPOWNER=false; TIP={}; ROLLS={}; RANKS=false; OWNICON=false
 bit={band=function(a,b) local r,p=0,1 while a>0 and b>0 do if a%2==1 and b%2==1 then r=r+p end a=math.floor(a/2) b=math.floor(b/2) p=p*2 end return r end}
 function wipe(t) for k in pairs(t) do t[k]=nil end return t end
 function GetTime() return NOW end
@@ -44,6 +44,7 @@ function M:GetChildren() return unpack(pick(self,false)) end
 function M:GetNumChildren() return #pick(self,false) end
 function M:SetParent(p) guard(self,"SetParent")
  for i,k in ipairs(self.parent.kids) do if k==self then table.remove(self.parent.kids,i) break end end self.parent=p table.insert(p.kids,self) end
+function M:UnregisterEvent(e) self.ev[e]=nil end
 function M:SetScript(n,f) assert(f==nil or type(f)=="function") self.scripts[n]=f end
 function M:HookScript(n,f) local o=self.scripts[n] self.scripts[n]=o and function(...) o(...) f(...) end or f end
 function M:RegisterEvent(e) assert(type(e)=="string") self.ev[e]=true end
@@ -161,7 +162,7 @@ function combat(on) if on then fire("PLAYER_REGEN_DISABLED") end UNITS.player.co
 UIParent=CreateFrame("Frame","UIParent") UIParent.w=1365 UIParent.h=768
 WorldFrame=CreateFrame("Frame","WorldFrame") WorldFrame.w=1365 WorldFrame.h=768 WorldFrame.strata="BACKGROUND"
 Minimap=CreateFrame("Frame","Minimap",UIParent) Minimap.w=140 Minimap.h=140 Minimap:SetPoint("TOPRIGHT",-20,-20)
-GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1})[k],k) return function(_,a) if k=="SetText" then assert(a) TIPOWNER=a end end end})
+GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1,SetLootRollItem=1,SetLootItem=1,SetHyperlink=1})[k],k) return function(_,a) if k=="SetText" then assert(a) TIPOWNER=a TIP={} elseif k=="AddLine" then assert(a) TIP[#TIP+1]=a elseif k=="SetLootRollItem" then assert(ROLLS[a],"nie ma juz losowania") end end end})
 function GameTooltip_SetDefaultAnchor() end
 SlashCmdList={} UISpecialFrames={} StaticPopupDialogs={} YES="Tak" NO="Nie"
 function StaticPopup_Show(n,a) if StaticPopupDialogs[n].text:find("%%s") then assert(a) end assert(StaticPopupDialogs[n]) POPUPS[#POPUPS+1]=n end
@@ -177,8 +178,9 @@ MENUS={} function ToggleDropDownMenu(_,_,d) MENUS[#MENUS+1]=d.name end
 local function U(u) return UNITS[u] end
 function UnitExists(u) return U(u) and 1 end
 function UnitGUID(u) return U(u) and U(u).guid end
+function UnitIsDead(u) return U(u) and U(u).dead end
 function UnitName(u) return U(u) and U(u).name end
-function UnitClass(u) if U(u) then return U(u).class,U(u).class end end
+function UnitClass(u) if not U(u) then for _,v in pairs(UNITS) do if v.name==u then return v.class,v.class end end end if U(u) then return U(u).class,U(u).class end end
 function UnitIsPlayer(u) return U(u) and U(u).player and 1 or nil end
 function UnitHealth(u) return U(u) and U(u).hp or 0 end
 function UnitHealthMax(u) return U(u) and U(u).max or 0 end
@@ -195,8 +197,8 @@ function UnitClassification(u) return U(u) and U(u).kind or "normal" end
 function UnitAffectingCombat(u) return U(u) and U(u).combat end
 function UnitHasVehicleUI() return VEHICLE end
 function UnitAura(u,i,f) local a=AURAS[u..f] a=a and a[i] if a then return a.name,"",a.icon or "ic",a.count or 0,nil,a.dur or 0,a.ends or 0,a.who,nil,nil,a.id end end
-function UnitCastingInfo(u) local c=CASTS[u] if c then return c.name,"",c.name,"ic",c.from,c.to,nil,1,c.solid end end
-function UnitChannelInfo(u) local c=CHANNELS[u] if c then return c.name,"",c.name,"ic",c.from,c.to,nil,c.solid end end
+function UnitCastingInfo(u) local c=CASTS[u] if c then return c.name,c.rank or "",c.name,c.icon or "ic",c.from,c.to,c.craft,1,c.solid end end
+function UnitChannelInfo(u) local c=CHANNELS[u] if c then return c.name,c.rank or "",c.name,c.icon or "ic",c.from,c.to,c.craft,c.solid end end
 function GetRaidTargetIndex() return MARK or nil end function SetRaidTargetIconTexture(t,i) assert(i) t.mark=i end
 function GetComboPoints() return COMBO end
 function GetRuneCooldown(i) if RUNEUSED[i] then return RUNEUSED[i],10,false end return 0,10,true end
@@ -204,7 +206,7 @@ function GetRuneType(i) return math.ceil(i/2) end
 function GetTotemInfo(i) local t=TOTEMS[i] if t then return true,"T",t[1],t[2],"ic" end return false,"",0,0,"" end
 function GetPetHappiness() return HAPPYNESS end
 function GetPlayerInfoByGUID(g) return PLAYERS[g],PLAYERS[g] end
-function GetSpellInfo(id) local n=NAMES[id] or "Czar"..id return n,"","Interface\\Icons\\s"..id,0,false,0,(id==9001 and 2500 or 0),0,30 end
+function GetSpellInfo(id) local n=NAMES[id] or "Czar"..id return n,RANKS and RANKS[id] or "",OWNICON and OWNICON[id] or "Interface\\Icons\\s"..id,0,false,0,(id==9001 and 2500 or 0),0,30 end
 RAID_CLASS_COLORS={} for k,v in pairs{ROGUE={1,.96,.41},MAGE={.41,.8,.94},DEATHKNIGHT={.77,.12,.23},HUNTER={.67,.83,.45},WARLOCK={.58,.51,.79},WARRIOR={.78,.61,.43},SHAMAN={0,.44,.87},PALADIN={.96,.55,.73},PRIEST={1,1,1},DRUID={1,.49,.04}} do RAID_CLASS_COLORS[k]={r=v[1],g=v[2],b=v[3]} end
 UNITS.player={guid="ME",name="Ja",class=CLASS,player=true,hp=100,max=100,pw=50,pmax=100,ptype=0,react=5}
 
@@ -291,3 +293,27 @@ function UIParent_ManageFramePositions() MANAGED=MANAGED+1 if not ChatFrame1.pla
 function ChatFrame_OnHyperlinkShow(f,link) assert(not link:find("bvurl")) LINKS[#LINKS+1]=link end
 for i=1,3 do newChat(i) end DEFAULT_CHAT_FRAME=ChatFrame1 FCFDock_SetPrimary(GENERAL_CHAT_DOCK,ChatFrame1) FCF_DockFrame(ChatFrame1,1,true) FCF_DockFrame(ChatFrame2,2) ChatFrame2.shown=false ChatFrame3.shown=false
 CreateFrame("Button","ChatFrameMenuButton",ChatFrame1.buttonFrame) CreateFrame("Button","FriendsMicroButton",UIParent)
+
+-- loot, wedlug LootFrame.lua, UIParent.lua i GlobalStrings.lua z klienta
+ITEM_QUALITY_COLORS={} for q,v in pairs{[-1]={.7,.7,.7},[0]={.62,.62,.62},{1,1,1},{.12,1,0},{0,.44,.87},{.64,.21,.93},{1,.5,0},{.9,.8,.5}} do ITEM_QUALITY_COLORS[q]={r=v[1],g=v[2],b=v[3]} end
+NEED="Need" GREED="Greed" PASS="Pass" ROLL_DISENCHANT="Disenchant" INVTYPE_CHEST="Chest"
+LOOT_ROLL_INELIGIBLE_REASON1="Your class may not roll need on this item." LOOT_ROLL_INELIGIBLE_REASON4="You do not have an Enchanter of skill %d in your group."
+LOOT_ROLL_ALL_PASSED="Everyone passed on: %s" LOOT_ROLL_DISENCHANT="%s has selected Disenchant for: %s" LOOT_ROLL_DISENCHANT_SELF="You have selected Disenchant for: %s"
+LOOT_ROLL_GREED="%s has selected Greed for: %s" LOOT_ROLL_GREED_SELF="You have selected Greed for: %s" LOOT_ROLL_NEED="%s has selected Need for: %s" LOOT_ROLL_NEED_SELF="You have selected Need for: %s"
+LOOT_ROLL_PASSED="%s passed on: %s" LOOT_ROLL_PASSED_AUTO="%s automatically passed on: %s because he cannot loot that item." LOOT_ROLL_PASSED_AUTO_FEMALE="%s automatically passed on: %s because she cannot loot that item."
+LOOT_ROLL_PASSED_SELF="You passed on: %s" LOOT_ROLL_PASSED_SELF_AUTO="You automatically passed on: %s because you cannot loot that item."
+LOOT_ROLL_ROLLED_DE="Disenchant Roll - %d for %s by %s" LOOT_ROLL_ROLLED_GREED="Greed Roll - %d for %s by %s" LOOT_ROLL_ROLLED_NEED="Need Roll - %d for %s by %s" LOOT_ROLL_WON="%s won: %s" LOOT_ROLL_YOU_WON="You won: %s"
+for k,v in pairs{DE="Disenchant",GREED="Greed",NEED="Need"} do _G["LOOT_ROLL_WON_NO_SPAM_"..k]="%1$s won: %3$s |cff818181("..v.." - %2$d)|r" _G["LOOT_ROLL_YOU_WON_NO_SPAM_"..k]="You won: %2$s |cff818181("..v.." - %1$d)|r" end
+function link(id,name,q,suffix) return "|cffa335ee|Hitem:"..id..":0:0:0:0:0:"..(suffix or 0)..":12345:80|h["..name.."]|h|r" end
+INFO={} function GetItemInfo(l) local id=tonumber(l:match("item:(%d+)")) if INFO[id] then return unpack(INFO[id],1,9) end end
+function GetLootRollItemInfo(id) local r=ROLLS[id] if r then return r.tex or "i"..id,r.name,r.count or 1,r.q,r.bop,r.need,r.greed,r.de,r.need and 0 or 1,0,r.de and 0 or 4,375 end end
+function GetLootRollItemLink(id) return ROLLS[id] and ROLLS[id].link end
+ROLLED={} function RollOnLoot(id,kind) assert(ROLLS[id]) ROLLED[#ROLLED+1]=id..":"..kind end
+STARTED=0 UIParent:SetScript("OnEvent",function(s,e) if e=="START_LOOT_ROLL" then STARTED=STARTED+1 end end) UIParent:RegisterEvent("START_LOOT_ROLL")
+LootFrame=CreateFrame("Frame","LootFrame",UIParent) LootFrame.shown=false BLIZZLOOT=0 LootFrame:SetScript("OnEvent",function(s,e) if e=="LOOT_OPENED" then BLIZZLOOT=BLIZZLOOT+1 end end)
+for _,e in ipairs{"LOOT_OPENED","LOOT_SLOT_CLEARED","LOOT_SLOT_CHANGED","LOOT_CLOSED","OPEN_MASTER_LOOT_LIST"} do LootFrame:RegisterEvent(e) end
+SLOTS={} TAKEN={} CLOSED=0 FISH=false SOUNDS={} MODIFIED=false HANDLED={} HIDDEN={}
+function GetNumLootItems() return #SLOTS end function LootSlotIsItem(i) return SLOTS[i] and not SLOTS[i].gone and not SLOTS[i].coin end function LootSlotIsCoin(i) return SLOTS[i] and not SLOTS[i].gone and SLOTS[i].coin end
+function GetLootSlotInfo(i) local s=SLOTS[i] return s.tex or "l"..i,s.name,s.count or 0,s.q or 1,s.locked end function GetLootSlotLink(i) return SLOTS[i].link end
+function LootSlot(i) TAKEN[#TAKEN+1]=i end function CloseLoot() CLOSED=CLOSED+1 end function IsFishingLoot() return FISH end function PlaySound(s) SOUNDS[#SOUNDS+1]=s end
+function IsModifiedClick() return MODIFIED end function HandleModifiedItemClick(l) assert(l) HANDLED[#HANDLED+1]=l end function StaticPopup_Hide(n,d) HIDDEN[#HIDDEN+1]=n end function CursorUpdate(f) assert(f) end function ResetCursor() end

@@ -34,11 +34,32 @@ def font(size):
     return ImageFont.load_default(size)
 
 
+def glyph(name):
+    """Kostka, moneta, krysztal i krzyzyk w miejscu przyciskow gry."""
+    im = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if "Dice" in name:
+        d.rounded_rectangle((18, 18, 110, 110), 18, fill=(205, 60, 50), outline=(60, 10, 10), width=6)
+        for x, y in ((42, 42), (86, 42), (64, 64), (42, 86), (86, 86)): d.ellipse((x - 9, y - 9, x + 9, y + 9), fill=(255, 240, 225))
+    elif "Coin" in name:
+        d.ellipse((14, 14, 114, 114), fill=(235, 180, 50), outline=(95, 60, 5), width=7)
+        d.ellipse((34, 34, 94, 94), outline=(150, 100, 15), width=7)
+    elif "DE" in name:
+        d.polygon(((64, 8), (100, 52), (64, 120), (28, 52)), fill=(150, 95, 235), outline=(45, 15, 90))
+        d.polygon(((64, 8), (64, 120), (28, 52)), fill=(195, 150, 255))
+    else:
+        for w, c in ((30, (70, 10, 10)), (18, (225, 60, 50))):
+            d.line((28, 28, 100, 100), fill=c, width=w)
+            d.line((28, 100, 100, 28), fill=c, width=w)
+    return np.asarray(im, float) / 255
+
+
 @lru_cache(None)
 def texture(name):
     if name == "Interface\\Buttons\\WHITE8X8": return np.ones((8, 8, 4))
     if "BystanderView\\media\\" in name:
         return np.asarray(Image.open(MEDIA / (name.split("\\")[-1] + ".tga")).convert("RGBA"), float) / 255
+    if "UI-GroupLoot-" in name: return glyph(name)
     # ikona gry: kolorowe pole
     h = zlib.crc32(name.encode())
     a = np.ones((16, 16, 4))
@@ -240,6 +261,22 @@ def chat(style):
     return im
 
 
+def loot(style):
+    """Losowanie i okno lupu w jednym stylu."""
+    lua = start()
+    lua.execute(NOCHAT)
+    lua.execute(f"""NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false
+    local c=NS.db.loot c.style="{style}" c.grow="down" c.at="fixed" c.result="all" NS.ApplyLoot() NS.TestRolls()
+    click(NS.loot.rows[2].buttons[1]) step(3)
+    INFO[1]={{"a","l",4,264,80,"Armor","Plate",1,"INVTYPE_CHEST"}} INFO[2]={{"b","l",2,1,1,"Trade Goods","Cloth",20,""}} UNITS.target={{guid="T",name="Lord Marrowgar",hp=0,max=1,dead=true,level=80}}
+    SLOTS={{{{name="38 Gold 20 Silver",coin=true}},{{name="Zbroja z Mrozu",q=4,count=1,link=link(1,"x"),tex="q9"}},{{name="Frostweave Cloth",q=2,count=4,link=link(2,"y"),tex="q12"}}}}
+    fire("LOOT_OPENED",0) NS.loot.box:ClearAllPoints() NS.loot.box:SetPoint("TOPLEFT",NS.loot.rows[1],"TOPRIGHT",24,0)""")
+    l, b, r, t = crop(lua, "NS.loot.rows[1]")
+    im = Shot(lua, (l - 14, t - 200, r + 285, t + 28), 1.4).save()
+    ImageDraw.Draw(im).text((8, 5), lua.eval(f'NS.ChatStyle("{style}").name'), font=font(20), fill=(255, 220, 90))
+    return im
+
+
 def moving(what, style):
     lua = start()
     lua.execute(SCENE)
@@ -266,7 +303,7 @@ def stack(a, b):
 def options():
     wheel = "for _=1,%d do NS.options.scripts.OnMouseWheel(NS.options,-1) end"
     return join([
-        window("place", 'NS.ApplyHud()'), window("chat", 'NS.db.chat.style="gold" NS.ApplyChat()'),
+        window("place", 'NS.ApplyHud()'), window("chat", 'NS.db.chat.style="gold" NS.ApplyChat()'), window("loot"),
         window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
         window("platestyle", 'NS.db.plates.style="dragon" NS.db.plates.look.mark="mark_blade" NS.db.plates.look.markColor={1,0.5,0.15} NS.ApplyPlates()', wheel % 6)], 1)
 
@@ -277,6 +314,7 @@ IMAGES = {
     "zestawy": lambda: join([stack(a, b) for a, b in zip(hud(True), plates(True))], 4),
     "rangi": ranks,
     "czat": lambda: join([chat(s["key"]) for s in start().eval("NS.chatStyles").values()], 4),
+    "loot": lambda: join([loot(k) for k in ("soft", "clean", "glass", "steel", "rune", "neon")], 2),
     "przesuwanie": lambda: join([moving("main", "sidemech"), moving("parts", "sidemech")], 2),
     "opcje": options,
 }

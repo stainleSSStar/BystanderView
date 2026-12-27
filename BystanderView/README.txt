@@ -1,11 +1,12 @@
-BystanderView 1.4.0 - WoW 3.3.5a
+BystanderView 1.5.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
 Po aktualizacji tez uruchom ja od nowa: /reload nie wczyta nowych tekstur
 i style beda puste albo zielone. Nie zmieniaj nazwy folderu.
 Wylacz dodatki, ktore robia to samo (IceHUD, Bartender4, Dominos, TidyPlates,
-PlateBuffs, Chatter, Prat), albo wylacz odpowiedni modul: /bview, strona Ogolne.
+PlateBuffs, Chatter, Prat, XLoot), albo wylacz odpowiedni modul: /bview,
+strona Ogolne.
 
 KOMENDY
 /bview          opcje (takze lewy klik na przycisku przy minimapie)
@@ -14,11 +15,12 @@ KOMENDY
 /bview styl 4   styl HUD-a po numerze, od 1 do 157
 /bview test     przykladowe dane na HUD-zie
 /bview kopiuj   tekst z czatu do skopiowania
+/bview loot     probne losowanie lootu na ekranie
 /bview reset    domyslne polozenie elementow
 
 POLOZENIE
 Przycisk "Przesuwaj mysza" w oknie opcji albo /bview ruch pokazuje czerwone
-pola na paskach akcji, HUD-zie, ramkach i czacie:
+pola na paskach akcji, HUD-zie, ramkach, czacie i loocie:
   przeciagnij    przesuwa
   kolko myszy    zmienia wielkosc
   klik           wybiera element, panel u gory pokazuje jego X i Y
@@ -78,6 +80,25 @@ Kolko myszy przewija (Shift: na poczatek lub koniec, Ctrl: cala strona).
 Klik w adres strony i przycisk "Kopiuj" otwieraja okno z tekstem do skopiowania.
 Przyciski gry obok czatu sa ukryte, wraca je opcja na dole strony.
 Czcionki Morpheus i Skurri moga nie miec polskich liter.
+
+LOOT
+Losowanie w grupie i raidzie: kazdy przedmiot ma wlasny wiersz z ikona, nazwa,
+czasem i przyciskami need, greed, disenchant i pass. Ramka, nazwa i pasek czasu
+maja kolor rzadkosci (zielony, niebieski, fioletowy, pomaranczowy).
+Liczba przy przycisku mowi, ile osob to wybralo, a kursor pokazuje kto.
+Po wybraniu wiersz zostaje, az bedzie znany zwyciezca. Prawy klik go zamyka.
+Szary przycisk jest niedostepny, kursor podaje powod.
+Liczniki i wynik biora sie z wiadomosci na czacie. Wymagaja wlaczonej opcji gry
+"Detailed Loot Information" (szczegolowe informacje o lupach).
+Okno lupu z pokonanego wroga ma ten sam wyglad i otwiera sie przy kursorze albo
+w stalym miejscu. Pytania o zgode (BoP) i menu master lootera zostaja z gry.
+Strona "Loot": styl, rozmiary, czcionka, polozenie. Losowanie i okno lupu mozna
+wylaczyc osobno. Probe bez grupy daje /bview loot.
+
+IKONY RZEMIOSLA
+Gra daje wiekszosci przepisow jedna ikone na caly zawod, np. bandazom, jedzeniu
+i kowalstwu ciemna rune. Pasek rzucania pokazuje zamiast niej ikone przedmiotu,
+ktory powstaje.
 
 ZESTAWY
 Strona "Zestawy" zmienia caly wyglad jednym klikiem: 32 gotowe (Korona,

@@ -15,7 +15,7 @@ TESTS = Path(__file__).resolve().parent
 ADDON = TESTS.parent / "BystanderView"
 ALLOWED = """BystanderViewDB SLASH_BYSTANDERVIEW1 SLASH_BYSTANDERVIEW2 BystanderViewHud BystanderViewMovePanel
 BystanderViewOptions BystanderViewMinimapButton BystanderView_player BystanderView_target BystanderView_pet
-BystanderView_tot BystanderView_focus BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone""".split() + [
+BystanderView_tot BystanderView_focus BystanderViewLoot BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone RUNE""".split() + [f"BystanderViewLoot{i}" for i in range(1, 20)] + [
     f"BystanderViewBar_{k}" for k in "main left right side1 side2 pet stance totem vehicle micro bags xp".split()]
 
 
