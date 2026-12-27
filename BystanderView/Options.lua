@@ -480,6 +480,7 @@ function build.chat()
         number(t, "tabAlpha", "Zakladki bez kursora", 0, 1, 0.05, go, true),
         color(t, "accent", "Kolor wybranej zakladki", base, go),
         pick(t, "edit", "Pole pisania", { { "bottom", "pod oknem" }, { "top", "nad oknem" } }, go),
+        check(t, "recall", "Strzalka w gore: poprzednia wiadomosc (wylaczone: Alt+strzalka)", go),
         head("Wiadomosci"),
         check(t, "fade", "Stare wiadomosci znikaja", go))
     if t.fade then add(number(t, "fadeTime", "Po ilu sekundach", 5, 300, 5, go)) end

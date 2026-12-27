@@ -1,4 +1,4 @@
-BystanderView 1.11.0 - WoW 3.3.5a
+BystanderView 1.12.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -82,6 +82,9 @@ i obrys liter, kolor i krycie tla, ramka, zakladki, pole pisania pod oknem
 albo nad nim, znikanie wiadomosci, krotkie nazwy kanalow, kolory klas.
 Przesuwanie: /bview ruch, pole "Czat". Zolty rog "+" rozciaga okno, kolko
 zmienia rozmiar. Dopoki nic nie zmienisz, okno stoi tam, gdzie w grze.
+Strzalka w gore podczas pisania przywraca poprzednia wiadomosc razem z kanalem,
+kolejne nacisniecia starsze, strzalka w dol nowsze. Mozna ja poprawic i wyslac
+Enterem. Gra pamieta 32 ostatnie wpisy do wyjscia albo /reload.
 Kolko myszy przewija (Shift: na poczatek lub koniec, Ctrl: cala strona).
 Klik w adres strony i przycisk "Kopiuj" otwieraja okno z tekstem do skopiowania.
 Przyciski gry obok czatu sa ukryte, wraca je opcja na dole strony.

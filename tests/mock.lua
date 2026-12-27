@@ -81,6 +81,10 @@ function M:SetClampRectInsets(...) assert(select("#",...)==4) self.insets={...} 
 function M:SetFading(v) assert(type(v)=="boolean") self.fading=v end function M:SetTimeVisible(v) assert(type(v)=="number") self.visible=v end
 function M:ScrollUp() self.at=(self.at or 0)+1 end function M:ScrollDown() self.at=math.max(0,(self.at or 0)-1) end function M:PageUp() self.at=(self.at or 0)+10 end
 function M:PageDown() self.at=math.max(0,(self.at or 0)-10) end function M:ScrollToTop() self.at=99 end function M:ScrollToBottom() self.at=0 end function M:AtBottom() return (self.at or 0)==0 end
+-- historia wpisow prowadzona przez gre; altArrows: strzalki dzialaja tylko z Altem
+function M:SetAltArrowKeyMode(v) assert(self.kind=="EditBox") self.altArrows=v and true or false end
+function M:AddHistoryLine(t) assert(self.kind=="EditBox") self.lines=self.lines or {} table.insert(self.lines,t) if #self.lines>32 then table.remove(self.lines,1) end self.at=nil end
+function ARROW(e,key,alt) if e.altArrows and not alt or not e.lines then return end e.at=math.max(1,math.min(#e.lines,(e.at or #e.lines+1)+(key=="UP" and -1 or 1))) e:SetText(e.lines[e.at]) end
 function M:SetMultiLine(v) assert(self.kind=="EditBox") end function M:SetAutoFocus(v) assert(self.kind=="EditBox") end function M:SetFocus() assert(self.kind=="EditBox") FOCUS=self end function M:HighlightText() assert(self.kind=="EditBox") self.lit=true end
 function M:SetScrollChild(c) assert(self.kind=="ScrollFrame" and c.parent==self) self.child=c end function M:SetVerticalScroll(v) assert(v>=0) self.v=v end function M:GetVerticalScroll() return self.v or 0 end function M:GetVerticalScrollRange() return 120 end
 function M:GetID() return self.id or 0 end function M:GetFontString() return self.fs end
@@ -279,7 +283,7 @@ function newChat(i)
  local tab=CreateFrame("Button",n.."Tab",UIParent) tab.id=i tab.w=80 tab.h=32 tab.fs=tab:CreateFontString(nil,"ARTWORK") tab.fs.font=10 tab.fs.text=n
  for _,t in ipairs{"Left","Middle","Right","SelectedLeft","SelectedMiddle","SelectedRight","HighlightLeft","HighlightMiddle","HighlightRight"} do tab:CreateTexture(n.."Tab"..t,"BACKGROUND"):SetTexture("tab") end
  tab.leftSelectedTexture=_G[n.."TabSelectedLeft"] tab.leftHighlightTexture=tab:CreateTexture(nil,"BACKGROUND") tab.leftHighlightTexture:SetTexture("tab")
- local e=CreateFrame("EditBox",n.."EditBox",f) e.h=32 e.font=14 f.editBox=e e:CreateFontString(n.."EditBoxHeader","ARTWORK").font=14
+ local e=CreateFrame("EditBox",n.."EditBox",f) e.h=32 e.font=14 e.altArrows=true f.editBox=e e:CreateFontString(n.."EditBoxHeader","ARTWORK").font=14
  for _,t in ipairs{"Left","Mid","Right"} do e:CreateTexture(n.."EditBox"..t,"BACKGROUND"):SetTexture("edit") local r=e:CreateTexture(n.."EditBoxFocus"..t,"BORDER") r:SetTexture("focus") e["focus"..t]=r end
  CHAT_FRAMES[#CHAT_FRAMES+1]=n return f end
 function FCFDock_GetSelectedWindow(d) return d.selected end

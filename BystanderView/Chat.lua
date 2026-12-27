@@ -41,7 +41,7 @@ ns.defaults.chat = {
     sized = false, width = 430, height = 120,                   -- sized: rozmiar ustawil gracz, wczesniej jest z gry
     font = 14, face = "arial", outline = "none",
     tabs = "style", tabFont = 12, tabAlpha = 0.7,               -- style, text; widocznosc bez kursora
-    edit = "bottom", buttons = false, wheel = true, fade = true, fadeTime = 60,
+    edit = "bottom", recall = true, buttons = false, wheel = true, fade = true, fadeTime = 60,
     time = "%H:%M", short = true, classes = true, links = true, copy = true,
 }
 
@@ -352,6 +352,9 @@ local function dress(s)
     if s.edit then
         placeEdit(s)
         s.editPanel:Dress(cfg.style, cfg, 0.8, true)
+        -- Historie wpisow prowadzi gra (razem z kanalem), domyslnie dopiero pod Alt+strzalka. Wlasne SetText
+        -- pod strzalka skaziloby pole i gra zablokowalaby przywolane /cast.
+        s.edit:SetAltArrowKeyMode(not cfg.recall)
     end
     if cf.buttonFrame then cf.buttonFrame:SetParent(cfg.buttons and cf or ns.hidden) end
 end

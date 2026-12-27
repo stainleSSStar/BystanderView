@@ -398,6 +398,7 @@ end end
 assert(ns.defaults.hud.look.colors.combo[1] == 1 and ns.LOOK.color2[2] == 1, "zestaw nie moze zmieniac ustawien domyslnych")
 -- zapis, zmiana, wczytanie, cofniecie; tylko wybrany modul
 hud.style, hud.size, hud.look.gloss, plates.style = "katana", 300, 0.4, "bone" ns.ApplyHud() ns.ApplyPlates()
+ns.OpenPage("chat") click(find("Strzalka w gore")) eq(ns.db.chat.recall, false) eq(ChatFrame1.editBox.altArrows, true) click(find("Strzalka w gore")) eq(ns.db.chat.recall, true) eq(ChatFrame1.editBox.altArrows, false)
 ns.OpenPage("sets") click(find("Zapisz obecny")) eq(POPUPS[#POPUPS], "BYSTANDERVIEW_SAVE") StaticPopupDialogs.BYSTANDERVIEW_SAVE.OnAccept({ editBox = { GetText = function() return "  Moj |zestaw " end } })
 assert(BystanderViewDB.sets["Moj zestaw"]) hud.look.gloss = 1 eq(BystanderViewDB.sets["Moj zestaw"].hud.look.gloss, 0.4)
 click(find("Minimalizm")) eq(hud.style, "pixel") eq(hud.size, 230) eq(plates.style, "pixel") click(find("Cofnij")) eq(hud.style, "katana") eq(plates.style, "bone") assert(ns.undo == nil)
@@ -468,6 +469,12 @@ for _, st in ipairs(ns.chatStyles) do for _, k in ipairs({ 0.5, 1, 2 }) do cfg.s
 assert(math.abs(s.panel.layers._b[1].alpha - 0.6) < 0.01) assert(ChatFrame1Tab.fs.tcol[3] < 0.5 and ChatFrame2Tab.fs.tcol[1] == 0.65)
 -- zakladki nad ramka, pole pisania pod nia albo nad zakladkami
 do local _, y = RECT(GENERAL_CHAT_DOCK) assert(y >= e) local _, _, _, top = RECT(one.editBox) assert(top <= d) cfg.edit = "top" ns.ApplyChat() local _, low = RECT(one.editBox) assert(low >= y + 26) cfg.edit = "bottom" ns.ApplyChat() end
+-- strzalka w gore przywraca wpisy z historii gry, opcja oddaje zachowanie z gry (Alt+strzalka)
+do local e = one.editBox e:AddHistoryLine("/g pierwsza") e:AddHistoryLine("/2 druga")
+    ARROW(e, "UP") eq(e.text, "/2 druga") ARROW(e, "UP") eq(e.text, "/g pierwsza") ARROW(e, "DOWN") eq(e.text, "/2 druga")
+    cfg.recall = false ns.ApplyChat() e:SetText("") ARROW(e, "UP") eq(e.text, "") ARROW(e, "UP", true) assert(e.text ~= "")
+    cfg.recall = true ns.ApplyChat() for _, f in ipairs({ one, ChatFrame2, ChatFrame3 }) do eq(f.editBox.altArrows, false) end e:SetText("")
+end
 -- czcionka, rozmiar liter z menu gry, zdarzenia gry nie cofaja ustawien
 cfg.font, cfg.face, cfg.outline = 18, "friz", "thick" ns.ApplyChat() for _, f in ipairs({ one, ChatFrame2, ChatFrame3, one.editBox, ChatFrame1EditBoxHeader }) do eq(f.font, 18) eq(f.face, "Fonts\\FRIZQT__.TTF") eq(f.outline, "THICKOUTLINE") end
 one.font = 14 fire("UPDATE_CHAT_WINDOWS") step(0.1) eq(one.font, 18) FCF_SetChatWindowFontSize({ value = 12 }, one) eq(cfg.font, 12) FCF_SetChatWindowFontSize(nil, one, 16) step(0.1) eq(cfg.font, 12) eq(one.font, 12)
@@ -493,7 +500,7 @@ HOVER[one] = true step(0.3) assert(vis(s.copy) and not s.down.shown) one.scripts
 -- kolory klas nadpisane i przywrocone
 eq(ChatTypeInfo.SAY.colorNameByClass, true) cfg.classes = false ns.ApplyChat() eq(ChatTypeInfo.SAY.colorNameByClass, false) eq(ChatTypeInfo.GUILD.colorNameByClass, true)
 -- okno szeptu dostaje wyglad, zostaje przy swoim kolorze; odczepione okno ma wlasna ramke
-local w = FCF_OpenTemporaryWindow() step(0.1) assert(ns.chat.skins[w]) eq(w.font, cfg.font) eq(ChatFrame4Tab.fs.tcol[2], 0.5) say("x", w) eq(#ns.chat.history[w], 1)
+local w = FCF_OpenTemporaryWindow() step(0.1) assert(ns.chat.skins[w]) eq(w.editBox.altArrows, false) eq(w.font, cfg.font) eq(ChatFrame4Tab.fs.tcol[2], 0.5) say("x", w) eq(#ns.chat.history[w], 1)
 FCF_UnDockFrame(ChatFrame2) ChatFrame2:ClearAllPoints() ChatFrame2:SetPoint("BOTTOMLEFT", 700, 300) ChatFrame2:Show() step(0.1) eq((RECT(ns.chat.skins[ChatFrame2].panel.box)), 692) eq(select(4, RECT(ns.chat.skins[ChatFrame2].panel.box)), 300 + 120 + 8 + 24) assert(select(2, RECT(ChatFrame2Tab)) >= 300 + 120 + 8)
 -- walka niczego nie blokuje, strona stylow i podglad, zestaw i cofniecie
 combat(true) cfg.style = "gold" ns.ApplyChat() UIParent_ManageFramePositions() ns.Shift("chat", 5, 5) combat(false)
