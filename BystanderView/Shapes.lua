@@ -6,7 +6,7 @@ local ADDON, ns = ...
 --       orb   = kule
 -- Wymiary w pikselach tekstury o wysokosci 256: inner = dokad siega rysunek od strony postaci,
 -- step = o ile odsuwa sie kolejny pasek. grow = pierscienie rosna zamiast sie odsuwac.
--- aura = cien przyjmuje kolor paska i swieci.
+-- aura = cien przyjmuje kolor paska i swieci. trim = ramka z ozdobami w osobnej teksturze _r.
 ns.styles = {
     { key = "arc",        name = "Luk",             kind = "side", inner = 67,  step = 21 },
     { key = "arcthin",    name = "Luk cienki",      kind = "side", inner = 57,  step = 12 },
@@ -33,22 +33,60 @@ ns.styles = {
     { key = "gel",        name = "Zel",             kind = "bar", deep = true },
     { key = "clear",      name = "Szklo",           kind = "bar", deep = true },
     { key = "line",       name = "Linia",           kind = "bar", deep = true },
-    { key = "onyx",       name = "Onyks",           kind = "bar", deep = true },
-    { key = "steel",      name = "Stal",            kind = "bar", deep = true },
-    { key = "gold",       name = "Zloto",           kind = "bar", deep = true },
-    { key = "royal",      name = "Krolewski",       kind = "bar", deep = true },
-    { key = "sword",      name = "Miecz",           kind = "bar", deep = true },
+    { key = "onyx",       name = "Onyks",           kind = "bar", deep = true, trim = true },
+    { key = "steel",      name = "Stal",            kind = "bar", deep = true, trim = true },
+    { key = "gold",       name = "Zloto",           kind = "bar", deep = true, trim = true },
+    { key = "royal",      name = "Krolewski",       kind = "bar", deep = true, trim = true },
+    { key = "sword",      name = "Miecz",           kind = "bar", deep = true, trim = true },
     { key = "fang",       name = "Kiel",            kind = "bar", deep = true },
-    { key = "hex",        name = "Heksagon",        kind = "bar", deep = true },
+    { key = "hex",        name = "Heksagon",        kind = "bar", deep = true, trim = true },
     { key = "crystal",    name = "Krysztal",        kind = "bar", deep = true },
     { key = "laser",      name = "Laser",           kind = "bar", deep = true, aura = true },
     { key = "cells",      name = "Segmenty",        kind = "bar", deep = true },
-    { key = "liquid",     name = "Plyn",            kind = "bar", deep = true },
+    { key = "liquid",     name = "Plyn",            kind = "bar", deep = true, trim = true },
     { key = "ember",      name = "Zar",             kind = "bar", deep = true },
-    { key = "ice",        name = "Lod",             kind = "bar", deep = true },
-    { key = "carbon",     name = "Karbon",          kind = "bar", deep = true },
+    { key = "ice",        name = "Lod",             kind = "bar", deep = true, trim = true },
+    { key = "carbon",     name = "Karbon",          kind = "bar", deep = true, trim = true },
     { key = "scales",     name = "Luski",           kind = "bar", deep = true },
     { key = "brush",      name = "Pedzel",          kind = "bar", deep = true },
+    { key = "pixel",      name = "Piksel",          kind = "bar", deep = true },
+    { key = "mistbar",    name = "Mgla",            kind = "bar", deep = true },
+    { key = "slash",      name = "Ciecia",          kind = "bar", deep = true },
+    { key = "silk",       name = "Jedwab",          kind = "bar", deep = true, trim = true },
+    { key = "marble",     name = "Marmur",          kind = "bar", deep = true, trim = true },
+    { key = "nebula",     name = "Kosmos",          kind = "bar", deep = true, trim = true },
+    { key = "lava",       name = "Lawa",            kind = "bar", deep = true, trim = true },
+    { key = "storm",      name = "Burza",           kind = "bar", deep = true, aura = true },
+    { key = "rune",       name = "Runy",            kind = "bar", deep = true, trim = true },
+    { key = "wood",       name = "Drewno",          kind = "bar", deep = true, trim = true },
+    { key = "bone",       name = "Kosc",            kind = "bar", deep = true, trim = true },
+    { key = "skull",      name = "Czaszka",         kind = "bar", deep = true, trim = true },
+    { key = "dragon",     name = "Smok",            kind = "bar", deep = true, trim = true },
+    { key = "wings",      name = "Skrzydla aniola", kind = "bar", deep = true, trim = true },
+    { key = "arrow",      name = "Strzala",         kind = "bar", deep = true, trim = true },
+    { key = "thorns",     name = "Ciernie",         kind = "bar", deep = true, trim = true },
+    { key = "vine",       name = "Winorosl",        kind = "bar", deep = true, trim = true },
+    { key = "gear",       name = "Mechanizm",       kind = "bar", deep = true, trim = true },
+    { key = "cyber",      name = "Cyber",           kind = "bar", deep = true, trim = true },
+    -- ozdobne luki i kule, patrz tools/build_side.py
+    { key = "arcgold",    name = "Zloty luk",       kind = "side", deep = true, trim = true, inner = 67, step = 25 },
+    { key = "arcsteel",   name = "Stalowy luk",     kind = "side", deep = true, trim = true, inner = 68, step = 25 },
+    { key = "arcice",     name = "Lodowy luk",      kind = "side", deep = true, trim = true, inner = 68, step = 29 },
+    { key = "arcfire",    name = "Ognisty luk",     kind = "side", deep = true, trim = true, inner = 66, step = 29 },
+    { key = "arcrune",    name = "Runiczny luk",    kind = "side", deep = true, trim = true, inner = 71, step = 28 },
+    { key = "arcspine",   name = "Kregoslup",       kind = "side", deep = true, trim = true, inner = 66, step = 30 },
+    { key = "arcdragon",  name = "Smoczy luk",      kind = "side", deep = true, trim = true, inner = 72, step = 36 },
+    { key = "arcangel",   name = "Anielski luk",    kind = "side", deep = true, trim = true, inner = 67, step = 34 },
+    { key = "arccrystal", name = "Krysztalowy luk", kind = "side", deep = true, trim = true, inner = 70, step = 29 },
+    { key = "arcvine",    name = "Kwietny luk",     kind = "side", deep = true, trim = true, inner = 70, step = 32 },
+    { key = "arcliquid",  name = "Fiolka",          kind = "side", deep = true, trim = true, inner = 71, step = 28 },
+    { key = "katana",     name = "Katana",          kind = "side", deep = true, trim = true, inner = 74, step = 25 },
+    { key = "moon",       name = "Polksiezyc",      kind = "side", deep = true, trim = true, inner = 61, step = 42 },
+    { key = "sidecyber",  name = "Cyber klamra",    kind = "side", deep = true, trim = true, inner = 61, step = 31 },
+    { key = "bolt",       name = "Blyskawica",      kind = "side", deep = true, trim = true, inner = 73, step = 38, aura = true },
+    { key = "orbgold",    name = "Zlote kule",      kind = "orb", deep = true, trim = true },
+    { key = "orbdemon",   name = "Kule demona",     kind = "orb", deep = true, trim = true },
+    { key = "orbrune",    name = "Runiczne kule",   kind = "orb", deep = true, trim = true },
 }
 
 function ns.StyleOf(key)
@@ -62,23 +100,40 @@ function ns.PlateStyle(key)
     return s and s.kind == "bar" and s
 end
 
--- Poziomy odpowiednik stylu, dla malych ramek i paskow rzucania.
+-- Poziomy odpowiednik stylu, dla malych ramek i paska rzucania przy kulach.
 function ns.FlatStyle(key)
-    return ns.PlateStyle(key) and key or "flat"
+    local s = ns.StyleOf(key)
+    return s and s.kind == "bar" and key or s and s.deep and "soft" or "flat"
+end
+
+-- Styl paska mocy ("power") albo rzucania ("cast") przy stylu glownym main. "same" i style, ktore
+-- nie pasuja do ukladu glownego, daja styl glowny.
+function ns.Fits(main, s, part)
+    if part == "cast" and main.kind == "orb" then return s.kind == "bar" end
+    return s.kind == main.kind and not s.grow == not main.grow
+end
+
+function ns.PartStyle(main, key, part)
+    local s = ns.StyleOf(key)
+    if s and ns.Fits(main, s, part) then return s end
+    if part == "cast" and main.kind == "orb" then return ns.StyleOf(ns.FlatStyle(main.key)) end
+    return main
 end
 
 ---------------------------------------------------------------------------
 -- Pasek
 --
--- Warstwy od spodu: cien albo poswiata (halo), tlo (back), wypelnienie (fill) i slad po straconym
--- zyciu (ghost), swiatla efektow, polysk z ramka (over). Efekty to wycinki tekstury wypelnienia
--- dodawane do obrazu, wiec ukladaja sie w kazdy ksztalt, takze w luk i pierscien.
+-- Warstwy od spodu: cien albo poswiata (halo), tlo (back), pusta czesc w kolorze paska (tone),
+-- wypelnienie (fill) i slad po straconym zyciu (ghost), swiatla efektow, polysk (over), ramka (trim).
+-- Efekty to wycinki tekstury wypelnienia dodawane do obrazu, wiec ukladaja sie w kazdy ksztalt,
+-- takze w luk i pierscien. Slad, tone i wypelnienie nigdy na siebie nie zachodza.
 ---------------------------------------------------------------------------
 local min, max, sin, pi = math.min, math.max, math.sin, math.pi
-local HALO = { pip = { 0.5, 0.5 }, orb = { 0.125, 0.125 }, pillar = { 0.5, 0.0625 }, pillarcell = { 0.5, 0.0625 } }
-local SIDE_HALO, BAR_HALO, DEEP_HALO = { 0.125, 0.0625 }, { 0.0625, 0.5 }, { 24 / 208, 0.5 }
+local HALO = { orb = { 0.125, 0.125 }, pillar = { 0.5, 0.0625 }, pillarcell = { 0.5, 0.0625 } }
+local SIDE_HALO, BAR_HALO, PIP_HALO = { 0.125, 0.0625 }, { 0.0625, 0.5 }, { 0.5, 0.5 }
+local DEEP_BAR, DEEP_SIDE = { 24 / 208, 0.5 }, { 24 / 208, 24 / 208 }
 local SWEEP = { 0.13, 0.11, 0.09, 0.07, 0.05, 0.03, 0.012 }    -- polowy szerokosci nalozonych pasow odblasku
-local EVERY, LASTS = 4.5, 1.1                   -- co ile sekund i jak dlugo przebiega odblask
+local LASTS = 1.1                               -- jak dlugo przebiega odblask
 local HOLD, DRAIN = 0.35, 0.7                   -- slad po stracie: ile czeka i jak szybko znika
 
 local Bar = {}
@@ -113,17 +168,19 @@ end
 -- up: rosnie od dolu, w innym razie w bok. flip: odbicie dla prawej strony.
 function Bar:Shape(tex, w, h, up, flip)
     local style = ns.StyleOf(tex)
-    local deep = style and style.deep
-    local halo = deep and DEEP_HALO or HALO[tex] or style and style.kind == "bar" and BAR_HALO or SIDE_HALO
-    self.w, self.h, self.up, self.flip, self.aura = w, h, up, flip, style and style.aura
-    self.inset = deep and 24 / 256 or 4 / (tex == "orb" and 128 or tex == "pip" and 32 or 256)
+    local deep, kind = style and style.deep, style and style.kind
+    local halo = not style and PIP_HALO or deep and (kind == "bar" and DEEP_BAR or DEEP_SIDE)
+        or HALO[tex] or kind == "bar" and BAR_HALO or SIDE_HALO
+    self.w, self.h, self.up, self.flip, self.style = w, h, up, flip, style
+    self.inset = deep and 24 / 256 or 4 / (tex == "orb" and 128 or not style and 32 or 256)
     self.px, self.py = deep and w * halo[1] or 0, deep and h * halo[2] or 0
     self.hx, self.hy = w * halo[1], h * halo[2]
     self:SetWidth(w)
     self:SetHeight(h)
     local l, r = flip and 1 or 0, flip and 0 or 1
-    for _, t in ipairs({ self.back, self.over }) do
-        t:SetTexture(ns.MEDIA .. tex .. (t == self.back and "_b" or "_o"))
+    for ending, t in pairs({ _b = self.back, _o = self.over, _r = self.trim }) do
+        -- brakujacy plik zostawilby poprzednia teksture, stad jawne czyszczenie
+        t:SetTexture((ending ~= "_r" or style and style.trim) and ns.MEDIA .. tex .. ending or nil)
         t:SetTexCoord(l, r, 0, 1)
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", -self.px, self.py)
@@ -132,55 +189,116 @@ function Bar:Shape(tex, w, h, up, flip)
     self.halo:SetTexture(ns.MEDIA .. tex .. "_s")
     self.halo:SetTexCoord(l, r, 0, 1)
     self.fill:SetTexture(ns.MEDIA .. tex .. "_f")
+    self.tone:SetTexture(ns.MEDIA .. tex .. "_f")
     if self.lights then
         for _, t in ipairs(self.lights) do t:SetTexture(ns.MEDIA .. tex .. "_f") end
     end
-    self.mode = nil
+    self.mode, self.tint = nil, nil
     self:Halo()
+    self:Paint()
     local p = self.value or 1
     self.value = nil
     self:Value(p)
     self:Settle()
 end
 
+function Bar:Empty()
+    slice(self, self.tone, max(self.value or 0, self.lit or 0), 1, self.look.tone)
+end
+
 function Bar:Value(p)
     p = p ~= p and 0 or p < 0 and 0 or p > 1 and 1 or p
     if p == self.value then return end
     self.value = p
-    if p <= 0.001 then self.fill:Hide() return end
-    place(self, self.fill, 0, self.inset + p * (1 - 2 * self.inset))
-    self.fill:Show()
+    if p <= 0.001 then
+        self.fill:Hide()
+    else
+        place(self, self.fill, 0, self.inset + p * (1 - 2 * self.inset))
+        self.fill:Show()
+    end
+    self:Empty()
+end
+
+-- Nasycenie i jasnosc z opcji.
+local function grade(look, r, g, b)
+    local grey, k, s = 0.3 * r + 0.59 * g + 0.11 * b, look.bright, look.sat
+    return ns.Clamp((grey + (r - grey) * s) * k, 0, 1), ns.Clamp((grey + (g - grey) * s) * k, 0, 1), ns.Clamp((grey + (b - grey) * s) * k, 0, 1)
 end
 
 function Bar:Tint(r, g, b, a)
-    self.fill:SetVertexColor(r, g, b, a or 1)
-    if self.aura and self.mode ~= "glow" then self.halo:SetVertexColor(r, g, b, 0.85 * self.shade) end
+    a = a or 1
+    local t = self.tint
+    if t and t[1] == r and t[2] == g and t[3] == b and t[4] == a then return end
+    if not t then
+        t = {}
+        self.tint = t
+    end
+    t[1], t[2], t[3], t[4] = r, g, b, a
+    self:Paint()
 end
 
--- Kolor daje poswiate, bez argumentow wraca czarny cien, opuszczony nieco w dol.
+function Bar:Paint()
+    local look, t = self.look, self.tint
+    local r, g, b = 1, 1, 1
+    if t then r, g, b = grade(look, t[1], t[2], t[3]) end
+    self.r, self.g, self.b = r, g, b
+    local a, k, how = t and t[4] or 1, look.blend, look.gradient
+    if how == "none" or k <= 0 then
+        self.fill:SetVertexColor(r, g, b, a)
+    else
+        -- pierwszy kolor lezy u podstawy paska, drugi na koncu wypelnienia
+        local r1, g1, b1, r2, g2, b2 = r, g, b, r, g, b
+        if how == "dark" then
+            r1, g1, b1 = r * (1 - k), g * (1 - k), b * (1 - k)
+        elseif how == "light" then
+            r2, g2, b2 = r + (1 - r) * k, g + (1 - g) * k, b + (1 - b) * k
+        else
+            local c = look.color2
+            r2, g2, b2 = r + (c[1] - r) * k, g + (c[2] - g) * k, b + (c[3] - b) * k
+        end
+        if self.flip and not self.up then r1, g1, b1, r2, g2, b2 = r2, g2, b2, r1, g1, b1 end
+        self.fill:SetGradientAlpha(self.up and "VERTICAL" or "HORIZONTAL", r1, g1, b1, a, r2, g2, b2, a)
+    end
+    self.tone:SetVertexColor(r, g, b)
+    self.tone:SetAlpha(look.tone)                       -- po kolorze, bo kolor moze przywrocic pelne krycie
+    if look.frame == "bar" then
+        self.trim:SetVertexColor(r, g, b)
+        self.trim:SetAlpha(look.trim)
+    end
+    if self.mode == "aura" then self.halo:SetVertexColor(r, g, b, 0.85 * self.shade) end
+end
+
+-- Kolor daje poswiate. Bez argumentow wraca cien ze stylu: czarny, opuszczony nieco w dol,
+-- albo swiecacy w kolorze paska (aura).
 function Bar:Halo(r, g, b, a)
-    local mode = r and "glow" or "shade"
+    local how = self.look.halo
+    local aura = how == "glow" or how == "style" and self.style and self.style.aura
+    local mode = r and "glow" or aura and "aura" or "shade"
     if mode ~= self.mode then
         self.mode = mode
-        local drop = (r or self.aura) and 0 or self.up and 2 or max(1, self.h * 0.1)
+        local drop = mode ~= "shade" and 0 or self.up and 2 or max(1, self.h * 0.1)
         self.halo:ClearAllPoints()
         self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -self.hx, self.hy - drop)
         self.halo:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", self.hx, -self.hy - drop)
-        if not r then
-            if self.aura then
-                local fr, fg, fb = self.fill:GetVertexColor()
-                self.halo:SetVertexColor(fr, fg, fb, 0.85 * self.shade)
-            else
-                self.halo:SetVertexColor(0, 0, 0, self.shade)
-            end
-        end
+        if mode == "aura" then self.halo:SetVertexColor(self.r or 1, self.g or 1, self.b or 1, 0.85 * self.shade)
+        elseif mode == "shade" then self.halo:SetVertexColor(0, 0, 0, self.shade) end
     end
     if r then self.halo:SetVertexColor(r, g, b, a or 1) end
 end
 
--- cfg: ustawienia modulu (shadow = sila cienia, fx = animacje)
+-- cfg: ustawienia modulu (shadow = sila cienia, fx = animacje, look = patrz Looks.lua)
 function Bar:Dress(cfg)
-    self.shade, self.fx = cfg.shadow, cfg.fx
+    local look = cfg.look or ns.LOOK
+    self.shade, self.fx, self.look = cfg.shadow, cfg.fx, look
+    self.back:SetAlpha(look.back)
+    self.over:SetAlpha(look.gloss)
+    self.trim:SetDesaturated(look.frame ~= "own" and 1 or nil)
+    if look.frame == "tint" then
+        self.trim:SetVertexColor(look.frameColor[1], look.frameColor[2], look.frameColor[3])
+    elseif look.frame == "own" then
+        self.trim:SetVertexColor(1, 1, 1)
+    end
+    self.trim:SetAlpha(look.trim)
     if self.fx and not self.lights then
         self.lights = {}
         for i = 1, 3 + #SWEEP do                -- 1 slad, 2 krawedz, 3 puls, dalej odblask
@@ -189,36 +307,48 @@ function Bar:Dress(cfg)
             t:Hide()
             self.lights[i] = t
         end
-        self.lights[1]:SetVertexColor(1, 0.86, 0.7)
     end
-    if self.lights and not self.fx then
-        for _, t in ipairs(self.lights) do t:Hide() end
+    if self.lights then
+        local c = look.ghostColor
+        self.lights[1]:SetVertexColor(c[1], c[2], c[3])
+        if not self.fx then
+            for _, t in ipairs(self.lights) do t:Hide() end
+        end
     end
 end
 
 -- Nowa postac na pasku: zmiana wartosci nie jest strata zycia.
 function Bar:Settle()
-    self.ghost = self.value
+    self.ghost, self.lit = self.value, nil
     if self.lights then self.lights[1]:Hide() end
+    self:Empty()
 end
 
 -- Co klatke. low: puls przy malej ilosci zycia, sweep: przebiegajacy odblask.
 function Bar:Animate(now, elapsed, low, sweep)
     if not self.fx then return end
-    local v, l = self.value or 0, self.lights
+    local v, l, look = self.value or 0, self.lights, self.look
     local g = self.ghost or v
-    if v >= g or self.plain then                -- plain: pasek rzucania, bez sladu po stracie
-        if self.ghost ~= v or l[1]:IsShown() then l[1]:Hide() end
+    if v >= g or self.plain or not look.ghost then          -- plain: pasek rzucania, bez sladu po stracie
+        if self.lit then
+            l[1]:Hide()
+            self.lit = nil
+            self:Empty()
+        end
         self.ghost, self.last = v, v
     else
         if v ~= self.last then self.last, self.wait = v, now + HOLD end
         if now >= (self.wait or 0) then g = max(v, g - elapsed * DRAIN) end
         self.ghost = g
         slice(self, l[1], v, g, 0.8)
+        if g ~= self.lit then
+            self.lit = g
+            self:Empty()
+        end
     end
-    slice(self, l[2], max(0, v - 0.022), v, v < 0.995 and 0.5 or 0)
-    slice(self, l[3], 0, v, low and 0.22 + 0.22 * sin(now * 7) or 0)
-    local at = sweep and (now % EVERY) / LASTS or 2
+    slice(self, l[2], max(0, v - 0.022), v, v < 0.995 and look.spark or 0)
+    slice(self, l[3], 0, v, low and look.pulse and 0.22 + 0.22 * sin(now * 7) or 0)
+    local at = sweep and look.sweep > 0 and (now % look.sweep) / LASTS or 2
     for i, half in ipairs(SWEEP) do
         if at < 1 then
             local c = at * 1.2 - 0.1
@@ -233,11 +363,13 @@ function ns.NewBar(parent)
     local f = CreateFrame("Frame", nil, parent)
     local under = CreateFrame("Frame", nil, f)          -- cienie leza pod wszystkimi paskami sasiadow
     under:SetFrameLevel(max(0, f:GetFrameLevel() - 1))
-    f.shade = 0.8
+    f.shade, f.look = 0.8, ns.LOOK
     f.halo = under:CreateTexture(nil, "BACKGROUND")
     f.back = f:CreateTexture(nil, "BACKGROUND")
     f.fill = f:CreateTexture(nil, "BORDER")
+    f.tone = f:CreateTexture(nil, "BORDER")
     f.over = f:CreateTexture(nil, "ARTWORK")
+    f.trim = f:CreateTexture(nil, "OVERLAY")
     for name, func in pairs(Bar) do f[name] = func end
     return f
 end

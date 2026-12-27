@@ -201,6 +201,7 @@ end
 ns.On("PLAYER_LOGIN", function()
     BystanderViewDB = BystanderViewDB or {}
     BystanderViewDB.profiles = BystanderViewDB.profiles or {}
+    BystanderViewDB.sets = BystanderViewDB.sets or {}       -- wlasne zestawy wygladu, patrz Looks.lua
     ns.me = UnitName("player") .. " - " .. GetRealmName()
     local db = BystanderViewDB.profiles[ns.me]
     if not db then
@@ -215,8 +216,7 @@ ns.On("PLAYER_LOGIN", function()
     end
     fill(db, ns.defaults)
     ns.db = db
-    if not ns.StyleOf(db.hud.style) then db.hud.style = "arc" end
-    if not ns.PlateStyle(db.plates.style) then db.plates.style = "soft" end
+    ns.CheckStyles()
     ns.InitMove()
     if db.hud.on then ns.InitHud() end
     if db.plates.on then ns.InitPlates() end

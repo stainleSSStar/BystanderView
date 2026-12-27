@@ -1,10 +1,11 @@
 ## Interface: 30300
 ## Title: |cffc8c8c8Bystander|r|cffff3333View|r
-## Notes: HUD z 40 stylami, 24 style nameplate'ow z umiejetnosciami przeciwnikow i przesuwane paski akcji.
-## Version: 1.1.0
+## Notes: HUD z 77 stylami, 43 style nameplate'ow z umiejetnosciami przeciwnikow i przesuwane paski akcji.
+## Version: 1.2.0
 ## SavedVariables: BystanderViewDB
 
 Core.lua
+Looks.lua
 Data.lua
 Shapes.lua
 Move.lua

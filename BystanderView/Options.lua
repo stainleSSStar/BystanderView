@@ -3,13 +3,16 @@ local ADDON, ns = ...
 
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local ROW_H, ROWS, TOP = 21, 19, 56
-local WIDTH, HEIGHT, LEFT = 600, 474, 128
+local WIDTH, HEIGHT, LEFT, SIDE = 600, 486, 128, 260     -- SIDE: szerokosc panelu podgladu
 
 local win
 local rows, tiles, tabs = {}, {}, {}
 local page, offset = "style", 0
 local current = "main"          -- pasek na stronie "Paski akcji"
 local copyFrom = 1
+local part, filter = "style", 1     -- na stronach stylow: ktory pasek zmieniamy i co pokazac
+local setFor, setAt = "both", 1     -- na stronie zestawow: dokad wczytac i ktory wlasny
+local peek = "hud"                  -- podglad na stronie zestawow
 
 ---------------------------------------------------------------------------
 -- Opisy wierszy
@@ -37,12 +40,42 @@ local function pick(t, key, label, list, after)
     end }
 end
 
-local function number(t, key, label, low, high, step, after, percent)
-    return { label = label, kind = "number", text = percent and ("%d%%"):format(t[key] * 100 + 0.5) or ("%g"):format(t[key]),
-        func = function(delta)
-            t[key] = ns.Clamp(floor((t[key] + delta * step) / step + 0.5) * step, low, high)
-            if after then after() end
-        end }
+-- fmt: true = procenty, funkcja = wlasny zapis wartosci
+local function number(t, key, label, low, high, step, after, fmt)
+    local v = t[key]
+    local item = { label = label, kind = "number", at = (v - low) / (high - low), low = low, high = high,
+        text = type(fmt) == "function" and fmt(v) or fmt and ("%d%%"):format(v * 100 + 0.5) or ("%g"):format(v) }
+    function item.set(to)
+        to = ns.Clamp(floor(to / step + 0.5) * step, low, high)
+        if to == t[key] then return end
+        t[key] = to
+        if after then after() end
+        return true
+    end
+    function item.func(delta) item.set(t[key] + delta * step) end
+    return item
+end
+
+-- Lewy klik otwiera probnik kolorow gry, prawy przywraca kolor domyslny.
+local draw
+local function color(t, key, label, base, after)
+    local c = t[key]
+    local function set(r, g, b)
+        c[1], c[2], c[3] = r, g, b
+        if after then after() end
+        if win:IsShown() then draw() end
+    end
+    return { label = label, kind = "color", color = c, func = function(delta)
+        if delta < 0 then set(unpack(base[key])) return end
+        local f, r, g, b = ColorPickerFrame, c[1], c[2], c[3]
+        f:Hide()
+        f.func = function() end                 -- ustawienie koloru startowego tez wywoluje func
+        f.hasOpacity, f.opacityFunc = nil, nil
+        f.cancelFunc = function() set(r, g, b) end
+        f:SetColorRGB(r, g, b)
+        f.func = function() set(f:GetColorRGB()) end
+        f:Show()
+    end }
 end
 
 local RELOAD = "Zmiana modulow dziala po przeladowaniu interfejsu."
@@ -51,14 +84,164 @@ local RELOAD = "Zmiana modulow dziala po przeladowaniu interfejsu."
 -- Strony
 ---------------------------------------------------------------------------
 local PAGES = {
+    { key = "sets", name = "Zestawy" },
     { key = "style", name = "Style HUD-a" },
+    { key = "hudlook", name = "Wyglad HUD-a" },
     { key = "hud", name = "HUD" },
     { key = "platestyle", name = "Style nameplate'ow" },
+    { key = "platelook", name = "Wyglad plate'ow" },
     { key = "plates", name = "Nameplate'y" },
     { key = "bars", name = "Paski akcji" },
     { key = "general", name = "Ogolne" },
 }
 local build = {}
+
+---------------------------------------------------------------------------
+-- Zestawy
+---------------------------------------------------------------------------
+function build.sets()
+    local out = {}
+    local function add(item) out[#out + 1] = item end
+    local choice = { which = setFor, own = setAt }
+    add(pick(choice, "which", "Wczytuj do", { { "both", "HUD-a i nameplate'ow" }, { "hud", "HUD-a" }, { "plates", "nameplate'ow" } }, function()
+        setFor = choice.which
+        if setFor ~= "both" then peek = setFor end
+    end))
+    if ns.undo then add(button("Cofnij ostatnia zmiane zestawu", ns.Undo)) end
+    add(head("Moje zestawy"))
+    add(button("Zapisz obecny wyglad jako nowy zestaw", function() StaticPopup_Show("BYSTANDERVIEW_SAVE") end))
+    local names = ns.SetNames()
+    if #names > 0 then
+        setAt = ns.Clamp(setAt, 1, #names)
+        choice.own = setAt
+        local list = {}
+        for i, name in ipairs(names) do list[i] = { i, name } end
+        add(pick(choice, "own", "Zestaw", list, function() setAt = choice.own end))
+        add(button("Wczytaj: " .. names[setAt], function() ns.UseSet(BystanderViewDB.sets[names[setAt]], setFor) end))
+        add(button("Zastap obecnym wygladem: " .. names[setAt], function() ns.SaveSet(names[setAt]) end))
+        add(button("Usun: " .. names[setAt], function()
+            ns.dropping = names[setAt]
+            StaticPopup_Show("BYSTANDERVIEW_DROP", ns.dropping)
+        end))
+    end
+    add(head("Gotowe zestawy (klik wczytuje)"))
+    for _, t in ipairs(ns.themes) do add(button(t.name, function() ns.UseSet(t, setFor) end)) end
+    return out
+end
+
+---------------------------------------------------------------------------
+-- Wyglad: czesc wspolna i ustawienia modulu
+---------------------------------------------------------------------------
+local PIPS = { { "pip", "kule" }, { "pipgem", "romby" }, { "pipsquare", "kwadraty" }, { "pipstar", "gwiazdy" }, { "pipdrop", "krople" },
+    { "pipskull", "czaszki" }, { "pipbar", "kreski" } }
+local MARKS = { { "none", "tylko poswiata" }, { "mark_arrow", "groty" }, { "mark_chevron", "podwojne groty" }, { "mark_bracket", "nawiasy" },
+    { "mark_blade", "ostrza" }, { "mark_gem", "romby" } }
+local function every(v) return v == 0 and "wylaczony" or ("co %g s"):format(v) end
+
+local function lookRows(module, go)
+    local cfg, base = ns.db[module], ns.defaults[module].look
+    local t = cfg.look
+    local out = {}
+    local function add(...)
+        for i = 1, select("#", ...) do out[#out + 1] = select(i, ...) end
+    end
+    local function colors(...)
+        for i = 1, select("#", ...), 2 do
+            local key, label = select(i, ...)
+            add(color(t.colors, key, label, base.colors, go))
+        end
+    end
+
+    add(head("Wypelnienie paskow"),
+        pick(t, "gradient", "Przejscie koloru", { { "none", "brak" }, { "dark", "ciemny poczatek" }, { "light", "jasny koniec" }, { "color", "drugi kolor" } }, go))
+    if t.gradient ~= "none" then add(number(t, "blend", "Sila przejscia", 0, 1, 0.05, go, true)) end
+    if t.gradient == "color" then add(color(t, "color2", "Drugi kolor", base, go)) end
+    add(number(t, "sat", "Nasycenie kolorow", 0, 2, 0.05, go, true),
+        number(t, "bright", "Jasnosc kolorow", 0.4, 1.6, 0.05, go, true),
+        number(t, "tone", "Kolor w pustej czesci paska", 0, 0.6, 0.02, go, true),
+        head("Polysk, tlo i cien"),
+        number(t, "gloss", "Polysk", 0, 1, 0.05, go, true),
+        number(t, "back", "Krycie tla", 0, 1, 0.05, go, true),
+        number(cfg, "shadow", "Sila cienia lub poswiaty", 0, 1, 0.05, go, true),
+        pick(t, "halo", "Wokol paska", { { "style", "wedlug stylu" }, { "shadow", "czarny cien" }, { "glow", "poswiata paska" } }, go),
+        head("Ramka i ozdoby"))
+    local main = ns.StyleOf(cfg.style)
+    local trim = main.trim or ns.PartStyle(main, t.cast, "cast").trim or t.power and ns.PartStyle(main, t.power, "power").trim
+    if trim then
+        add(pick(t, "frame", "Kolor ramki", { { "own", "wedlug stylu" }, { "tint", "wybrany" }, { "bar", "jak pasek" } }, go))
+        if t.frame == "tint" then add(color(t, "frameColor", "Wybrany kolor ramki", base, go)) end
+        add(number(t, "trim", "Krycie ramki", 0, 1, 0.05, go, true))
+    else
+        add(note("Ten styl nie ma osobnej ramki. Maja ja style z filtra \"z ramka\"."))
+    end
+    add(head("Efekty"), check(cfg, "fx", "Efekty wlaczone", go))
+    if cfg.fx then
+        add(check(t, "ghost", "Slad po straconym zyciu", go))
+        if t.ghost then add(color(t, "ghostColor", "Kolor sladu", base, go)) end
+        add(number(t, "spark", "Swiatlo na koncu paska", 0, 1, 0.05, go, true),
+            check(t, "pulse", "Puls przy malej ilosci zycia", go),
+            number(t, "sweep", "Przebiegajacy odblask", 0, 12, 0.5, go, every))
+    end
+    local faces = {}
+    for i, f in ipairs(ns.FONTS) do faces[i] = { f[1], f[2] } end
+    add(head("Napisy"), pick(t, "face", "Czcionka", faces, go), pick(t, "outline", "Obrys liter", ns.OUTLINES, go))
+    return out, add, colors, t, base, main
+end
+
+function build.hudlook()
+    if not ns.hud then return { note("Modul HUD jest wylaczony. Wlacza sie go na stronie HUD.") } end
+    local cfg, go = ns.db.hud, ns.ApplyHud
+    local out, add, colors, t, base, main = lookRows("hud", go)
+    add(number(cfg, "font", "Wielkosc napisow", 8, 24, 1, go),
+        number(t, "textX", "Napisy: w bok od postaci", -200, 200, 2, go),
+        number(t, "textY", "Napisy: w gore", -200, 200, 2, go),
+        head("Proporcje"))
+    if main.kind == "bar" then add(number(t, "length", "Dlugosc paskow", 0.4, 1.8, 0.05, go, true)) end
+    if main.kind ~= "side" then
+        add(number(t, "health", main.kind == "orb" and "Wielkosc kuli zycia" or "Grubosc paska zycia", 0.4, 2, 0.05, go, true),
+            number(t, "second", main.kind == "orb" and "Wielkosc kuli mocy" or "Grubosc paska mocy", 0.4, 2, 0.05, go, true),
+            number(t, "third", "Grubosc paska rzucania", 0.4, 2, 0.05, go, true))
+    end
+    add(number(t, "space", "Dodatkowy odstep miedzy paskami", -10, 40, 1, go),
+        number(t, "aura", "Wielkosc ikon buffow celu", 12, 40, 1, go),
+        head("Punkty kombinacji, runy, totemy"),
+        pick(t, "pip", "Ksztalt", PIPS, go),
+        number(t, "pipSize", "Wielkosc", 10, 40, 1, go),
+        number(t, "pipGap", "Odstep", -8, 20, 1, go),
+        head("Kolory (prawy klik: domyslny)"))
+    colors("health", "Zycie, gdy wybrany jest jeden kolor", "friend", "Przyjazny", "neutral", "Neutralny", "enemy", "Wrogi",
+        "mana", "Mana", "rage", "Szal", "energy", "Energia", "runic", "Moc runiczna", "focus", "Skupienie peta",
+        "cast", "Rzucanie", "solid", "Rzucanie, ktorego nie da sie przerwac", "combo", "Punkty kombinacji", "comboFull", "Piec punktow")
+    add(button("Przywroc domyslny wyglad HUD-a", function() ns.ResetLook("hud") end))
+    return out
+end
+
+function build.platelook()
+    if not ns.plates then return { note("Modul nameplate'ow jest wylaczony. Wlacza sie go na stronie Nameplate'y.") } end
+    local go = ns.ApplyPlates
+    local out, add, colors, t, base = lookRows("plates", go)
+    add(pick(t, "name", "Nazwa", { { "top", "nad paskiem" }, { "inside", "na pasku" }, { "none", "ukryta" } }, go))
+    if t.name == "top" then
+        add(number(t, "nameSize", "Wielkosc nazwy", 7, 24, 1, go), number(t, "nameY", "Odstep nazwy od paska", -6, 24, 1, go))
+    end
+    add(pick(t, "value", "Liczba na pasku", { { "percent", "procent" }, { "value", "wartosc" }, { "both", "wartosc i procent" } }, go))
+    if t.name ~= "inside" then add(pick(t, "valueAt", "Polozenie liczby", { { "CENTER", "srodek" }, { "LEFT", "lewa" }, { "RIGHT", "prawa" } }, go)) end
+    add(head("Wyroznienie celu"),
+        pick(t, "mark", "Znacznik", MARKS, go),
+        color(t, "markColor", "Kolor znacznika i poswiaty", base, go))
+    if t.mark ~= "none" then add(number(t, "markSize", "Wielkosc znacznika", 0.5, 2.5, 0.1, go, true)) end
+    add(number(t, "big", "Powiekszenie celu", 1, 1.6, 0.05, go, true),
+        number(t, "fade", "Widocznosc pozostalych", 0.2, 1, 0.05, go, true),
+        head("Proporcje"),
+        number(t, "third", "Grubosc paska rzucania", 0.4, 1.6, 0.05, go, true),
+        number(t, "iconGap", "Odstep miedzy ikonami", 0, 16, 1, go),
+        number(t, "iconY", "Wysokosc ikon nad paskiem", -10, 40, 1, go),
+        head("Kolory (prawy klik: domyslny)"))
+    colors("enemy", "Wrogi", "neutral", "Neutralny", "friend", "Przyjazny", "player", "Przyjazny gracz",
+        "cast", "Rzucanie", "solid", "Rzucanie, ktorego nie da sie przerwac")
+    add(button("Przywroc domyslny wyglad nameplate'ow", function() ns.ResetLook("plates") end))
+    return out
+end
 
 function build.hud()
     local t, go = ns.db.hud, ns.ApplyHud
@@ -68,11 +251,9 @@ function build.hud()
         number(t, "size", "Wysokosc", 120, 420, 10, go),
         number(t, "gap", "Odstep od postaci", 0, 300, 5, go),
         number(t, "scale", "Skala", 0.5, 2, 0.05, go, true),
-        number(t, "font", "Wielkosc napisow", 8, 24, 1, go),
-        pick(t, "color", "Kolor zycia", { { "class", "klasa / nastawienie" }, { "green", "zielony" }, { "percent", "zalezny od zycia" } }, go),
+        pick(t, "color", "Kolor zycia", { { "class", "klasa / nastawienie" }, { "green", "jeden kolor" }, { "percent", "zalezny od zycia" } }, go),
         pick(t, "numbers", "Liczby", { { "both", "wartosc i procent" }, { "value", "wartosc" }, { "percent", "procent" }, { "none", "brak" } }, go),
-        number(t, "shadow", "Cienie", 0, 1, 0.1, go, true),
-        check(t, "fx", "Efekty: odblask, slad po stracie, puls przy malym zyciu", go),
+        button("Kolory, ramki, czcionki, efekty  (wiecej)", function() ns.OpenPage("hudlook") end),
         head("Widocznosc"),
         number(t, "combat", "W walce", 0, 1, 0.05, go, true),
         number(t, "target", "Z celem lub niepelnym zyciem", 0, 1, 0.05, go, true),
@@ -93,16 +274,15 @@ end
 
 function build.plates()
     local t, go = ns.db.plates, ns.ApplyPlates
-    if not ns.samplePlate then return { note("Modul nameplate'ow jest wylaczony."), check(t, "on", "Wlacz nameplate'y"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) } end
+    if not ns.plates then return { note("Modul nameplate'ow jest wylaczony."), check(t, "on", "Wlacz nameplate'y"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) } end
     return {
         head("Wyglad"),
         button("Styl: " .. ns.StyleOf(t.style).name .. "  (wybierz)", function() ns.OpenPage("platestyle") end),
         number(t, "width", "Szerokosc", 60, 220, 5, go),
         number(t, "height", "Wysokosc", 5, 30, 1, go),
         number(t, "scale", "Skala", 0.5, 2, 0.05, go, true),
-        number(t, "shadow", "Cienie", 0, 1, 0.1, go, true),
-        check(t, "fx", "Efekty: odblask, slad po stracie, puls", go),
-        check(t, "percent", "Procent zycia", go),
+        button("Kolory, ramki, czcionki, efekty  (wiecej)", function() ns.OpenPage("platelook") end),
+        check(t, "percent", "Liczba na pasku zycia", go),
         check(t, "level", "Poziom", go),
         check(t, "classColor", "Kolor klasy graczy", go),
         check(t, "threat", "Poswiata zagrozenia (aggro)", go),
@@ -194,13 +374,21 @@ end
 ---------------------------------------------------------------------------
 -- Rysowanie
 ---------------------------------------------------------------------------
-local draw
-
 local function step(self, delta)
     local item = self:GetParent().item
     item.func(delta)
     ns.RefreshHandles()
     draw()
+end
+
+local function slide(self)
+    local item = self:GetParent().item
+    if not item or not item.set then self:SetScript("OnUpdate", nil) return end
+    local x = GetCursorPosition() / self:GetEffectiveScale() - self:GetLeft()
+    if item.set(item.low + ns.Clamp(x / self:GetWidth(), 0, 1) * (item.high - item.low)) then
+        ns.RefreshHandles()
+        draw()
+    end
 end
 
 local function createRow(i)
@@ -221,7 +409,34 @@ local function createRow(i)
     r.box:SetHeight(10)
     r.box:SetPoint("LEFT", 6, 0)
     r.label = ns.Text(r, 13)
-    r.value = ns.Text(r, 13, "CENTER")
+    -- suwak: klik albo przeciagniecie, przyciski obok zmieniaja o jeden krok
+    local s = CreateFrame("Button", nil, r)
+    s:SetPoint("CENTER", r, "RIGHT", -92, 0)
+    s:SetWidth(128)
+    s:SetHeight(17)
+    local groove = s:CreateTexture(nil, "BACKGROUND")
+    groove:SetAllPoints()
+    groove:SetTexture(0, 0, 0, 0.6)
+    s.bar = s:CreateTexture(nil, "BORDER")
+    s.bar:SetPoint("TOPLEFT")
+    s.bar:SetHeight(17)
+    s.bar:SetTexture(0.62, 0.13, 0.13, 0.9)
+    s:SetScript("OnMouseDown", function(self)
+        self:SetScript("OnUpdate", slide)
+        slide(self)
+    end)
+    local function release(self) self:SetScript("OnUpdate", nil) end
+    s:SetScript("OnMouseUp", release)
+    s:SetScript("OnHide", release)
+    r.slider = s
+    r.swatch = r:CreateTexture(nil, "ARTWORK")
+    r.swatch:SetPoint("RIGHT", -28, 0)
+    r.swatch:SetWidth(128)
+    r.swatch:SetHeight(13)
+    local cap = CreateFrame("Frame", nil, r)            -- wartosc nad suwakiem
+    cap:SetAllPoints()
+    cap:SetFrameLevel(s:GetFrameLevel() + 2)
+    r.value = ns.Text(cap, 13, "CENTER")
     r.value:SetPoint("CENTER", r, "RIGHT", -92, 0)
     for _, side in ipairs({ { "less", "-", -184, -1 }, { "more", "+", -4, 1 } }) do
         local b = ns.Button(r, 22, side[2], function(self) step(self, side[4]) end)
@@ -257,6 +472,18 @@ local function drawRow(r, item)
     r.label:SetText(item.label)
     if kind == "head" then r.label:SetTextColor(1, 0.3, 0.3) elseif kind == "note" then r.label:SetTextColor(0.6, 0.6, 0.6)
     elseif kind == "button" then r.label:SetTextColor(1, 0.82, 0.3) else r.label:SetTextColor(1, 1, 1) end
+    if kind == "color" then
+        r.swatch:SetTexture(item.color[1], item.color[2], item.color[3], 1)
+        r.swatch:Show()
+    else
+        r.swatch:Hide()
+    end
+    if kind == "number" then
+        r.slider.bar:SetWidth(max(1, 128 * ns.Clamp(item.at, 0, 1)))
+        r.slider:Show()
+    else
+        r.slider:Hide()
+    end
     if kind == "number" or kind == "pick" then
         r.value:SetText(item.text)
         r.less.label:SetText(kind == "pick" and "<" or "-")
@@ -287,13 +514,14 @@ local function createTile(i)
     b:SetScript("OnEnter", function(self) self:SetBackdropColor(0.25, 0.05, 0.05, 0.8) end)
     b:SetScript("OnLeave", function(self) self:SetBackdropColor(0.13, 0.14, 0.16, 1) end)
     b:SetScript("OnClick", function(self)
-        if page == "platestyle" then
-            ns.db.plates.style = self.style.key
-            ns.ApplyPlates()
+        local plate, key = page == "platestyle", self.style.key
+        local cfg = plate and ns.db.plates or ns.db.hud
+        if part == "style" then
+            cfg.style = key
         else
-            ns.db.hud.style = self.style.key
-            ns.ApplyHud()
+            cfg.look[part] = cfg.look[part] ~= key and key or "same"       -- drugi klik: znow jak zycie
         end
+        if plate then ns.ApplyPlates() else ns.ApplyHud() end
         draw()
     end)
     b:SetBackdropColor(0.13, 0.14, 0.16, 1)             -- jasniejsze tlo, zeby bylo widac cien
@@ -315,7 +543,7 @@ local function drawTile(b, style, plate)
             bar:Shape(style.key, 82, n == 1 and 13 or 8, false, false)
             bar:SetPoint("CENTER", b, "CENTER", 0, n == 1 and 17 or 0)
         elseif style.kind == "side" then
-            local h = 50 * (style.grow and 1 - (2 - n) * 0.13 or 1)
+            local h = (style.deep and 46 or 50) * (style.grow and 1 - (2 - n) * 0.13 or 1)
             local u = h / 256
             bar:Shape(style.key, h * (style.ratio or 0.5), h, true, flip)
             local spare = h * (style.ratio or 0.5) - style.inner * u
@@ -326,7 +554,7 @@ local function drawTile(b, style, plate)
             bar:SetPoint(flip and "LEFT" or "RIGHT", b, "CENTER", dir * (style.deep and 7 or 3), n == 1 and 16 or 1)
         else
             local d = n == 1 and 32 or 19
-            bar:Shape("orb", d, d, true, flip)
+            bar:Shape(style.key, d, d, true, flip)
             bar:SetPoint("CENTER", b, "CENTER", dir * (n == 1 and 20 or 41), n == 1 and 10 or 2)
         end
         bar:Value(n == 1 and 0.75 or 0.5)
@@ -335,12 +563,48 @@ local function drawTile(b, style, plate)
     end
 end
 
+-- Nad kafelkami: ktory pasek zmieniamy i co pokazac.
+local FILTERS = {
+    { "wszystkie", function() return true end },
+    { "boczne", function(s) return s.kind == "side" end },
+    { "paski", function(s) return s.kind == "bar" end },
+    { "kule", function(s) return s.kind == "orb" end },
+    { "z ramka", function(s) return s.trim end },
+}
+local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end } }
+local PARTS = { style = { { "style", "Calosc" }, { "power", "Moc" }, { "cast", "Rzucanie" } }, platestyle = { { "style", "Zycie" }, { "cast", "Rzucanie" } } }
+
+local function filters() return page == "platestyle" and PLATE_FILTERS or FILTERS end
+
+local function drawChips()
+    local list = PARTS[page]
+    for i, b in ipairs(win.chips) do
+        local p = list and list[i]
+        if p then
+            b.key = p[1]
+            b.label:SetText(p[2])
+            if p[1] == part then b.label:SetTextColor(1, 0.3, 0.3) else b.label:SetTextColor(0.8, 0.8, 0.8) end
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    if list then
+        win.filter.label:SetText("Pokaz: " .. filters()[filter][1])
+        win.filter:Show()
+    else
+        win.filter:Hide()
+    end
+end
+
 local function drawTiles()
     local plate = page == "platestyle"
     local list = {}
-    if page == "style" and ns.hud or plate and ns.samplePlate then
+    if page == "style" and ns.hud or plate and ns.plates then
+        local main, wanted = ns.StyleOf(ns.db.hud.style), filters()[filter][2]
         for _, s in ipairs(ns.styles) do
-            if not plate or s.kind == "bar" then list[#list + 1] = s end
+            local fits = plate and s.kind == "bar" or not plate and (part == "style" or ns.Fits(main, s, part))
+            if fits and wanted(s) then list[#list + 1] = s end
         end
         if plate then                                   -- najpierw style z ramkami i cieniem
             local order = {}
@@ -354,7 +618,8 @@ local function drawTiles()
     end
     local size = COLS * TROWS
     offset = ns.Clamp(offset, 0, max(0, ceil(#list / COLS) - TROWS))
-    local now = plate and ns.db.plates.style or ns.db.hud.style
+    local cfg = plate and ns.db.plates or ns.db.hud
+    local now = part == "style" and cfg.style or cfg.look[part]
     for i = 1, size do
         local s = list[offset * COLS + i]
         if s then
@@ -366,38 +631,58 @@ local function drawTiles()
             tiles[i]:Hide()
         end
     end
-    win.head:SetText(#list == 0 and "Ten modul jest wylaczony." or "Kliknij styl. Zmiana widoczna od razu.")
-    win.more:SetText(#list > size and ("%d-%d z %d (kolko myszy)"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
+    win.head:SetText("")
+    win.hint:SetText(#list == 0 and "Brak stylow do pokazania (inny filtr albo wylaczony modul)."
+        or part == "style" and "Kolko myszy przewija liste. Moc i rzucanie moga miec wlasny styl."
+        or "Zmieniasz tylko ten pasek. Ponowny klik na wybrany styl: znow jak zycie.")
+    win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
+end
+
+local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates" }
+local function drawPreview()
+    local what = page == "sets" and peek or ABOUT[page]
+    if what == "hud" and not ns.hud or what == "plates" and not ns.plates then what = nil end
+    if what then win.preview:Show() else win.preview:Hide() end
+    if page == "sets" then win.flip:Show() else win.flip:Hide() end
+    win.flip.label:SetText(peek == "hud" and "Pokaz nameplate'y" or "Pokaz HUD")
+    if what == "plates" then
+        if not (ns.samples[1] and ns.samples[1]:IsShown()) then ns.ShowSamples(win.preview) end
+    elseif ns.plates then
+        ns.HideSamples()
+    end
+    if what == "hud" then
+        if not (ns.hudPreview and ns.hudPreview:IsShown()) then ns.ShowHudPreview(win.preview) end
+    elseif ns.hudPreview then
+        ns.hudPreview:Hide()
+    end
 end
 
 function draw()
     for _, t in ipairs(tabs) do
         if t.key == page then t.label:SetTextColor(1, 0.3, 0.3) else t.label:SetTextColor(0.8, 0.8, 0.8) end
     end
-    ns.HideSample()
+    drawChips()
     local list = build[page] and build[page]() or {}
     local shown = min(ROWS, #list)
     if build[page] then
         offset = ns.Clamp(offset, 0, max(0, #list - ROWS))
-        win.more:SetText(#list > ROWS and ("%d-%d z %d (kolko myszy)"):format(offset + 1, offset + shown, #list) or "")
-        win.head:SetText(page == "plates" and "Nameplate'y wrogow wlacza i wylacza klawisz V." or "Klik: zmien.  Prawy klik na liscie: wstecz.")
+        win.more:SetText(#list > ROWS and ("%d-%d z %d"):format(offset + 1, offset + shown, #list) or "")
+        win.head:SetText(page == "plates" and "Nameplate'y wrogow wlacza i wylacza klawisz V."
+            or page == "sets" and "Zestaw zmienia style, kolory, czcionki i rozmiary."
+            or "Suwak: przeciagnij.  Lista: klik dalej, prawy klik wstecz.")
+        win.hint:SetText(#list > ROWS and "Kolko myszy przewija liste." or "")
         for _, t in ipairs(tiles) do t:Hide() end
     else
         drawTiles()
     end
     for i = 1, shown do drawRow(rows[i] or createRow(i), list[offset + i]) end
     for i = shown + 1, #rows do rows[i]:Hide() end
-    if (page == "plates" or page == "platestyle") and ns.samplePlate then
-        win.preview:Show()
-        ns.ShowSample(win.preview, 8, -14)
-    else
-        win.preview:Hide()
-    end
+    drawPreview()
 end
 
 function ns.OpenPage(key, bar)
     if key == "bars" and bar then current = bar end
-    page, offset = key, 0
+    page, offset, part, filter = key, 0, "style", 1
     win:Show()
     draw()
 end
@@ -407,10 +692,10 @@ local function createWindow()
     ns.options, ns.optionRows, ns.tiles = win, rows, tiles
     win:Hide()
     ns.Skin(win, 0.93)
-    win:SetFrameStrata("FULLSCREEN")
+    win:SetFrameStrata("HIGH")                          -- pod probnikiem kolorow i pytaniami gry
     win:SetWidth(WIDTH)
     win:SetHeight(HEIGHT)
-    win:SetPoint("CENTER")
+    win:SetPoint("CENTER", -SIDE / 2, 0)
     win:SetMovable(true)
     win:SetClampedToScreen(true)
     win:EnableMouse(true)
@@ -422,7 +707,10 @@ local function createWindow()
         offset = offset - delta * (build[page] and 3 or 1)
         draw()
     end)
-    win:SetScript("OnHide", ns.HideSample)
+    win:SetScript("OnHide", function()
+        if ns.plates then ns.HideSamples() end
+        if ns.hudPreview then ns.hudPreview:Hide() end
+    end)
     table.insert(UISpecialFrames, "BystanderViewOptions")
 
     local bar = win:CreateTexture(nil, "BORDER")
@@ -453,6 +741,25 @@ local function createWindow()
     win.more:SetPoint("TOPRIGHT", -12, -33)
     win.more:SetTextColor(0.6, 0.6, 0.6)
 
+    win.hint = ns.Text(win, 12)
+    win.hint:SetPoint("BOTTOMLEFT", LEFT + 12, 9)
+    win.hint:SetTextColor(0.6, 0.6, 0.6)
+    win.chips = {}
+    for i = 1, 3 do
+        local b = ns.Button(win, 72, "", function(self)
+            part, offset = self.key, 0
+            draw()
+        end)
+        b:SetPoint("TOPLEFT", LEFT + 12 + (i - 1) * 76, -28)
+        win.chips[i] = b
+    end
+    win.filter = ns.Button(win, 124, "", function()
+        filter, offset = filter % #filters() + 1, 0
+        draw()
+    end)
+    win.filter:SetPoint("TOPLEFT", LEFT + 12 + 3 * 76, -28)
+    ns.chips, ns.filter = win.chips, win.filter
+
     for i, p in ipairs(PAGES) do
         local b = ns.Button(win, LEFT - 16, p.name, function() ns.OpenPage(p.key) end)
         b:SetPoint("TOPLEFT", 8, -32 - (i - 1) * 26)
@@ -467,11 +774,22 @@ local function createWindow()
     move:SetHeight(26)
 
     win.preview = CreateFrame("Frame", nil, win)
-    win.preview:SetPoint("BOTTOM", win, "TOP", 0, 4)
-    win.preview:SetWidth(260)
-    win.preview:SetHeight(120)
-    ns.Skin(win.preview, 0.85)
+    win.preview:SetPoint("TOPLEFT", win, "TOPRIGHT", 4, 0)
+    win.preview:SetWidth(SIDE)
+    win.preview:SetHeight(HEIGHT)
+    ns.Skin(win.preview, 1)
+    win.preview:SetBackdropColor(0.13, 0.14, 0.16, 0.96)            -- jasniejsze tlo, zeby bylo widac cien
+    win.preview:EnableMouse(true)
+    local caption = ns.Text(win.preview, 12)
+    caption:SetPoint("TOPLEFT", 8, -6)
+    caption:SetTextColor(0.6, 0.6, 0.6)
+    caption:SetText("Podglad")
     win.preview:Hide()
+    win.flip = ns.Button(win.preview, 130, "", function()
+        peek = peek == "hud" and "plates" or "hud"
+        draw()
+    end)
+    win.flip:SetPoint("TOPRIGHT", -5, -5)
 end
 
 ---------------------------------------------------------------------------
@@ -574,6 +892,32 @@ function ns.InitOptions()
         OnAccept = function()
             ns.ResetProfile()
             ReloadUI()
+        end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1,
+    }
+    local function save(name)
+        name = ns.SaveSet(name)
+        if not name then return end
+        for i, v in ipairs(ns.SetNames()) do if v == name then setAt = i end end
+        if win:IsShown() then draw() end
+    end
+    StaticPopupDialogs["BYSTANDERVIEW_SAVE"] = {
+        text = "Nazwa zestawu (taka sama jak istniejacy: zastapi go):", button1 = ACCEPT, button2 = CANCEL,
+        hasEditBox = 1, maxLetters = 30,
+        OnShow = function(self) self.editBox:SetText("") end,
+        OnAccept = function(self) save(self.editBox:GetText()) end,
+        EditBoxOnEnterPressed = function(self)
+            save(self:GetText())
+            self:GetParent():Hide()
+        end,
+        EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1,
+    }
+    StaticPopupDialogs["BYSTANDERVIEW_DROP"] = {
+        text = "Usunac zestaw \"%s\"?", button1 = YES, button2 = NO,
+        OnAccept = function()
+            BystanderViewDB.sets[ns.dropping] = nil
+            if win:IsShown() then draw() end
         end,
         timeout = 0, whileDead = 1, hideOnEscape = 1,
     }

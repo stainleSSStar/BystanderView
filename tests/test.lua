@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 40)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 77)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -15,7 +15,7 @@ UNITS.player.hp = 40 step(3) near(p.health.value * 100, 40) eq(plain(p.hp.text),
 UNITS.target = { guid = "T1", name = "Wrog", class = "MAGE", player = true, hp = 12345, max = 24690, pw = 10, pmax = 100, level = 80, react = 2 }
 fire("PLAYER_TARGET_CHANGED") step(0.1) assert(t.health.shown) near(t.health.value * 100, 50) eq(plain(t.name.text), "80 Wrog") eq(plain(t.hp.text), "12.3k  50%")
 assert(ns.clicks.target.shown and ns.clicks.player.shown) eq(ns.clicks.target.attr.unit, "target")
-near(t.health.fill.vc[1] * 100, 41) UNITS.target.class = "WARRIOR" UNITS.target.player = nil step(0.1) near(t.health.fill.vc[1] * 100, 90)
+near(t.health.r * 100, 41) UNITS.target.class = "WARRIOR" UNITS.target.player = nil step(0.1) near(t.health.r * 100, 90)
 UNITS.target.level = -1 UNITS.target.kind = "worldboss" MARK = 8 step(0.1) eq(plain(t.name.text), "Boss Wrog") eq(t.raid.mark, 8)
 UNITS.target.dead = true step(0.1) eq(t.hp.text, "Martwy") UNITS.target.dead = nil
 ns.clicks.player.menu() ns.clicks.target.menu() ns.minis.tot.menu() eq(MENUS[1], "PlayerFrameDropDown") eq(MENUS[2], "TargetFrameDropDown") eq(#MENUS, 2)
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 99") eq(cfg.style, "brush") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 99") eq(cfg.style, "orbrune") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -107,7 +107,7 @@ eq(a.health.alpha, 0) eq(a.nametext.alpha, 0) eq(a.threat.tex, nil) eq(p.pct.tex
 
 -- gracz rozpoznany po nazwie z combat loga, klasa po GUID
 PLAYERS.P1 = "MAGE"
-log("SPELL_CAST_SUCCESS", "P1", "Mag", PLAYER + ENEMY, "P1", "Mag", PLAYER + ENEMY, 45438, "Czar45438", 16) step(0.1) eq(p.guid, "P1") assert(math.abs(p.health.fill.vc[1] - 0.41) < 0.01)
+log("SPELL_CAST_SUCCESS", "P1", "Mag", PLAYER + ENEMY, "P1", "Mag", PLAYER + ENEMY, 45438, "Czar45438", 16) step(0.1) eq(p.guid, "P1") assert(math.abs(p.health.r - 0.41) < 0.01)
 eq(icons(p), "", "cooldowny domyslnie wylaczone")
 log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER + ENEMY, "P1", "Mag", PLAYER + ENEMY, 45438, "Czar45438", 16, "BUFF") step(0.1)
 eq(icons(p), "45438") eq(p.icons[1].time.text, "9.9") assert(p.icons[1].bdb[3] == 1, "defensywne na niebiesko")
@@ -229,20 +229,20 @@ local ns = NS
 assert(ns.db.plates.style == "soft" and ns.db.plates.width == 130, "ustawienia z 1.0.0")
 step(4)
 local function sweep()
-    for _, page in ipairs({ "style", "platestyle", "hud", "plates", "bars", "general" }) do
+    for _, page in ipairs({ "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 9 do
+            for _ = 0, 19 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 40 or 24), page .. n)
+            assert(n == (page == "style" and 77 or 43), page .. n)
         end
-        for scroll = 0, 6 do
+        for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
                 local r = ns.optionRows[i]
-                if r.shown and r.item.func and not r.item.label:find("Przesuwaj") then
+                if r.shown and r.item.func and not r.item.label:find("Przesuwaj") and not r.item.label:find("wiecej") then
                     if r.less.shown then click(r.less) step(0.05) click(r.more) click(r.more) click(r.less) else click(r) step(0.05) if vis(r) then click(r, "RightButton") end end
                     step(0.05)
                 end
@@ -254,12 +254,88 @@ end
 sweep()
 for _, e in ipairs(ns.barList) do if ns.bars[e.key] then ns.OpenPage("bars", e.key) for i = 1, #ns.optionRows do local r = ns.optionRows[i] if r.shown and r.less.shown and r.item.kind == "number" then for _ = 1, 40 do click(r.less) end for _ = 1, 40 do click(r.more) end step(0.1) end end end end
 assert(RELOADS > 0) assert(#POPUPS > 0)
-assert(ns.CopyProfile and BystanderViewDB.profiles["Ja - Icecrown"].hud.style == "ring") StaticPopupDialogs[POPUPS[1]].OnAccept() assert(BystanderViewDB.profiles["Ja - Icecrown"] == nil)
+assert(ns.CopyProfile and BystanderViewDB.profiles["Ja - Icecrown"].hud.style == "ring") StaticPopupDialogs.BYSTANDERVIEW_RESET.OnAccept() assert(BystanderViewDB.profiles["Ja - Icecrown"] == nil)
 click(BystanderViewMinimapButton) assert(not ns.options.shown) click(BystanderViewMinimapButton) assert(ns.options.shown) click(BystanderViewMinimapButton, "RightButton") assert(ns.unlocked) click(BystanderViewMinimapButton, "RightButton") assert(not ns.unlocked)
+
+--== Wyglad: kolory, przejscia, ramki, czcionki, osobne style paskow
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local function near(a, b, m) if math.abs(a - b) > 0.006 then error((m or "") .. " oczekiwano ~" .. b .. ", jest " .. a, 2) end end
+local cfg = ns.db.hud local look = cfg.look
+UNITS.target = { guid = "T1", name = "Wrog", hp = 50, max = 100, pw = 50, pmax = 100, level = 80, react = 2 } fire("PLAYER_TARGET_CHANGED") step(3)
+local p, t = ns.sides.player, ns.sides.target
+local function set(k, v) look[k] = v ns.ApplyHud() step(0.1) end
+-- przejscie: przy odbiciu w poziomie zamienia sie poczatek z koncem
+eq(t.health.fill.grad[1], "VERTICAL") near(t.health.fill.grad[2], 0.9 * 0.7) near(t.health.fill.grad[6], 0.9)
+cfg.style = "gold" ns.ApplyHud() step(0.1) eq(t.health.fill.grad[1], "HORIZONTAL") near(t.health.fill.grad[2], 0.9) near(t.health.fill.grad[6], 0.63)
+set("gradient", "light") near(t.health.fill.grad[2], 0.93) set("gradient", "color") set("color2", { 0, 0, 1 }) set("blend", 1) near(t.health.fill.grad[4], 1) near(t.health.fill.grad[2], 0)
+set("gradient", "none") eq(t.health.fill.grad, nil) near(t.health.fill.vc[1], 0.9) set("sat", 0) near(t.health.fill.vc[1], t.health.fill.vc[2]) set("sat", 1) set("bright", 1.6) eq(t.health.fill.vc[1], 1) set("bright", 1)
+look.colors.enemy[1] = 0.1 ns.ApplyHud() step(0.1) near(t.health.fill.vc[1], 0.1)
+-- pusta czesc paska zaczyna sie tam, gdzie konczy sie wypelnienie albo slad
+set("tone", 0.2) local c, f = t.health.tone.tc, t.health.fill.tc assert(t.health.tone.shown) near(c[2], f[1]) near(t.health.tone.alpha, 0.2)
+UNITS.target.hp = 20 step(0.2) assert(t.health.lights[1].shown) near(t.health.tone.tc[2], t.health.lights[1].tc[1]) set("ghost", false) step(0.2) assert(not t.health.lights[1].shown and t.health.lit == nil)
+set("tone", 0) assert(not t.health.tone.shown)
+-- ramka: wlasna, wybrana, w kolorze paska; styl bez ramki jej nie zostawia
+assert(t.health.trim.tex:find("gold_r")) eq(t.health.trim.grey, nil) set("frame", "tint") eq(t.health.trim.grey, 1) near(t.health.trim.vc[1], 0.55) set("trim", 0.5) set("frame", "bar") near(t.health.trim.vc[1], 0.1) near(t.health.trim.alpha, 0.5)
+cfg.style = "soft" ns.ApplyHud() eq(t.health.trim.tex, nil)
+-- poswiata w kolorze paska
+set("halo", "glow") eq(t.health.mode, "aura") near(t.health.halo.vc[1], 0.1) set("halo", "shadow") eq(t.health.mode, "shade") cfg.style = "laser" ns.ApplyHud() eq(t.health.mode, "shade") set("halo", "style") eq(t.health.mode, "aura")
+-- osobne style: pasujace do ukladu dzialaja, inne wracaja do glownego
+cfg.style = "arc" look.power, look.cast = "arcgold", "gold" ns.ApplyHud() eq(t.power.style.key, "arcgold") eq(t.cast.style.key, "arc") cfg.style = "gold" ns.ApplyHud() eq(t.power.style.key, "gold") eq(t.cast.style.key, "gold")
+cfg.style = "ring" look.power = "arc" ns.ApplyHud() eq(t.power.style.key, "ring") cfg.style = "orbgold" look.cast = "steel" ns.ApplyHud() eq(t.cast.style.key, "steel") look.cast = "arc" ns.ApplyHud() eq(t.cast.style.key, "soft")
+-- czcionka, ksztalt punktow, odstep, male ramki
+set("face", "friz") set("outline", "thick") eq(t.name.face, "Fonts\\FRIZQT__.TTF") eq(t.name.outline, "THICKOUTLINE") set("face", "nieznana") eq(t.name.face, "Fonts\\ARIALN.TTF")
+set("pip", "pipstar") COMBO = 2 step(0.1) assert(ns.points.pips[1].fill.tex:find("pipstar_f")) COMBO = 0
+cfg.style = "steel" ns.ApplyHud() eq(ns.minis.pet.health.style.key, "steel")
+local _, _, _, top = RECT(t.power) set("space", 20) local _, _, _, low = RECT(t.power) near(top - low, 20)
+-- nameplate: znacznik, powiekszenie, przygaszenie, nazwa na pasku, wartosc
+local n = ns.db.plates.look
+local a, b = newPlate("Wrog", { hp = 5000, max = 20000 }), newPlate("Inny", { alpha = 0.5 }) step(0.2)
+local pa, pb = ns.plates[a], ns.plates[b] assert(pa.target and not pb.target and not pa.marks[1].shown)
+n.mark, n.big, n.fade, n.markColor = "mark_gem", 1.2, 0.6, { 1, 0.5, 0 } ns.ApplyPlates() step(0.1) assert(pa.marks[1].shown and pa.marks[2].shown and not pb.marks[1].shown) near(pa.scale, 1.2) near(pb.scale, 1) near(pb.alpha, 0.6) near(pa.alpha, 1) eq(pa.health.halo.vc[2], 0.5)
+do local l, _, r = RECT(pa) local m, _, k = RECT(pa.marks[1]) assert(k <= l) m, _, k = RECT(pa.marks[2]) assert(m >= r) local _, _, q = RECT(pa.spellBox) assert(q <= (RECT(pa.marks[1])) + 1, "ikona czaru zachodzi na znacznik") end
+UNITS.target = nil fire("PLAYER_TARGET_CHANGED") step(0.2) assert(not pa.marks[1].shown) near(pa.scale, 1) near(pb.alpha, 1)
+n.value = "value" ns.ApplyPlates() step(0.1) eq(pa.pct.text, "5000") n.value = "both" ns.ApplyPlates() step(0.1) eq(pa.pct.text, "5000  25%")
+n.name = "inside" ns.ApplyPlates() assert(not pa.mist.shown and pa.name.shown) do local l, _, r = RECT(pa) local x = RECT(pa.name) assert(x > l and x < r) end n.name = "none" ns.ApplyPlates() assert(not pa.name.shown) n.name = "top" ns.ApplyPlates() assert(pa.name.shown and pa.mist.shown)
+n.cast = "gold" ns.ApplyPlates() eq(pa.cast.style.key, "gold") eq(pa.health.style.key, "soft")
+
+--== Zestawy i okno wygladu
+-- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { style = "nieistniejacy", look = { power = "brak", colors = { mana = { 0, 0, 0.5 } } } } } }, sets = { Stary = { hud = { style = "wing", look = { gloss = 0.3, dawne = 1, blend = "x" } } } } }
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local hud, plates = ns.db.hud, ns.db.plates
+eq(hud.style, "arc") eq(hud.look.power, "same") eq(hud.look.colors.mana[3], 0.5) eq(hud.look.colors.rage[1], 1)
+local function find(text) for _ = 1, 20 do ns.options.scripts.OnMouseWheel(ns.options, 1) end for _ = 1, 20 do for _, r in ipairs(ns.optionRows) do if r.shown and r.item.label:find(text, 1, true) then return r end end ns.options.scripts.OnMouseWheel(ns.options, -1) end error("brak wiersza " .. text) end
+-- kazdy gotowy zestaw odwoluje sie do istniejacych stylow i ustawien
+for _, t in ipairs(ns.themes) do for _, m in ipairs({ "hud", "plates" }) do
+    assert(m == "hud" and ns.StyleOf(t[m].style) or ns.PlateStyle(t[m].style), t.name) for k in pairs(t[m].look or {}) do assert(ns.defaults[m].look[k] ~= nil, t.name .. " " .. k) end
+    ns.UseSet(t, "both") step(0.1) eq(ns.db[m].style, t[m].style) for k, v in pairs(t[m].look or {}) do if type(v) ~= "table" then eq(ns.db[m].look[k], v, t.name .. " " .. k) end end
+end end
+assert(ns.defaults.hud.look.colors.combo[1] == 1 and ns.LOOK.color2[2] == 1, "zestaw nie moze zmieniac ustawien domyslnych")
+-- zapis, zmiana, wczytanie, cofniecie; tylko wybrany modul
+hud.style, hud.size, hud.look.gloss, plates.style = "katana", 300, 0.4, "bone" ns.ApplyHud() ns.ApplyPlates()
+ns.OpenPage("sets") click(find("Zapisz obecny")) eq(POPUPS[#POPUPS], "BYSTANDERVIEW_SAVE") StaticPopupDialogs.BYSTANDERVIEW_SAVE.OnAccept({ editBox = { GetText = function() return "  Moj |zestaw " end } })
+assert(BystanderViewDB.sets["Moj zestaw"]) hud.look.gloss = 1 eq(BystanderViewDB.sets["Moj zestaw"].hud.look.gloss, 0.4)
+click(find("Minimalizm")) eq(hud.style, "pixel") eq(hud.size, 230) eq(plates.style, "pixel") click(find("Cofnij")) eq(hud.style, "katana") eq(plates.style, "bone") assert(ns.undo == nil)
+ns.OpenPage("sets") click(find("Wczytuj do")) click(find("Korona")) eq(hud.style, "arcgold") eq(plates.style, "bone") click(find("Wczytaj: Moj")) eq(hud.style, "katana") eq(hud.size, 300) eq(hud.look.gloss, 0.4)
+click(find("Usun: Moj")) StaticPopupDialogs.BYSTANDERVIEW_DROP.OnAccept() eq(BystanderViewDB.sets["Moj zestaw"], nil) click(find("Wczytaj: Stary")) eq(hud.style, "wing") eq(hud.look.gloss, 0.3) eq(hud.look.dawne, nil) eq(hud.look.blend, 0.3) StaticPopupDialogs.BYSTANDERVIEW_SAVE.OnAccept({ editBox = { GetText = function() return " " end } })
+-- suwak: poczatek, koniec, krok
+ns.OpenPage("hudlook") local r = find("Nasycenie") local l, _, right = RECT(r.slider) CURSOR = right + 50 r.slider.scripts.OnMouseDown(r.slider) eq(hud.look.sat, 2) CURSOR = l + (right - l) * 0.26 step(0.1) assert(math.abs(hud.look.sat - 0.5) < 0.001) eq(r.value.text, "50%") r.slider.scripts.OnMouseUp(r.slider) CURSOR = 0 step(0.1) assert(hud.look.sat > 0.4)
+-- probnik kolorow: wybor, anulowanie, prawy klik przywraca domyslny
+local c = hud.look.colors.mana local before = c[1] r = find("Mana") click(r) assert(ColorPickerFrame.shown) eq(c[1], before) ColorPickerFrame:SetColorRGB(0.1, 0.9, 0.2) eq(hud.look.colors.mana[2], 0.9) ColorPickerFrame.cancelFunc() eq(hud.look.colors.mana[1], before) click(find("Mana"), "RightButton") eq(hud.look.colors.mana[2], 0.5)
+click(find("Przywroc domyslny")) eq(hud.look.gloss, 1) eq(hud.style, "wing")
+-- strona stylow: osobny styl mocy, ponowny klik, filtr
+ns.OpenPage("style") click(ns.chips[2]) for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.kind, "side") end end click(ns.tiles[2]) eq(hud.look.power, ns.tiles[2].style.key) eq(hud.style, "wing") click(ns.tiles[2]) eq(hud.look.power, "same")
+click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 4)
+-- podglad: wlasciwy dla strony, gasnie razem z oknem, miesci sie w panelu
+local function fits(f) local a, b, c, d = RECT(f) local e, g, h, i = RECT(ns.options.preview) assert(a >= e - 1 and b >= g - 1 and c <= h + 1 and d <= i + 1, "podglad wystaje") end
+for _, s in ipairs(ns.styles) do hud.style = s.key ns.ApplyHud() step(0.05) for _, u in pairs(ns.hudPreview.sides) do fits(u.health) fits(u.power) fits(u.cast) end end
+assert(vis(ns.hudPreview)) ns.OpenPage("platelook") step(0.1) assert(not ns.hudPreview.shown and vis(ns.samples[1]) and vis(ns.samples[3])) plates.width, plates.scale = 220, 2 ns.ApplyPlates() step(0.1) for _, p in ipairs(ns.samples) do fits(p) end
+ns.options:Hide() assert(not ns.samples[1].shown) ns.ApplyPlates() step(1) assert(not ns.samples[1].shown)
 
 --== Wylaczone moduly
 -- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false } } } }
 local ns = NS
-assert(not ns.hud and not ns.samplePlate and not ns.bars.main) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
-newPlate("X") step(1) for _, page in ipairs({ "style", "platestyle", "hud", "plates", "bars", "general" }) do ns.OpenPage(page) step(0.1) end
+assert(not ns.hud and not ns.plates and not ns.bars.main) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
+newPlate("X") step(1) for _, page in ipairs({ "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do ns.OpenPage(page) step(0.1) end
 SlashCmdList.BYSTANDERVIEW("styl 2") SlashCmdList.BYSTANDERVIEW("ruch") SlashCmdList.BYSTANDERVIEW("test") SlashCmdList.BYSTANDERVIEW("reset")

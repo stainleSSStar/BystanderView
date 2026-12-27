@@ -11,6 +11,7 @@ function trusted(f,...) TRUSTED=TRUSTED+1 local r={pcall(f,...)} TRUSTED=TRUSTED
 local M={}
 local function def(names) for n in names:gmatch("%S+") do M[n]=function() end end end
 def[[RegisterForClicks RegisterForDrag SetClampedToScreen StartMoving StopMovingOrSizing SetShadowColor SetShadowOffset SetHighlightTexture SetCooldown]]
+function M:SetDesaturated(v) assert(self.kind=="Texture") self.grey=v return 1 end
 -- chroniona jest ramka bezpieczna, jej przodkowie i wszystko, do czego jest zaczepiona
 local function prot(f,seen)
  if f.secure then return true end
@@ -98,10 +99,10 @@ function M:SetTexture(a,b,c,d) if type(a)=="number" then self.rgba={a,b,c,d or 1
 function M:GetTexture() return self.tex end
 function M:SetBlendMode(m) assert(self.kind=="Texture" and (m=="ADD" or m=="BLEND")) self.blend=m end
 function M:SetTexCoord(...) assert(select("#",...)==4) self.tc={...} end
-function M:SetVertexColor(r,g,b,a) assert(type(b)=="number") self.vc={r,g,b,a or 1} end
+function M:SetVertexColor(r,g,b,a) assert(type(b)=="number") self.vc={r,g,b,a or 1} self.grad=nil end
 function M:GetVertexColor() return unpack(self.vc or {1,1,1,1}) end
-function M:SetGradientAlpha(...) self.grad={...} end
-function M:SetFont(f,s) assert(self.kind=="FontString" and type(s)=="number") self.font=s end
+function M:SetGradientAlpha(o,...) assert(o=="VERTICAL" or o=="HORIZONTAL") assert(select("#",...)==8) for i=1,8 do assert(type((select(i,...)))=="number") end self.grad={o,...} end
+function M:SetFont(f,s,o) assert(self.kind=="FontString" and type(s)=="number") assert(({["Fonts\\ARIALN.TTF"]=1,["Fonts\\FRIZQT__.TTF"]=1,["Fonts\\MORPHEUS.TTF"]=1,["Fonts\\SKURRI.TTF"]=1})[f],f) self.font=s self.face=f self.outline=o end
 function M:SetText(t) assert(self.kind=="FontString" and self.font,"brak czcionki") self.text=t and tostring(t) end
 function M:GetText() return self.text end
 function M:SetTextColor(r,g,b) assert(type(b)=="number") self.tcol={r,g,b} end
@@ -151,9 +152,11 @@ GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hi
 function GameTooltip_SetDefaultAnchor() end
 DEFAULT_CHAT_FRAME={AddMessage=function(_,m) CHAT[#CHAT+1]=m end}
 SlashCmdList={} UISpecialFrames={} StaticPopupDialogs={} YES="Tak" NO="Nie"
-function StaticPopup_Show(n) assert(StaticPopupDialogs[n]) POPUPS[#POPUPS+1]=n end
+function StaticPopup_Show(n,a) if StaticPopupDialogs[n].text:find("%%s") then assert(a) end assert(StaticPopupDialogs[n]) POPUPS[#POPUPS+1]=n end
 function ReloadUI() RELOADS=RELOADS+1 end
-function GetCursorPosition() return 5,5 end
+CURSOR=5 function GetCursorPosition() return CURSOR,5 end
+ACCEPT="Akceptuj" CANCEL="Anuluj"
+ColorPickerFrame={shown=false,Hide=function(s) s.shown=false end,Show=function(s) assert(s.func and s.cancelFunc) s.shown=true end,SetColorRGB=function(s,r,g,b) assert(b) s.rgb={r,g,b} s.func() end,GetColorRGB=function(s) return unpack(s.rgb) end}
 function MouseIsOver(f) return HOVER[f] end
 function GetRealmName() return "Icecrown" end
 MENUS={} function ToggleDropDownMenu(_,_,d) MENUS[#MENUS+1]=d.name end

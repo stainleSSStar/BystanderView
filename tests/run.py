@@ -46,8 +46,15 @@ def start(before=""):
 
 if __name__ == "__main__":
     media = {p.stem for p in (ADDON / "media").glob("*.tga")}
-    for key in re.findall(r'key = "(\w+)",\s+name = "[^"]+",\s+kind', (ADDON / "Shapes.lua").read_text()):
+    # w grze brakujacy plik to zielony kwadrat albo poprzednia tekstura, wiec sprawdzamy kazda nazwe
+    for key, rest in re.findall(r'key = "(\w+)",\s+name = "[^"]+",\s+(kind.*)', (ADDON / "Shapes.lua").read_text()):
+        ends = ("_f", "_b", "_o", "_s") + (("_r",) if "trim = true" in rest else ())
+        assert {key + e for e in ends} <= media, f"brak tekstury {key}"
+        assert "trim = true" in rest or key + "_r" not in media, f"nieuzywana ramka {key}"
+    text = (ADDON / "Options.lua").read_text() + (ADDON / "Looks.lua").read_text()
+    for key in set(re.findall(r'"(pip\w*)"', text)) - {"pipSize", "pipGap"}:
         assert {key + e for e in ("_f", "_b", "_o", "_s")} <= media, f"brak tekstury {key}"
+    assert set(re.findall(r'"(mark_\w+)"', text)) <= media
     # kazda czesc testow zaczyna od swiezo wczytanego dodatku
     for part in (TESTS / "test.lua").read_text().split("\n--== "):
         title, _, code = part.partition("\n")

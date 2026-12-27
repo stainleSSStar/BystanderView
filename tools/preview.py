@@ -1,0 +1,230 @@
+"""Rysuje dodatek bez gry: uruchamia go na atrapie z tests/ i sklada obraz z prawdziwych ramek i tekstur.
+
+    pip install lupa pillow numpy
+    python tools/preview.py            zapisuje obrazy do docs/
+
+Czcionka to Arial Narrow z systemu, a w miejscu ikon gry sa kolorowe pola.
+"""
+import re
+import sys
+import zlib
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+from run import start  # noqa: E402
+
+MEDIA, DOCS = ROOT / "BystanderView" / "media", ROOT / "docs"
+STRATA = ["BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG"]
+LAYERS = {"BACKGROUND": 0, "BORDER": 1, "ARTWORK": 2, "OVERLAY": 3}
+FONTS = ["/System/Library/Fonts/Supplemental/Arial Narrow.ttf", "C:/Windows/Fonts/ARIALN.TTF", "DejaVuSansCondensed.ttf"]
+
+
+@lru_cache(None)
+def font(size):
+    for f in FONTS:
+        try: return ImageFont.truetype(f, size)
+        except OSError: pass
+    return ImageFont.load_default(size)
+
+
+@lru_cache(None)
+def texture(name):
+    if name == "Interface\\Buttons\\WHITE8X8": return np.ones((8, 8, 4))
+    if "BystanderView\\media\\" in name:
+        return np.asarray(Image.open(MEDIA / (name.split("\\")[-1] + ".tga")).convert("RGBA"), float) / 255
+    # ikona gry: kolorowe pole
+    h = zlib.crc32(name.encode())
+    a = np.ones((16, 16, 4))
+    a[..., :3] = np.array([0.3 + (h >> s & 255) / 420 for s in (0, 8, 16)]) * np.linspace(1.15, 0.7, 16)[:, None, None]
+    return a.clip(0, 1)
+
+
+class Shot:
+    def __init__(self, lua, rect, k=2, sky=((0.29, 0.34, 0.36), (0.34, 0.32, 0.25))):
+        self.lua, self.k, (self.l, self.b, self.r, self.t) = lua, k, rect
+        self.w, self.h = round((self.r - self.l) * k), round((self.t - self.b) * k)
+        way = np.linspace(0, 1, self.h)[:, None, None]
+        self.px = np.array(sky[0]) * (1 - way) + np.array(sky[1]) * way + np.zeros((self.h, self.w, 3))
+        self.rect = lua.eval("RECT")
+        self.frames = []
+        for root in ("WorldFrame", "UIParent"): self.walk(lua.globals()[root], 1.0, 1.0)
+        for *_, f, alpha, scale in sorted(self.frames, key=lambda v: v[:3]): self.frame(f, alpha, scale)
+
+    def walk(self, f, alpha, scale):
+        if not f.shown: return
+        alpha, scale = alpha * (f.alpha or 1), scale * (f.scale or 1)
+        self.frames.append((STRATA.index(f.strata), f.level, len(self.frames), f, alpha, scale))
+        for c in f.kids.values():
+            if c.kids and c.kind not in ("Texture", "FontString"): self.walk(c, alpha, scale)
+
+    def frame(self, f, alpha, scale):
+        if f.bd:
+            box = self.rect(f)
+            if f.bdc: self.fill(box, list(f.bdc.values()), alpha)
+            if f.bdb and f.bd.edgeFile:
+                l, b, r, t = box
+                for part in ((l, b, r, b + scale), (l, t - scale, r, t), (l, b, l + scale, t), (r - scale, b, r, t)):
+                    self.fill(part, list(f.bdb.values()), alpha)
+        parts = [c for c in f.kids.values() if c.kind in ("Texture", "FontString") and c.shown]
+        for c in sorted(parts, key=lambda c: (LAYERS[c.layer or "ARTWORK"], c.kind == "FontString")):
+            if c.kind == "FontString": self.text(c, alpha * c.alpha, scale)
+            else: self.image(c, alpha * c.alpha)
+
+    def span(self, box):
+        l, b, r, t = box
+        return round((l - self.l) * self.k), round((self.t - t) * self.k), round((r - self.l) * self.k), round((self.t - b) * self.k)
+
+    def put(self, x0, y0, a, add=False):
+        h, w = a.shape[:2]
+        cx, cy = max(0, -x0), max(0, -y0)
+        a = a[cy:max(cy, min(h, self.h - y0)), cx:max(cx, min(w, self.w - x0))]
+        if not a.size: return
+        spot = self.px[y0 + cy:y0 + cy + a.shape[0], x0 + cx:x0 + cx + a.shape[1]]
+        spot[:] = spot + a[..., :3] * a[..., 3:] if add else spot * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]
+
+    def fill(self, box, color, alpha):
+        x0, y0, x1, y1 = self.span(box)
+        a = np.empty((max(1, y1 - y0), max(1, x1 - x0), 4))
+        a[:] = [*color[:3], (color[3] if len(color) > 3 else 1) * alpha]
+        self.put(x0, y0, a)
+
+    def image(self, t, alpha):
+        if t.rgba: return self.fill(self.rect(t), list(t.rgba.values()), alpha)
+        if not t.tex or t.mark: return
+        x0, y0, x1, y1 = self.span(self.rect(t))
+        if x1 <= x0 or y1 <= y0 or x1 - x0 > 4000: return
+        a = texture(t.tex)
+        l, r, top, low = t.tc.values() if t.tc else (0, 1, 0, 1)
+        H, W = a.shape[:2]
+        im = Image.fromarray((a * 255).astype("uint8"))
+        if l > r: im, l, r = im.transpose(Image.FLIP_LEFT_RIGHT), 1 - l, 1 - r
+        im = im.resize((x1 - x0, y1 - y0), Image.BILINEAR, box=(l * W, top * H, max(r * W, l * W + 0.01), max(low * H, top * H + 0.01)))
+        a = np.asarray(im, float) / 255
+        if t.grey: a[..., :3] = (a[..., :3] * [0.3, 0.59, 0.11]).sum(-1, keepdims=True)
+        if t.grad:
+            way, *c = t.grad.values()
+            c1, c2 = np.array(c[:4]), np.array(c[4:])
+            v = np.linspace(1, 0, a.shape[0])[:, None, None] if way == "VERTICAL" else np.linspace(0, 1, a.shape[1])[None, :, None]
+            a = a * (c1 * (1 - v) + c2 * v)
+        elif t.vc: a = a * np.array(list(t.vc.values()))
+        a[..., 3] *= alpha
+        self.put(x0, y0, a.clip(0, 1), t.blend == "ADD")
+
+    def text(self, t, alpha, scale):
+        if not t.text or not len(t.pts): return
+        base = tuple(t.tcol.values()) if t.tcol else (1, 1, 1)
+        runs, color = [], base
+        for piece in re.split(r"(\|c[0-9a-fA-F]{8}|\|r)", t.text):
+            if piece.startswith("|c"): color = tuple(int(piece[i:i + 2], 16) / 255 for i in (4, 6, 8))
+            elif piece == "|r": color = base
+            elif piece: runs.append((piece, color))
+        f = font(max(5, round(t.font * scale * self.k)))
+        width = sum(f.getlength(p) for p, _ in runs)
+        l, b, r, top = self.rect(t)
+        anchor = [p[1] for p in t.pts.values()][:1]
+        side = "L" if "LEFT" in anchor[0] else "R" if "RIGHT" in anchor[0] else "C"
+        if t.w and t.j: side = {"LEFT": "L", "RIGHT": "R"}.get(t.j, "C")
+        x = {"L": (l - self.l) * self.k, "R": (r - self.l) * self.k - width, "C": ((l + r) / 2 - self.l) * self.k - width / 2}[side]
+        y = (self.t - (b + top) / 2) * self.k
+        im = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        edge = max(1, round(0.8 * self.k * scale)) * (2 if t.outline == "THICKOUTLINE" else 1) if t.outline else 0
+        for p, c in runs:
+            d.text((x, y), p, font=f, anchor="lm", fill=tuple(int(v * 255) for v in c) + (255,), stroke_width=edge, stroke_fill=(0, 0, 0, 255))
+            x += f.getlength(p)
+        cut = im.getbbox()
+        if cut: self.put(cut[0], cut[1], np.asarray(im.crop(cut), float) / 255 * [1, 1, 1, alpha])
+
+    def save(self): return Image.fromarray((self.px.clip(0, 1) * 255).astype("uint8"))
+
+
+def crop(lua, name):
+    l, b, r, t = lua.eval("RECT")(lua.eval(name))
+    return l, b, r, t
+
+
+def join(images, cols, gap=6, back=(24, 25, 28)):
+    w, h = max(i.width for i in images), max(i.height for i in images)
+    rows = -(-len(images) // cols)
+    out = Image.new("RGB", (cols * (w + gap) - gap, rows * (h + gap) - gap), back)
+    for n, i in enumerate(images): out.paste(i, (n % cols * (w + gap), n // cols * (h + gap)))
+    return out
+
+
+SCENE = """
+UNITS.player.hp=21400 UNITS.player.max=26800 UNITS.player.pw=9100 UNITS.player.pmax=13000 UNITS.player.combat=true COMBO=3
+UNITS.target={guid="T",name="Przeciwnik",class="MAGE",player=true,hp=15200,max=24100,pw=9000,pmax=15000,ptype=0,level=80,react=2}
+CASTS.target={name="Kula ognia",from=NOW*1000-900,to=NOW*1000+60000}
+AURAS.targetHELPFUL={{name="A",icon="a1"},{name="B",icon="a2"},{name="C",icon="a5"}} AURAS.targetHARMFUL={{name="D",icon="a3",who="player",dur=20,ends=NOW+19},{name="E",icon="a4"}}
+fire("PLAYER_TARGET_CHANGED") for i=1,10 do _G["ShapeshiftButton"..i].shown=false _G["PetActionButton"..i].shown=false end
+"""
+
+
+def hud(themes):
+    lua = start()
+    lua.execute(SCENE)
+    shots = []
+    keys = lua.eval("#NS.themes") if themes else lua.eval("#NS.styles")
+    for i in range(1, keys + 1):
+        if themes: lua.execute(f'NS.UseSet(NS.themes[{i}],"both")')
+        else: lua.execute(f'NS.db.hud.style=NS.styles[{i}].key NS.ApplyHud()')
+        lua.execute('CASTS.target.from=NOW*1000-9000 CASTS.target.to=NOW*1000+6000 step(2.4)')
+        # kadr zalezy od ukladu, a kafelek ma zawsze ten sam rozmiar
+        kind = lua.eval("NS.StyleOf(NS.db.hud.style).kind")
+        w, h, y = (470, 390, 412) if kind == "side" else (650, 540, 330)
+        wide = 640 if themes else 330
+        im = Shot(lua, (682.5 - w / 2, y - h / 2, 682.5 + w / 2, y + h / 2), wide / w).save()
+        label = lua.eval(f"NS.themes[{i}].name" if themes else f"NS.styles[{i}].name")
+        ImageDraw.Draw(im).text((8, 5), label if themes else f"{i}. {label}", font=font(26 if themes else 18), fill=(255, 220, 90))
+        shots.append(im)
+    return shots
+
+
+def plates(themes):
+    lua = start()
+    lua.execute("""PLAYERS.P1="MAGE" UNITS.target={guid="P1",name="Frostina",class="MAGE",player=true,hp=62,max=100}
+    newPlate("Frostina",{x=-190,y=0,hp=14900,max=24000}) newPlate("Zlodziej",{x=0,y=0,hp=4200,max=12000,color={1,1,0},alpha=0.99}) newPlate("Lord Marrowgar",{x=210,y=8,hp=88,boss=true,alpha=0.99})
+    NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false
+    CASTS.target=nil step(0.2) log("SPELL_CAST_START","B1","Lord Marrowgar",0x800,nil,nil,0,9001,"Czar9001",1)""")
+    shots = []
+    keys = [i for i in range(1, lua.eval("#NS.styles") + 1) if lua.eval(f"NS.styles[{i}].kind") == "bar"] if not themes else range(1, lua.eval("#NS.themes") + 1)
+    for i in keys:
+        if themes: lua.execute(f'NS.UseSet(NS.themes[{i}],"both")')
+        else: lua.execute(f'NS.db.plates.style=NS.styles[{i}].key NS.ApplyPlates()')
+        lua.execute("""for _,id in ipairs{642,1719,118} do log("SPELL_AURA_APPLIED","P1","Frostina",0x400,"P1","Frostina",0x400,id,"Czar"..id,1,"BUFF") end
+        log("SPELL_CAST_START","B1","Lord Marrowgar",0x800,nil,nil,0,9001,"Czar9001",1) step(1)""")
+        im = Shot(lua, (365, 345, 1000, 450), 640 / 635 if themes else 1.4).save()
+        label = lua.eval(f"NS.themes[{i}].name" if themes else f"NS.styles[{i}].name")
+        if not themes: ImageDraw.Draw(im).text((8, 5), label, font=font(22), fill=(255, 220, 90))
+        shots.append(im)
+    return shots
+
+
+def window(page, before="", after=""):
+    lua = start()
+    lua.execute(f'step(0.2) for _,b in pairs(NS.bars) do b.shown=false end NS.hud.shown=false {before} NS.OpenPage("{page}") {after} step(2.6)')
+    l, b, r, t = crop(lua, "NS.options")
+    return Shot(lua, (l - 4, b - 4, r + 268, t + 4), 1.6).save()
+
+
+if __name__ == "__main__":
+    DOCS.mkdir(exist_ok=True)
+    if len(sys.argv) > 1:                   # python tools/preview.py strona plik.png [kod Lua]: jedna strona opcji
+        window(sys.argv[1], *sys.argv[3:]).save(sys.argv[2])
+        sys.exit()
+    join(hud(False), 7).save(DOCS / "style.png", optimize=True)
+    join(plates(False), 2).save(DOCS / "nameplates.png", optimize=True)
+    def stack(a, b):
+        out = Image.new("RGB", (a.width, a.height + b.height))
+        out.paste(a, (0, 0))
+        out.paste(b, (0, a.height))
+        return out
+    join([stack(a, b) for a, b in zip(hud(True), plates(True))], 4).save(DOCS / "zestawy.png", optimize=True)
+    wheel = "for _=1,%d do NS.options.scripts.OnMouseWheel(NS.options,-1) end"
+    join([window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
+          window("platestyle", 'NS.db.plates.style="dragon" NS.db.plates.look.mark="mark_blade" NS.db.plates.look.markColor={1,0.5,0.15} NS.ApplyPlates()', wheel % 6)], 1).save(DOCS / "opcje.png", optimize=True)

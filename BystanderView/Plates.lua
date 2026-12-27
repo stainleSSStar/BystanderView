@@ -21,7 +21,7 @@ local COLORS = {
 }
 local ORDER = { cc = 1, def = 2, off = 3, mine = 4, use = 5 }
 
-local cfg, me
+local cfg, look, me
 local plates, count = {}, 0                 -- wszystkie znane nameplate'y
 local spells = {}                           -- nazwa w jezyku klienta -> { kind, dur, cd, icon }
 local learned = {}                          -- id wlasnego debuffa -> czas trwania zmierzony w grze
@@ -194,24 +194,76 @@ end
 
 local function sizeIcon(f)
     ns.SizeIcon(f, cfg.icon, cfg.shadow)
-    f.time:SetFont(ns.FONT, max(8, floor(cfg.icon * 0.46)), "OUTLINE")
+    ns.SetFont(f.time, look, max(8, floor(cfg.icon * 0.46)))
+end
+
+-- Uklad nazwy i liczby. "inside": nazwa na pasku od lewej, wiec liczba ustepuje jej na prawo.
+local function shapeText(p, w, h)
+    local at = look.name == "inside" and "RIGHT" or look.valueAt
+    local edge = max(3, w * 0.03)
+    ns.SetFont(p.pct, look, max(8, h - 1))
+    p.pct:ClearAllPoints()
+    p.pct:SetPoint(at, p, at, at == "LEFT" and edge or at == "RIGHT" and -edge or 0, 0)
+    ns.SetFont(p.name, look, look.name == "inside" and max(8, h - 2) or look.nameSize)
+    p.name:ClearAllPoints()
+    if look.name == "inside" then
+        p.name:SetPoint("LEFT", p, "LEFT", edge, 0)
+        p.name:SetJustifyH("LEFT")
+        p.name:SetWidth(w * 0.68)
+        p.name:SetHeight(h)
+    else
+        p.name:SetPoint("BOTTOM", p, "TOP", 0, look.nameY)
+        p.name:SetJustifyH("CENTER")
+        p.name:SetWidth(w + 30)
+        p.name:SetHeight(look.nameSize + 1)
+    end
+    if look.name == "none" then p.name:Hide() else p.name:Show() end
+    if look.name == "top" then p.mist:Show() else p.mist:Hide() end
+    p.top = (look.name == "top" and look.nameY + look.nameSize + 5 or 7) + look.iconY      -- dol ikon
+end
+
+-- Ile miejsca po bokach paska zajmuja ozdoby ramki.
+local function wings(w)
+    local cast = ns.StyleOf(look.cast)
+    return w * ((ns.StyleOf(cfg.style).trim or cast and cast.trim) and 0.115 or 0.02)
+end
+
+-- Znacznik celu po obu stronach paska. Zwraca miejsce, ktore zajmuje razem z ozdobami.
+local function shapeMarks(p, w, h)
+    local side = wings(w) + 2
+    if look.mark == "none" then return side end
+    local size = h * 1.25 * look.markSize
+    for i, t in ipairs(p.marks) do
+        local left = i == 1
+        t:SetTexture(ns.MEDIA .. look.mark)
+        t:SetTexCoord(left and 0 or 1, left and 1 or 0, 0, 1)
+        t:SetVertexColor(look.markColor[1], look.markColor[2], look.markColor[3])
+        t:SetWidth(size)
+        t:SetHeight(size * 2)
+        t:ClearAllPoints()
+        t:SetPoint(left and "RIGHT" or "LEFT", p, left and "LEFT" or "RIGHT", (left and -1 or 1) * side, 0)
+    end
+    return side + size
 end
 
 local function shape(p)
     local w, h = cfg.width, cfg.height
     p:SetScale(cfg.scale)
+    p.zoom = nil
     p:SetWidth(w)
     p:SetHeight(h)
     p.health:Dress(cfg)
     p.cast:Dress(cfg)
     p.health:Shape(cfg.style, w, h, false, false)
-    p.cast:Shape(cfg.style, w, max(8, h * 0.8), false, false)
+    p.cast:Shape(look.cast ~= "same" and look.cast or cfg.style, w, max(6, h * look.third), false, false)
     p.cast:SetPoint("TOP", p, "BOTTOM", 0, -max(3, h * 0.3))
     ns.SizeIcon(p.spellBox, h * 2.1, cfg.shadow)
-    p.spellBox:SetPoint("TOPRIGHT", p, "TOPLEFT", -max(6, w * 0.12), 1)     -- miejsce na ozdoby ramki
+    p.side = max(6, shapeMarks(p, w, h) + 3)
+    p.spellBox:SetPoint("TOPRIGHT", p, "TOPLEFT", -p.side, 1)
+    if p.raid then p.raid:SetPoint("LEFT", p, "RIGHT", max(12, p.side), 0) end
     p.mist:SetAlpha(cfg.shadow * 0.6)
-    p.pct:SetFont(ns.FONT, max(8, h - 1), "OUTLINE")
-    p.name:SetWidth(w + 30)
+    shapeText(p, w, h)
+    ns.SetFont(p.spellName, look, max(8, floor(h * look.third * 0.8)))
     p.said = nil
     for _, f in ipairs(p.icons) do sizeIcon(f) end
     p.layout = nil
@@ -248,15 +300,17 @@ local function parts(p)
     top:SetAllPoints()
     top:SetFrameLevel(p:GetFrameLevel() + 4)
     p.name = ns.Text(top, 12, "CENTER", true)
-    p.name:SetPoint("BOTTOM", p, "TOP", 0, 4)
-    p.name:SetHeight(13)
     p.mist = top:CreateTexture(nil, "BACKGROUND")       -- miekki cien pod nazwa
     p.mist:SetTexture(ns.MEDIA .. "mist")
     p.mist:SetVertexColor(0, 0, 0)
     p.mist:SetPoint("CENTER", p.name, "CENTER", 0, -1)
     p.mist:SetHeight(20)
     p.pct = ns.Text(top, 10, "CENTER", true)
-    p.pct:SetPoint("CENTER")
+    p.marks = {}
+    for i = 1, 2 do
+        p.marks[i] = top:CreateTexture(nil, "ARTWORK")
+        p.marks[i]:Hide()
+    end
     p.icons = {}
 end
 
@@ -279,8 +333,8 @@ local function build(plate)
     parts(p)
     strata(p, "BACKGROUND")
     -- znak rajdowy zostaje oryginalny, tylko obok paska
+    p.raid = raid
     raid:ClearAllPoints()
-    raid:SetPoint("LEFT", p, "RIGHT", 12, 0)
     raid:SetWidth(20)
     raid:SetHeight(20)
     shape(p)
@@ -349,7 +403,7 @@ local function drawIcons(p, now)
         for i = 1, n do
             local f = p.icons[i]
             f:ClearAllPoints()
-            f:SetPoint("BOTTOM", p, "TOP", (i - (n + 1) / 2) * (cfg.icon + 4), 21)
+            f:SetPoint("BOTTOM", p, "TOP", (i - (n + 1) / 2) * (cfg.icon + look.iconGap), p.top)
         end
     end
 end
@@ -386,10 +440,11 @@ local function color(p)
     local class = cfg.classColor and p.isPlayer and p.guid and classOf[p.guid]
     local c = class and RAID_CLASS_COLORS[class]
     if c then return c.r, c.g, c.b end
-    if r > 0.99 and g < 0.01 and b < 0.01 then return 0.9, 0.2, 0.15 end
-    if r > 0.99 and g > 0.99 and b < 0.01 then return 1, 0.85, 0.2 end
-    if g > 0.99 and r < 0.01 and b < 0.01 then return 0.2, 0.8, 0.25 end
-    if b > 0.99 and r < 0.01 and g < 0.01 then return 0.3, 0.5, 1 end
+    local own = look.colors
+    if r > 0.99 and g < 0.01 and b < 0.01 then return unpack(own.enemy) end
+    if r > 0.99 and g > 0.99 and b < 0.01 then return unpack(own.neutral) end
+    if g > 0.99 and r < 0.01 and b < 0.01 then return unpack(own.friend) end
+    if b > 0.99 and r < 0.01 and g < 0.01 then return unpack(own.player) end
     return r, g, b
 end
 
@@ -397,6 +452,7 @@ local function drawCast(p, now)
     if not cfg.cast then p.cast:Hide() return end
     local name, icon, v, solid
     if p.fakes then
+        if p.quiet then p.cast:Hide() return end
         name, icon, v = "Testowy czar", "Interface\\Icons\\INV_Misc_QuestionMark", now / 3 % 1
     elseif p.target then
         local _
@@ -411,7 +467,7 @@ local function drawCast(p, now)
     end
     if not name then p.cast:Hide() return end
     p.cast:Value(v)
-    if solid then p.cast:Tint(0.6, 0.6, 0.65) else p.cast:Tint(1, 0.7, 0.15) end
+    p.cast:Tint(unpack(solid and look.colors.solid or look.colors.cast))
     p.spell:SetTexture(icon)
     p.spellName:SetText(name)
     p.cast:Show()
@@ -422,18 +478,46 @@ local function levelText(p)
     return plain(p.oldLevel:GetText()) .. (p.elite:IsShown() and "+" or "")
 end
 
+local function setValue(p, v, hp)
+    p.health:Value(v)
+    p.low = v < 0.2 and v > 0
+    local text = ""
+    if cfg.percent then
+        local pct = v < 0.995 and floor(v * 100 + 0.5) .. "%" or ""
+        text = look.value == "percent" and pct or look.value == "value" and ns.Short(hp) or ns.Short(hp) .. "  " .. pct
+    end
+    p.pct:SetText(text)
+end
+
+-- Cel: wiekszy, ze znacznikami i poswiata. Reszta przygasa, gdy cel jest wybrany.
+local function setTarget(p, now, on, others)
+    local zoom = cfg.scale * (on and look.big or 1) * (p.fit or 1)
+    if zoom ~= p.zoom then
+        p.zoom = zoom
+        p:SetScale(zoom)
+    end
+    p:SetAlpha(not on and others and look.fade or 1)
+    local marked = on and look.mark ~= "none"
+    if marked ~= p.marked then
+        p.marked = marked
+        for _, t in ipairs(p.marks) do if marked then t:Show() else t:Hide() end end
+    end
+    if on then
+        local c = look.markColor
+        p.health:Halo(c[1], c[2], c[3], cfg.fx and 0.8 + 0.2 * math.sin(now * 4) or 0.9)
+    end
+end
+
 local function update(p, now)
     p.label = plain(p.oldName:GetText())
     identify(p)
     local low, high = p.bar:GetMinMaxValues()
     local v = high > low and (p.bar:GetValue() - low) / (high - low) or 0
-    p.health:Value(v)
+    setValue(p, v, p.bar:GetValue())
     p.health:Tint(color(p))
-    p.pct:SetText(cfg.percent and v < 0.995 and floor(v * 100 + 0.5) .. "%" or "")
-    p.low = v < 0.2 and v > 0
     setName(p, (cfg.level and "|cff999999" .. levelText(p) .. "|r " or "") .. p.label)
+    setTarget(p, now, p.target, UnitExists("target"))
     if p.target then
-        p.health:Halo(1, 1, 1, cfg.fx and 0.8 + 0.2 * math.sin(now * 4) or 0.9)
         strata(p, "LOW")
         hideBlizzard(p)                     -- gra pokazuje wlasny pasek rzucania celu
     else
@@ -489,6 +573,7 @@ local function animate(p, now, elapsed)
     end
 end
 
+local samples = {}
 local acc, clean = 0, 0
 local function onUpdate(_, elapsed)
     local n = WorldFrame:GetNumChildren()
@@ -501,7 +586,9 @@ local function onUpdate(_, elapsed)
         for plate, p in pairs(plates) do
             if plate:IsShown() then animate(p, now, elapsed) end
         end
-        if ns.samplePlate:IsShown() then animate(ns.samplePlate, now, elapsed) end
+        for _, p in ipairs(samples) do
+            if p:IsShown() then animate(p, now, elapsed) end
+        end
     end
     acc = acc + elapsed
     if acc < 0.05 then return end
@@ -510,7 +597,13 @@ local function onUpdate(_, elapsed)
     for plate, p in pairs(plates) do
         if plate:IsShown() then update(p, now) end
     end
-    if ns.samplePlate:IsShown() then drawIcons(ns.samplePlate, now) drawCast(ns.samplePlate, now) end
+    for _, p in ipairs(samples) do
+        if p:IsShown() then
+            drawIcons(p, now)
+            drawCast(p, now)
+            if p.target then setTarget(p, now, true, true) end
+        end
+    end
     if clean > 30 then                      -- wygasle wpisy postaci, ktorych dawno nie widac
         clean = 0
         for guid, list in pairs(active) do
@@ -526,61 +619,72 @@ local function onUpdate(_, elapsed)
 end
 
 ---------------------------------------------------------------------------
--- Przyklad do trybu testowego i strony opcji
+-- Przyklady w oknie opcji: cel, ranny przeciwnik obok i boss z zagrozeniem
 ---------------------------------------------------------------------------
-local function sample()
-    local p = CreateFrame("Frame", nil, UIParent)
-    parts(p)
-    p.target = true
-    strata(p, "FULLSCREEN_DIALOG")
-    p:Hide()
-    return p
-end
+local SAMPLES = {
+    { name = "Przeciwnik", level = "80", class = "WARLOCK", hp = 0.62, max = 24100, y = 96, target = true,
+      icons = { { "cc", 118, 8 }, { "def", 642, 11 }, { "off", 1719, 9 }, { "mine", 172, 15 }, { "use", 42292, 95 } } },
+    { name = "Ghul", level = "79", hp = 0.17, max = 12600, y = -28, quiet = true, icons = { { "mine", 172, 6 } } },
+    { name = "Krol Lisz", level = "??", hp = 0.88, max = 17400000, y = -136, threat = true, icons = { { "off", 1719, 9 }, { "def", 642, 11 } } },
+}
 
-local function drawSample()
-    local p = ns.samplePlate
+local function drawSample(p, s, room)
     shape(p)
-    local c = RAID_CLASS_COLORS.WARLOCK
-    p.health:Value(0.62)
-    if cfg.classColor then p.health:Tint(c.r, c.g, c.b) else p.health:Tint(0.9, 0.2, 0.15) end
-    p.pct:SetText(cfg.percent and "62%" or "")
-    p.health:Halo(1, 1, 1, 0.9)
-    setName(p, (cfg.level and "|cff99999980|r " or "") .. "Przeciwnik")
+    -- pasek na srodku, po lewej ozdoby, znacznik i ikona czaru: calosc musi sie zmiescic
+    local half = cfg.width / 2 + p.side + cfg.height * 2.1 + 6
+    p.fit = math.min(1, room / 2 / (half * cfg.scale * (s.target and look.big or 1)))
+    p.zoom = nil
+    setTarget(p, 0, s.target, true)
+    local c = s.class and cfg.classColor and RAID_CLASS_COLORS[s.class]
+    if c then p.health:Tint(c.r, c.g, c.b) else p.health:Tint(unpack(look.colors.enemy)) end
+    setValue(p, s.hp, s.hp * s.max)
+    if s.threat and cfg.threat then p.health:Halo(1, 0.1, 0.05, 1) elseif not s.target then p.health:Halo() end
+    setName(p, (cfg.level and "|cff999999" .. s.level .. "|r " or "") .. s.name)
     local now = GetTime()
     p.fakes = {}
-    for i, s in ipairs({ { "cc", 118, 8 }, { "def", 642, 11 }, { "off", 1719, 9 }, { "mine", 172, 15 }, { "use", 42292, 95 } }) do
-        local icon = select(3, GetSpellInfo(s[2])) or "Interface\\Icons\\INV_Misc_QuestionMark"
-        p.fakes[i] = { kind = s[1], icon = icon, dur = s[3] * 1.6, ends = now + s[3], limit = now + 3600 }
+    for i, a in ipairs(s.icons) do
+        local icon = select(3, GetSpellInfo(a[2])) or "Interface\\Icons\\INV_Misc_QuestionMark"
+        p.fakes[i] = { kind = a[1], icon = icon, dur = a[3] * 1.6, ends = now + a[3], limit = now + 3600 }
+    end
+    p:ClearAllPoints()
+    p:SetPoint("CENTER", p:GetParent(), "CENTER", 0, s.y / p.zoom)
+    p:Show()
+end
+
+function ns.ShowSamples(panel)
+    if not ns.plates then return end
+    for i, s in ipairs(SAMPLES) do
+        local p = samples[i]
+        if not p then
+            p = CreateFrame("Frame", nil, panel)
+            parts(p)
+            p.target, p.quiet = s.target, s.quiet
+            samples[i] = p
+        end
+        drawSample(p, s, panel:GetWidth())
     end
 end
 
-function ns.ShowSample(parent, x, y)
-    if not ns.samplePlate then return end
-    ns.samplePlate:ClearAllPoints()
-    ns.samplePlate:SetPoint("CENTER", parent, "CENTER", x / cfg.scale, y / cfg.scale)
-    drawSample()
-    ns.samplePlate:Show()
-end
-
-function ns.HideSample()
-    if ns.samplePlate then ns.samplePlate:Hide() end
+function ns.HideSamples()
+    for _, p in ipairs(samples) do p:Hide() end
 end
 
 function ns.ApplyPlates()
-    if not ns.samplePlate then return end
+    if not ns.plates then return end
     cfg = ns.db.plates
+    look = cfg.look
     for _, p in pairs(plates) do shape(p) end
-    if ns.samplePlate:IsShown() then drawSample() end
+    if samples[1] and samples[1]:IsShown() then ns.ShowSamples(samples[1]:GetParent()) end
 end
 
 function ns.InitPlates()
     cfg, me = ns.db.plates, UnitGUID("player")
+    look = cfg.look
     for _, s in ipairs(ns.spells) do
         local name, _, icon = GetSpellInfo(s[1])
         if name then spells[name] = { kind = s[2], dur = s[3], cd = s[4], icon = icon } end
     end
-    ns.samplePlate = sample()
-    ns.plates, ns.auras = plates, active
+    ns.plates, ns.auras, ns.samples = plates, active, samples
     ns.On("COMBAT_LOG_EVENT_UNFILTERED", onLog)
     ns.On("PLAYER_TARGET_CHANGED", function() sync("target") end)
     ns.On("PLAYER_FOCUS_CHANGED", function() sync("focus") end)
