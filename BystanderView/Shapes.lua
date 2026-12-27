@@ -271,6 +271,21 @@ ns.styles = {
     { key = "orbvhs",         name = "Kule kaseta VHS",      kind = "orb", deep = true, trim = true, glow = "glitch" },
     { key = "orbsliced",      name = "Kule pociety obraz",   kind = "orb", deep = true, trim = true, glow = "glitch" },
     { key = "orbnosignal",    name = "Kule brak sygnalu",    kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "bluescreen",     name = "Niebieski ekran",      kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "cracked",        name = "Peknieta matryca",     kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "waveform",       name = "Zaklocona fala",       kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "badsector",      name = "Zly sektor",           kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "frozen",         name = "Zawieszone okna",      kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "sidebluescreen", name = "Luk niebieski ekran",  kind = "side", deep = true, trim = true, inner = 71, step = 38, glow = "glitch" },
+    { key = "sidecracked",    name = "Luk peknieta matryca", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidewaveform",   name = "Luk zaklocona fala",   kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidebadsector",  name = "Luk zly sektor",       kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch" },
+    { key = "sidefrozen",     name = "Luk zawieszone okna",  kind = "side", deep = true, trim = true, inner = 71, step = 38, glow = "glitch" },
+    { key = "orbbluescreen",  name = "Kule niebieski ekran", kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbcracked",     name = "Kule peknieta matryca", kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbwaveform",    name = "Kule zaklocona fala",  kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbbadsector",   name = "Kule zly sektor",      kind = "orb", deep = true, trim = true, glow = "glitch" },
+    { key = "orbfrozen",      name = "Kule zawieszone okna", kind = "orb", deep = true, trim = true, glow = "glitch" },
 }
 
 -- Do filtra na stronach stylow.
@@ -288,7 +303,9 @@ local FAMILY = {
         .. "terminal binary firewall aieye hacker sideterminal sidebinary sidefirewall sideaieye sidehacker "
         .. "orbterminal orbbinary orbfirewall orbaieye orbhacker "
         .. "critical datamosh vhs sliced nosignal sidecritical sidedatamosh sidevhs sidesliced sidenosignal "
-        .. "orbcritical orbdatamosh orbvhs orbsliced orbnosignal",
+        .. "orbcritical orbdatamosh orbvhs orbsliced orbnosignal "
+        .. "bluescreen cracked waveform badsector frozen sidebluescreen sidecracked sidewaveform sidebadsector sidefrozen "
+        .. "orbbluescreen orbcracked orbwaveform orbbadsector orbfrozen",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do

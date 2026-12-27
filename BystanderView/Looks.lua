@@ -243,6 +243,21 @@ ns.themes = {
     { name = "Brak sygnalu", hud = { style = "sidenosignal", look = { gradient = "none", pip = "pipsquare" } },
       plates = { style = "nosignal", look = { gradient = "none", mark = "mark_bracket", markColor = { 0.9, 0.9, 0.9 } } },
       chat = { style = "nosignal", accent = { 0.9, 0.9, 0.3 } } },
+    { name = "Niebieski ekran", hud = { style = "sidebluescreen", look = { gradient = "none", sat = 1.1, pip = "pipsquare", colors = { combo = { 0.85, 0.93, 1 } } } },
+      plates = { style = "bluescreen", look = { gradient = "none", sat = 1.1, mark = "mark_bracket", markColor = { 0.4, 0.65, 1 } } },
+      chat = { style = "bluescreen", accent = { 0.6, 0.8, 1 } } },
+    { name = "Peknieta matryca", hud = { style = "orbcracked", size = 260, look = { gradient = "light", blend = 0.2, cast = "cracked", pip = "pipgem", colors = { combo = { 0.6, 0.4, 1 } } } },
+      plates = { style = "cracked", look = { gradient = "light", blend = 0.2, mark = "mark_blade", markColor = { 0.8, 0.92, 1 } } },
+      chat = { style = "cracked", accent = { 0.7, 0.9, 1 } } },
+    { name = "Zaklocona fala", hud = { style = "sidewaveform", look = { gradient = "none", sat = 1.2, halo = "glow", pip = "pipbar", pipGap = 0, colors = { combo = { 0.25, 1, 0.45 } } } },
+      plates = { style = "waveform", look = { gradient = "none", sat = 1.2, mark = "mark_chevron", markColor = { 0.25, 1, 0.45 } } },
+      chat = { style = "waveform", accent = { 0.4, 1, 0.55 } } },
+    { name = "Zly sektor", hud = { style = "sidebadsector", look = { gradient = "none", pip = "pipsquare", colors = { combo = { 1, 0.25, 0.25 } } } },
+      plates = { style = "badsector", look = { gradient = "none", mark = "mark_arrow", markColor = { 0.2, 0.75, 1 } } },
+      chat = { style = "badsector", accent = { 0.35, 0.7, 1 } } },
+    { name = "Zawieszone okna", hud = { style = "orbfrozen", size = 260, look = { gradient = "none", cast = "frozen", pip = "pipsquare", colors = { combo = { 1, 0.2, 0.2 } } } },
+      plates = { style = "frozen", look = { gradient = "none", mark = "mark_arrow", markColor = { 0.85, 0.88, 0.95 } } },
+      chat = { style = "frozen", accent = { 0.6, 0.75, 1 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.
