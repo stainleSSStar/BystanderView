@@ -6,6 +6,7 @@ bit={band=function(a,b) local r,p=0,1 while a>0 and b>0 do if a%2==1 and b%2==1 
 function wipe(t) for k in pairs(t) do t[k]=nil end return t end
 function GetTime() return NOW end
 function InCombatLockdown() return LOCK end
+SHIFT=false function IsShiftKeyDown() return SHIFT end
 function trusted(f,...) TRUSTED=TRUSTED+1 local r={pcall(f,...)} TRUSTED=TRUSTED-1 if not r[1] then error(r[2],0) end return unpack(r,2,20) end
 
 local M={}

@@ -372,7 +372,7 @@ local function take(e)
         RegisterStateDriver(bar, "page", PAGES)
     end
     ns.AddElement({
-        key = e.key, name = e.name, page = "bars", default = e.default,
+        key = e.key, name = e.name, page = "bars", group = "bars", default = e.default,
         size = function() return bar:GetWidth() * db[e.key].scale, bar:GetHeight() * db[e.key].scale end,
         apply = function() apply(e) end,
         scale = function(delta)

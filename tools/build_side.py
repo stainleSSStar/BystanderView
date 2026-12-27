@@ -126,7 +126,7 @@ class Layer:
         (OUT / f"{name}.tga").write_bytes(head + px.tobytes())
 
 
-def make(c, key, outer, inner, across, light, trim, frame=None, back=0.07, gloss=0.4, spread=11, hole=None, dense=2):
+def make(c, key, outer, inner, across, light, trim, frame=None, back=0.07, gloss=0.4, spread=11, hole=None, dense=2, glow=None):
     """across: 0-1 w poprzek wypelnienia, od zewnatrz. c ma gestosc ramki, reszta jest dense razy rzadsza."""
     fill = inside(inner) if hole is None else inside(inner) * hole
     c.layer().add(WHITE, clip(1 - np.maximum(outer, 0) / spread) ** 2.2).write(key + "_s", dense * 2)
@@ -139,6 +139,10 @@ def make(c, key, outer, inner, across, light, trim, frame=None, back=0.07, gloss
     o.add(BLACK, inside(inner) * clip((across - 0.68) / 0.32) * 0.3)
     o.add(WHITE, inside(inner) * gloss * np.exp(-((across - 0.27) / 0.13) ** 2))
     o.write(key + "_o", dense)
+    if glow:
+        g = c.layer()
+        glow(g)
+        g.write(key + "_g", dense)
     r = c.layer()
     if frame is not None:
         ring = np.maximum(outer, -inner)
@@ -395,6 +399,32 @@ def sides():
     make(c, "bolt", outer4, inner4, clip(q4 / W), clip(0.6 + 0.5 * clip(1.1 - core)), bolt, gloss=0.0, back=0.05)
 
 
+def shell(c, key, outer, light, trim, frame, hole=64.0, glow=None):
+    """Kula o promieniu hole w srodku plotna 128x128 jednostek."""
+    X, Y = c.X, c.Y
+    D = np.hypot(X - 64, Y - 64)
+    inner = D - hole
+    c.layer().add(WHITE, clip(1 - np.maximum(outer, 0) / 9) ** 2.2).write(key + "_s", 4)
+    b = c.layer().add((0.01, 0.01, 0.012), inside(outer - 1.4) * np.where(inner < 0, 0.84, 1))
+    b.add(0.03 + 0.09 * clip(D / 64) ** 3, inside(inner) * 0.84).write(key + "_b", 2)
+    c.layer().add(clip(light), inside(inner)).write(key + "_f", 2)
+    o = c.layer().add(BLACK, inside(inner) * clip((D - 40) / 24) ** 2 * 0.62)
+    o.add(WHITE, inside(np.hypot((X - 64) / 1.5, (Y - 30) / 0.8) - 23, 26) * clip(1 - (Y - 8) / 48) * 0.5)
+    o.add(WHITE, inside(np.hypot((X - 45) / 1.3, Y - 28) - 5, 7) * 0.65)
+    o.add(WHITE, clip(1 - np.abs(D - 57) / 4) * clip((Y - 88) / 34) * 0.3)
+    o.write(key + "_o", 2)
+    if glow:
+        g = c.layer()
+        glow(g)
+        g.write(key + "_g", 2)
+    r = c.layer()
+    if frame is not None:
+        r.solid(np.maximum(outer, -inner), frame)
+        r.add(BLACK, inside(np.abs(inner) - 0.6, 1.2) * 0.7)
+    trim(r)
+    r.write(key + "_r")
+
+
 def orbs():
     c = Canvas(256, 256, 128, 128, 2)
     X, Y = c.X, c.Y
@@ -402,24 +432,6 @@ def orbs():
     ang = np.arctan2(Y - 64, X - 64)
     ball = lambda: 0.4 + 0.42 * clip(1 - np.hypot(X - 48, Y - 42) / 74) + 0.22 * clip((D - 40) / 24) ** 2
     swirl = 0.5 + 0.5 * np.sin(D * 0.16 + ang * 2 + 6 * c.noise(5, 5, 201))
-
-    def shell(key, outer, light, trim, frame, hole=64.0):
-        inner = D - hole
-        c.layer().add(WHITE, clip(1 - np.maximum(outer, 0) / 9) ** 2.2).write(key + "_s", 4)
-        b = c.layer().add((0.01, 0.01, 0.012), inside(outer - 1.4) * np.where(inner < 0, 0.84, 1))
-        b.add(0.03 + 0.09 * clip(D / 64) ** 3, inside(inner) * 0.84).write(key + "_b", 2)
-        c.layer().add(clip(light), inside(inner)).write(key + "_f", 2)
-        o = c.layer().add(BLACK, inside(inner) * clip((D - 40) / 24) ** 2 * 0.62)
-        o.add(WHITE, inside(np.hypot((X - 64) / 1.5, (Y - 30) / 0.8) - 23, 26) * clip(1 - (Y - 8) / 48) * 0.5)
-        o.add(WHITE, inside(np.hypot((X - 45) / 1.3, Y - 28) - 5, 7) * 0.65)
-        o.add(WHITE, clip(1 - np.abs(D - 57) / 4) * clip((Y - 88) / 34) * 0.3)
-        o.write(key + "_o", 2)
-        r = c.layer()
-        if frame is not None:
-            r.solid(np.maximum(outer, -inner), frame)
-            r.add(BLACK, inside(np.abs(inner) - 0.6, 1.2) * 0.7)
-        trim(r)
-        r.write(key + "_r")
 
     polar = lambda t: (np.cos(t), np.sin(t))
     # zlota: cztery klejnoty w oprawach
@@ -431,7 +443,7 @@ def orbs():
         for x, y in spots:
             r.solid(disc(X, Y, x, y, 5.4), (0.88, 0.08, 0.12), 0.4, 1.2, 0.8)
             r.add(WHITE, inside(disc(X, Y, x - 1.6, y - 1.9, 1.5), 1.4) * 0.85)
-    shell("orbgold", union(D - 71, *mounts, *small), ball(), gold, GOLD)
+    shell(c, "orbgold", union(D - 71, *mounts, *small), ball(), gold, GOLD)
 
     # demona: kolce i rogi
     thorns = [spike(X, Y, 64 + 66 * polar(t)[0], 64 + 66 * polar(t)[1], 12 * polar(t)[0], 12 * polar(t)[1], 5) for t in np.radians(range(15, 166, 25))]
@@ -440,7 +452,7 @@ def orbs():
         for d in thorns: r.solid(d, (0.55, 0.5, 0.5))
         for d in rogi: r.solid(d, (0.9, 0.8, 0.64))
         r.solid(gem(X, Y, 64, -4, 11, 9), (0.42, 0.36, 0.38)); r.jewel(X, Y, 64, -4, 5.4, 4.6, (1, 0.2, 0.05))
-    shell("orbdemon", union(D - 70.5, *thorns, *rogi), clip(ball() * (0.62 + 0.6 * swirl)), demon,
+    shell(c, "orbdemon", union(D - 70.5, *thorns, *rogi), clip(ball() * (0.62 + 0.6 * swirl)), demon,
           np.array([0.46, 0.38, 0.4])[None, None] * (0.7 + 0.6 * c.noise(40, 40, 205))[..., None])
 
     # runiczna: pierscien ze swiecacymi znakami
@@ -455,7 +467,7 @@ def orbs():
     def runic(r):
         r.add((0.3, 0.7, 1), clip(1 - marks / 3.4) ** 2 * inside(D - 76) * inside(64 - D) * 0.7)
         r.add((0.82, 0.96, 1), inside(marks - 0.45, 0.9))
-    shell("orbrune", D - 77, clip(ball() * (0.7 + 0.45 * swirl)), runic, np.array([0.42, 0.44, 0.54])[None, None] * (0.75 + 0.5 * c.noise(50, 50, 208))[..., None])
+    shell(c, "orbrune", D - 77, clip(ball() * (0.7 + 0.45 * swirl)), runic, np.array([0.42, 0.44, 0.54])[None, None] * (0.75 + 0.5 * c.noise(50, 50, 208))[..., None])
 
 
 def small():

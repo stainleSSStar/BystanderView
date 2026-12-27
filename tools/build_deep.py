@@ -101,9 +101,9 @@ class Layer:
 BLACK, WHITE = (0, 0, 0), (1, 1, 1)
 
 
-def make(key, outer, inner, light, back=0.075, back_a=0.88, over=None, frame=None, gloss=0.3, rim=0.35, spread=5.5, hole=None, trim=None, mask=1.0):
+def make(key, outer, inner, light, back=0.075, back_a=0.88, over=None, frame=None, gloss=0.3, rim=0.35, spread=5.5, hole=None, trim=None, mask=1.0, glow=None):
     """outer/inner: obrys z ramka i samo wypelnienie. frame: (kolor, jasnosc, sila) metalu miedzy nimi.
-    over rysuje na polysku, trim na ramce. mask przycina wszystkie warstwy."""
+    over rysuje na polysku, trim na ramce, glow na warstwie _g, ktora gra dodaje do obrazu i animuje. mask przycina wszystkie warstwy."""
     fill_a = inside(inner) if hole is None else inside(inner) * hole
     Layer().add(WHITE, clip(1 - np.maximum(outer, 0) / spread) ** 2.2).masked(mask).write(key + "_s", 2)
 
@@ -124,6 +124,10 @@ def make(key, outer, inner, light, back=0.075, back_a=0.88, over=None, frame=Non
     if over: over(o)
     o.masked(mask).write(key + "_o")
 
+    if glow:
+        g = Layer()
+        glow(g)
+        g.masked(mask).write(key + "_g")
     if frame is None and trim is None: return
     r = Layer()
     if frame is not None:

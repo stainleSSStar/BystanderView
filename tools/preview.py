@@ -205,6 +205,14 @@ def plates(themes):
     return shots
 
 
+def moving(what, style):
+    lua = start()
+    lua.execute(SCENE)
+    lua.execute(f"""NS.db.hud.style="{style}" NS.ApplyHud() NS.SetUnlocked(true,"{what}") step(1.9)
+    for _,f in ipairs(FRAMES) do if f.e and f.e.key=="{'target.power' if what == 'parts' else 'target.side'}" then click(f) end end step(0.1)""")
+    return Shot(lua, (150, 0, 1215, 768), 1).save()
+
+
 def window(page, before="", after=""):
     lua = start()
     lua.execute(f'step(0.2) for _,b in pairs(NS.bars) do b.shown=false end NS.hud.shown=false {before} NS.OpenPage("{page}") {after} step(2.6)')
@@ -217,7 +225,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:                   # python tools/preview.py strona plik.png [kod Lua]: jedna strona opcji
         window(sys.argv[1], *sys.argv[3:]).save(sys.argv[2])
         sys.exit()
-    join(hud(False), 7).save(DOCS / "style.png", optimize=True)
+    join(hud(False), 9).save(DOCS / "style.png", optimize=True)
     join(plates(False), 2).save(DOCS / "nameplates.png", optimize=True)
     def stack(a, b):
         out = Image.new("RGB", (a.width, a.height + b.height))
@@ -226,5 +234,6 @@ if __name__ == "__main__":
         return out
     join([stack(a, b) for a, b in zip(hud(True), plates(True))], 4).save(DOCS / "zestawy.png", optimize=True)
     wheel = "for _=1,%d do NS.options.scripts.OnMouseWheel(NS.options,-1) end"
-    join([window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
+    join([moving("main", "sidemech"), moving("parts", "sidemech")], 2).save(DOCS / "przesuwanie.png", optimize=True)
+    join([window("place", 'NS.ApplyHud()'), window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
           window("platestyle", 'NS.db.plates.style="dragon" NS.db.plates.look.mark="mark_blade" NS.db.plates.look.markColor={1,0.5,0.15} NS.ApplyPlates()', wheel % 6)], 1).save(DOCS / "opcje.png", optimize=True)

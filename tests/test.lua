@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 77)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 117)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 99") eq(cfg.style, "orbrune") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 117") eq(cfg.style, "orbplasma") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -216,12 +216,84 @@ h.scripts.OnDragStart(h) h:ClearAllPoints() h:SetPoint("TOPLEFT", UIParent, "TOP
 local pos = ns.db.pos.main eq(pos[1], "TOPLEFT") eq(pos[2], 50) eq(pos[3], -35) eq((RECT(ns.bars.main)), 50) h.scripts.OnDragStop(h) eq((RECT(h)), 50)
 handles.hud.scripts.OnDragStart(handles.hud) handles.hud:ClearAllPoints() handles.hud:SetPoint("CENTER", UIParent, "CENTER", 100, 50) step(0.1) handles.hud.scripts.OnDragStop(handles.hud) eq(ns.db.pos.hud[1], "CENTER") eq(ns.db.pos.hud[2], 100)
 h.scripts.OnMouseWheel(h, 1) eq(ns.db.bars.main.scale, 1.05) assert(math.abs(h.w - ns.bars.main.w * 1.05) < 0.1) local size = ns.db.hud.size handles.hud.scripts.OnMouseWheel(handles.hud, -1) eq(ns.db.hud.size, size - 10)
-handles.main.scripts.OnClick(handles.main) assert(ns.options.shown)
+handles.main.scripts.OnClick(handles.main, "RightButton") assert(ns.options.shown) ns.options:Hide()
 -- poczatek walki konczy tryb przesuwania
 handles.pet.scripts.OnDragStart(handles.pet) combat(true) assert(not ns.unlocked and not handles.main.shown) step(0.2) assert(not ns.bars.right.shown) combat(false) step(0.2) assert(not ns.sides.target.health.shown)
 SlashCmdList.BYSTANDERVIEW("reset") eq(next(ns.db.pos), nil) assert(select(2, RECT(ns.bars.main)) < 20)
 SlashCmdList.BYSTANDERVIEW("test") step(0.2) assert(ns.sides.target.health.shown) SlashCmdList.BYSTANDERVIEW("test") step(0.2) assert(not ns.sides.target.health.shown)
 SlashCmdList.BYSTANDERVIEW("pomoc")
+
+--== Polozenie: czesci HUD-a, X i Y, panel
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local function near(a, b, m) if math.abs(a - b) > 0.6 then error((m or "") .. " oczekiwano ~" .. b .. ", jest " .. a, 2) end end
+step(4) local cfg, t, p = ns.db.hud, ns.sides.target, ns.sides.player
+local panel = BystanderViewMovePanel
+SlashCmdList.BYSTANDERVIEW("czesci") assert(ns.unlocked) step(0.2)
+local handles = {} for _, f in ipairs(FRAMES) do if f.e then handles[f.e.key] = f end end
+local function apart(m) for k, h in pairs(handles) do for o, i in pairs(handles) do if k ~= o and h.shown and i.shown then local a, b, c, d = RECT(h) local e, f, g, j = RECT(i) assert(c <= e + 0.1 or a >= g - 0.1 or d <= f + 0.1 or b >= j - 0.1, m .. ": " .. k .. " zachodzi na " .. o) end end end end
+assert(handles["target.cast"].shown and handles["target.auras"].shown and not handles.main.shown and not handles.hud.shown and not handles["player.name"].shown)
+for _, s in ipairs(ns.styles) do cfg.style = s.key ns.ApplyHud() ns.RefreshHandles() apart(s.key) end
+-- kazda czesc w kazdym ukladzie idzie za mysza, a pozostale stoja
+local spots = { health = "health", power = "power", cast = "cast", castText = "castText", name = "name", hp = "hp", pw = "pw" }
+local function places() local r = {} for u, s in pairs(ns.sides) do for k in pairs(spots) do local x, y = s[k]:GetCenter() r[u .. "." .. k] = { x, y } end end return r end
+local follows = { health = "hp", power = "pw", cast = "castText" }
+ns.db.grid = false
+for _, style in ipairs({ "arcgold", "ring", "gold", "orbgold" }) do for _, scale in ipairs({ 1, 1.5 }) do
+    cfg.style, cfg.scale = style, scale ns.ApplyHud() ns.RefreshHandles()
+    for key in pairs(places()) do
+        local h, was = handles[key], places() local x, y = h:GetCenter()
+        if h.shown then
+            h.scripts.OnDragStart(h) h:ClearAllPoints() h:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x + 30, y - 45) step(0.05) h.scripts.OnDragStop(h)
+            local rides = ns.StyleOf(style).kind ~= "side" and follows[key:match("%.(.+)")]
+            for k, v in pairs(places()) do local on = k == key or rides and k == key:match("(.+)%.") .. "." .. rides near(v[1] - was[k][1], on and 30 or 0, style .. " " .. key .. " x " .. k) near(v[2] - was[k][2], on and -45 or 0, style .. " " .. key .. " y " .. k) end
+            ns.ResetPosition(key) eq(ns.db.pos[key], nil)
+        end
+    end
+end end
+cfg.style, cfg.scale = "gold", 1 ns.ApplyHud()
+-- cala strona zabiera ze soba wszystko, takze pole klikniecia
+local was, cx = places(), ns.clicks.target:GetCenter() ns.Shift("target.side", 80, 10) for k, v in pairs(places()) do near(v[1] - was[k][1], k:find("target") and 80 or 0, k) end near((ns.clicks.target:GetCenter()) - cx, 80) ns.Shift("target.health", 7, 0) near((ns.clicks.target:GetCenter()) - cx, 87)
+-- panel: wybor, przyciski, Shift, cofniecie, zmiana warstwy
+click(handles["target.power"]) eq(panel.name.text, "Cel: moc") eq(panel.x.text, "X: 0") click(panel.right) SHIFT = true click(panel.up) SHIFT = false eq(panel.x.text, "X: 1") eq(panel.y.text, "Y: 10") eq(ns.db.pos["target.power"][3], 10) click(panel.back) eq(ns.db.pos["target.power"], nil)
+click(panel.which) assert(handles.main.shown and handles["target.side"].shown and not handles["target.power"].shown and not panel.right.shown) click(handles.main) local left = RECT(ns.bars.main) click(panel.left) near((RECT(ns.bars.main)) - left, -1) near((RECT(handles.main)) - left, -1) click(panel.grid) eq(ns.db.grid, true)
+click(panel.done) assert(not ns.unlocked and not handles.main.shown and not panel.shown)
+-- opcje: X i Y od srodka ekranu, takze wpisane z klawiatury
+local function find(text) for _ = 1, 9 do ns.options.scripts.OnMouseWheel(ns.options, 1) end for _ = 1, 9 do for _, r in ipairs(ns.optionRows) do if r.shown and r.item.label:find(text, 1, true) then return r end end ns.options.scripts.OnMouseWheel(ns.options, -1) end error("brak wiersza " .. text) end
+SlashCmdList.BYSTANDERVIEW("reset") eq(next(ns.db.pos), nil)
+for _, e in ipairs(ns.elements) do
+    ns.OpenPage("place", e.key) local r = find("X  (") r.slider.scripts.OnMouseDown(r.slider, "RightButton") eq(POPUPS[#POPUPS], "BYSTANDERVIEW_NUMBER") StaticPopupDialogs.BYSTANDERVIEW_NUMBER.OnAccept({ editBox = { GetText = function() return "-120" end } }) near((ns.Where(e.key)), -120, e.key)
+    r = find("Y  (") click(r.more) click(r.more) local _, y = ns.Where(e.key) click(r.less) near(select(2, ns.Where(e.key)), y - 1, e.key)
+    local f = ns.bars[e.key] if f and e.key ~= "xp" then local l, b, rr = RECT(f) near((l + rr) / 2 - 1365 / 2, -120, e.key) end
+end
+find("Przywroc polozenie") click(find("Przywroc polozenie")) eq(next(ns.db.pos), nil)
+-- walka: zmiana czeka na jej koniec i niczego nie blokuje
+do local x = RECT(ns.clicks.target) local _, low = RECT(ns.bars.main) combat(true) ns.Shift("target.side", 50, 0) ns.Shift("main", 0, 50) near((RECT(ns.clicks.target)), x) combat(false) near((RECT(ns.clicks.target)), x + 50) local _, now = RECT(ns.bars.main) near(now, low + 50) end
+
+--== Strzala celu, swiatla i nazwy gry
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local cfg = ns.db.hud local p, t = ns.sides.player, ns.sides.target
+UNITS.target = { guid = "T1", name = "Wrog", hp = 50, max = 100, pw = 50, pmax = 100, level = 80, react = 2 } fire("PLAYER_TARGET_CHANGED")
+for _, style in ipairs({ "arrow", "orbgold" }) do
+    cfg.style, cfg.look.cast = style, "arrow" ns.ApplyHud() step(0.1) p.cast:Value(0.3) t.cast:Value(0.3)
+    for _, b in ipairs({ t.cast.trim, t.cast.back, t.cast.over }) do eq(b.tc[1], 1) eq(b.tc[2], 0) end eq(p.cast.trim.tc[1], 0)
+    -- oba rosna od lewej, tylko rysunek celu jest odbity
+    eq(t.cast.fill.pts[1][1], "TOPLEFT") eq(t.cast.fill.pts[1][4], p.cast.fill.pts[1][4]) eq(t.cast.fill.w, p.cast.fill.w) eq(t.cast.fill.tc[1], 1) eq(t.cast.fill.tc[2], 1 - p.cast.fill.tc[2])
+end
+cfg.style = "arrow" ns.ApplyHud() eq(t.health.fill.pts[1][1], "TOPRIGHT") eq(t.health.fill.tc[2], 0) eq(t.health.trim.tc[1], 1)
+-- swiatla: na calym pasku albo tylko na wypelnieniu, gasna przy stylu bez nich
+cfg.look.cast = "same" cfg.style = "mech" ns.ApplyHud() step(0.1) assert(p.health.lamps[1].shown and p.health.lamps[1].tex:find("mech_g") and p.health.lamps[1].blend == "ADD") eq(p.health.lamps[1].tc[2], 1)
+do local a, b, c, d = RECT(p.health.lamps[1]) local e, f, g, h = RECT(p.health.trim) assert(math.abs(a - e) < 0.1 and math.abs(b - f) < 0.1 and math.abs(c - g) < 0.1 and math.abs(d - h) < 0.1, "swiatla nie leza na ramce") end
+cfg.style = "saber" ns.ApplyHud() step(3) assert(math.abs(t.health.lamps[1].tc[1] - 0.5) < 0.05, t.health.lamps[1].tc[1]) cfg.look.shine = 0 step(0.1) assert(not t.health.lamps[1].shown) cfg.look.shine = 1
+cfg.fx = false ns.ApplyHud() step(0.1) assert(t.health.lamps[1].shown and t.health.lamps[1].alpha == 0.75) cfg.fx = true cfg.style = "gold" ns.ApplyHud() step(0.1) assert(not t.health.lamps[1].shown and not t.health.lamp)
+for _, s in ipairs(ns.styles) do cfg.style = s.key ns.ApplyHud() step(0.3) end
+-- gra co chwile przywraca nazwe, poziom i reszte: maja zniknac w nastepnej klatce, nie tylko u celu
+local a, b = newPlate("Wrog"), newPlate("Straznik", { alpha = 0.5 }) step(0.2)
+for _, f in ipairs({ a, b }) do
+    local q = ns.plates[f] for _, r in ipairs(q.blizzard) do r:SetAlpha(1) end q.oldName:Show() q.oldLevel:Show() q.oldName:SetWidth(100) step(0.05)
+    for _, r in ipairs(q.blizzard) do eq(r.alpha, 0) end assert(not q.oldName.shown and not q.oldLevel.shown and q.oldName.w < 1) assert(q.name.text:find(q.label) and #q.label > 3)
+end
 
 --== Opcje: kazdy przelacznik na kazdej stronie
 -- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11 } } } }
@@ -229,20 +301,20 @@ local ns = NS
 assert(ns.db.plates.style == "soft" and ns.db.plates.width == 130, "ustawienia z 1.0.0")
 step(4)
 local function sweep()
-    for _, page in ipairs({ "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do
+    for _, page in ipairs({ "place", "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 19 do
+            for _ = 0, 30 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 77 or 43), page .. n)
+            assert(n == (page == "style" and 117 or 63), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
                 local r = ns.optionRows[i]
-                if r.shown and r.item.func and not r.item.label:find("Przesuwaj") and not r.item.label:find("wiecej") then
+                if r.shown and r.item.func and not r.item.label:find("Przesuwaj") and not r.item.label:find("wiecej") and not r.item.label:find("mysza albo") then
                     if r.less.shown then click(r.less) step(0.05) click(r.more) click(r.more) click(r.less) else click(r) step(0.05) if vis(r) then click(r, "RightButton") end end
                     step(0.05)
                 end
@@ -326,7 +398,7 @@ local c = hud.look.colors.mana local before = c[1] r = find("Mana") click(r) ass
 click(find("Przywroc domyslny")) eq(hud.look.gloss, 1) eq(hud.style, "wing")
 -- strona stylow: osobny styl mocy, ponowny klik, filtr
 ns.OpenPage("style") click(ns.chips[2]) for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.kind, "side") end end click(ns.tiles[2]) eq(hud.look.power, ns.tiles[2].style.key) eq(hud.style, "wing") click(ns.tiles[2]) eq(hud.look.power, "same")
-click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 4)
+click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 6)
 -- podglad: wlasciwy dla strony, gasnie razem z oknem, miesci sie w panelu
 local function fits(f) local a, b, c, d = RECT(f) local e, g, h, i = RECT(ns.options.preview) assert(a >= e - 1 and b >= g - 1 and c <= h + 1 and d <= i + 1, "podglad wystaje") end
 for _, s in ipairs(ns.styles) do hud.style = s.key ns.ApplyHud() step(0.05) for _, u in pairs(ns.hudPreview.sides) do fits(u.health) fits(u.power) fits(u.cast) end end
@@ -337,5 +409,5 @@ ns.options:Hide() assert(not ns.samples[1].shown) ns.ApplyPlates() step(1) asser
 -- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false } } } }
 local ns = NS
 assert(not ns.hud and not ns.plates and not ns.bars.main) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
-newPlate("X") step(1) for _, page in ipairs({ "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do ns.OpenPage(page) step(0.1) end
+newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "general" }) do ns.OpenPage(page) step(0.1) end
 SlashCmdList.BYSTANDERVIEW("styl 2") SlashCmdList.BYSTANDERVIEW("ruch") SlashCmdList.BYSTANDERVIEW("test") SlashCmdList.BYSTANDERVIEW("reset")

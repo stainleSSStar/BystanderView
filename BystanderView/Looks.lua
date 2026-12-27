@@ -11,6 +11,7 @@ ns.LOOK = {
     sat = 1, bright = 1,                                        -- nasycenie i jasnosc kolorow
     gloss = 1, back = 1, tone = 0.12,                           -- polysk, tlo, kolor pustej czesci
     frame = "own", frameColor = { 0.55, 0.75, 1 }, trim = 1,    -- ramka: own, tint, bar
+    shine = 1,                                                  -- swiatla ozdob w stylach, ktore je maja
     halo = "style",                                             -- style, shadow, glow
     ghost = true, ghostColor = { 1, 0.86, 0.7 }, spark = 0.5, pulse = true, sweep = 4.5,
     face = "arial", outline = "thin",
@@ -98,6 +99,22 @@ ns.themes = {
       plates = { style = "gold", look = { mark = "mark_gem", markColor = { 1, 0.8, 0.35 } } } },
     { name = "Minimalizm", hud = { style = "pixel", look = { gradient = "none", gloss = 0, sweep = 0, spark = 0.25, health = 0.75, second = 0.6, third = 0.7, pip = "pipsquare", pipSize = 16 } },
       plates = { style = "pixel", height = 9, shadow = 0.5, look = { gradient = "none", gloss = 0, sweep = 0, spark = 0.25, mark = "mark_arrow", nameSize = 11 } } },
+    { name = "Neonowa ulica", hud = { style = "sideneon", look = { gradient = "color", color2 = { 1, 0.3, 0.8 }, blend = 0.4, sat = 1.3, halo = "glow", cast = "sideglitch", pip = "pipbar", pipGap = 0 } },
+      plates = { style = "neonsign", height = 13, look = { gradient = "color", color2 = { 1, 0.35, 0.8 }, blend = 0.35, sat = 1.3, mark = "mark_chevron", markColor = { 1, 0.3, 0.8 } } } },
+    { name = "Haker", hud = { style = "sidedata", look = { gradient = "none", halo = "glow", cast = "sidecircuit", pip = "pipsquare", colors = { combo = { 0.4, 1, 0.55 } } } },
+      plates = { style = "data", look = { gradient = "none", halo = "glow", cast = "circuit", mark = "mark_bracket", markColor = { 0.45, 1, 0.6 } } } },
+    { name = "Hologram", hud = { style = "sideholo", look = { gradient = "light", blend = 0.3, back = 0.7, halo = "glow", power = "sidehud", pip = "pipbar", pipGap = 0 } },
+      plates = { style = "holo", look = { gradient = "light", blend = 0.3, back = 0.7, mark = "mark_bracket", markColor = { 0.4, 0.95, 1 } } } },
+    { name = "Mecha", hud = { style = "sidemech", look = { cast = "sidereactor", pip = "pipsquare" } },
+      plates = { style = "mech", look = { cast = "reactor", mark = "mark_chevron", markColor = { 1, 0.6, 0.2 } } } },
+    { name = "Miecze swietlne", hud = { style = "sidesaber", look = { gradient = "none", sat = 1.3, halo = "glow", pip = "pip" } },
+      plates = { style = "saber", look = { gradient = "none", sat = 1.3, halo = "glow", mark = "mark_arrow", markColor = { 0.7, 0.85, 1 } } } },
+    { name = "Feniks", hud = { style = "sidephoenix", look = { gradient = "color", color2 = { 1, 0.75, 0.2 }, blend = 0.35, pip = "pipdrop", face = "friz" } },
+      plates = { style = "phoenix", look = { gradient = "color", color2 = { 1, 0.8, 0.25 }, blend = 0.35, mark = "mark_blade", markColor = { 1, 0.6, 0.15 } } } },
+    { name = "Pustka", hud = { style = "sidevoid", look = { gradient = "color", color2 = { 0.65, 0.3, 1 }, blend = 0.4, halo = "glow", pip = "pipskull", colors = { combo = { 0.75, 0.4, 1 } } } },
+      plates = { style = "void", look = { gradient = "color", color2 = { 0.65, 0.3, 1 }, blend = 0.35, halo = "glow", mark = "mark_gem", markColor = { 0.8, 0.4, 1 } } } },
+    { name = "Kule plazmy", hud = { style = "orbplasma", size = 260, look = { cast = "plasma", halo = "glow", pip = "pip" } },
+      plates = { style = "plasma", look = { halo = "glow", mark = "mark_gem", markColor = { 0.75, 0.55, 1 } } } },
     { name = "Mgla", hud = { style = "mistbar", look = { gradient = "light", blend = 0.25, tone = 0.2 } },
       plates = { style = "mistbar", look = { gradient = "light", blend = 0.25, tone = 0.2, big = 1.1, fade = 0.8 } } },
 }

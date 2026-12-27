@@ -51,6 +51,7 @@ if __name__ == "__main__":
         ends = ("_f", "_b", "_o", "_s") + (("_r",) if "trim = true" in rest else ())
         assert {key + e for e in ends} <= media, f"brak tekstury {key}"
         assert "trim = true" in rest or key + "_r" not in media, f"nieuzywana ramka {key}"
+        assert ("glow = " in rest) == (key + "_g" in media), f"swiatla {key}"
     text = (ADDON / "Options.lua").read_text() + (ADDON / "Looks.lua").read_text()
     for key in set(re.findall(r'"(pip\w*)"', text)) - {"pipSize", "pipGap"}:
         assert {key + e for e in ("_f", "_b", "_o", "_s")} <= media, f"brak tekstury {key}"

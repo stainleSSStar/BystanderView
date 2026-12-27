@@ -7,6 +7,8 @@ local ADDON, ns = ...
 -- Wymiary w pikselach tekstury o wysokosci 256: inner = dokad siega rysunek od strony postaci,
 -- step = o ile odsuwa sie kolejny pasek. grow = pierscienie rosna zamiast sie odsuwac.
 -- aura = cien przyjmuje kolor paska i swieci. trim = ramka z ozdobami w osobnej teksturze _r.
+-- glow = swiatla w teksturze _g: pulse (oddech), flicker (migotanie neonu), run (biegnacy impuls).
+-- lit = swiatla widac tylko na wypelnionej czesci.
 ns.styles = {
     { key = "arc",        name = "Luk",             kind = "side", inner = 67,  step = 21 },
     { key = "arcthin",    name = "Luk cienki",      kind = "side", inner = 57,  step = 12 },
@@ -87,6 +89,47 @@ ns.styles = {
     { key = "orbgold",    name = "Zlote kule",      kind = "orb", deep = true, trim = true },
     { key = "orbdemon",   name = "Kule demona",     kind = "orb", deep = true, trim = true },
     { key = "orbrune",    name = "Runiczne kule",   kind = "orb", deep = true, trim = true },
+    -- 1.3.0: cyberpunk i efektowne, patrz tools/build_neon.py
+    { key = "glitch",       name = "Glitch",           kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "circuit",      name = "Obwod",            kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "holo",         name = "Hologram",         kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "hexgrid",      name = "Plaster",          kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "neonsign",     name = "Podwojny neon",    kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "plasma",       name = "Plazma",           kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "reactor",      name = "Reaktor",          kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "data",         name = "Strumien danych",  kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "scope",        name = "Celownik",         kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "saber",        name = "Miecz swietlny",   kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "prism",        name = "Pryzmat",          kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "mech",         name = "Mecha",            kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "vortex",       name = "Wir",              kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "comet",        name = "Kometa",           kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "rail",         name = "Dzialo szynowe",   kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "equalizer",    name = "Korektor",         kind = "bar", deep = true, glow = "pulse", lit = true },
+    { key = "spear",        name = "Wlocznia",         kind = "bar", deep = true, trim = true },
+    { key = "web",          name = "Pajeczyna",        kind = "bar", deep = true, trim = true },
+    { key = "phoenix",      name = "Feniks",           kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "void",         name = "Pustka",           kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "sideneon",     name = "Neonowy luk",      kind = "side", deep = true, trim = true, inner = 71, step = 28, glow = "flicker" },
+    { key = "sidecircuit",  name = "Luk obwodowy",     kind = "side", deep = true, trim = true, inner = 72, step = 36, glow = "run" },
+    { key = "sideholo",     name = "Luk hologram",     kind = "side", deep = true, trim = true, inner = 72, step = 36, glow = "flicker" },
+    { key = "sidehex",      name = "Luk plaster",      kind = "side", deep = true, trim = true, inner = 69, step = 26, glow = "pulse", lit = true },
+    { key = "sideplasma",   name = "Luk plazmowy",     kind = "side", deep = true, trim = true, inner = 68, step = 27, glow = "pulse", lit = true },
+    { key = "sidereactor",  name = "Luk reaktora",     kind = "side", deep = true, trim = true, inner = 69, step = 31, glow = "pulse" },
+    { key = "sidedata",     name = "Luk danych",       kind = "side", deep = true, trim = true, inner = 67, step = 28, glow = "run", lit = true },
+    { key = "sidesaber",    name = "Miecze swietlne",  kind = "side", deep = true, trim = true, inner = 75, step = 23, glow = "pulse", lit = true },
+    { key = "sideprism",    name = "Teczowy luk",      kind = "side", deep = true, trim = true, inner = 70, step = 28, glow = "run" },
+    { key = "sidemech",     name = "Luk mecha",        kind = "side", deep = true, trim = true, inner = 77, step = 33, glow = "pulse" },
+    { key = "sidevoid",     name = "Luk pustki",       kind = "side", deep = true, trim = true, inner = 74, step = 35, glow = "pulse" },
+    { key = "sidephoenix",  name = "Skrzydla feniksa", kind = "side", deep = true, trim = true, inner = 84, step = 38, glow = "pulse" },
+    { key = "sidehud",      name = "Interfejs",        kind = "side", deep = true, trim = true, inner = 74, step = 33, glow = "run" },
+    { key = "sidegauge",    name = "Zegar",            kind = "side", deep = true, trim = true, inner = 73, step = 34, glow = "pulse" },
+    { key = "sidedna",      name = "DNA",              kind = "side", deep = true, trim = true, inner = 72, step = 29, glow = "run" },
+    { key = "sidechain",    name = "Lancuch",          kind = "side", deep = true, trim = true, inner = 70, step = 26 },
+    { key = "sideglitch",   name = "Luk glitch",       kind = "side", deep = true, trim = true, inner = 72, step = 33, glow = "flicker" },
+    { key = "sideequalizer", name = "Luk korektor",     kind = "side", deep = true, trim = true, inner = 73, step = 33, glow = "pulse", lit = true },
+    { key = "orbcyber",     name = "Cyber kule",       kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbplasma",    name = "Kule plazmy",      kind = "orb", deep = true, trim = true, glow = "pulse", lit = true },
 }
 
 function ns.StyleOf(key)
@@ -133,6 +176,7 @@ local HALO = { orb = { 0.125, 0.125 }, pillar = { 0.5, 0.0625 }, pillarcell = { 
 local SIDE_HALO, BAR_HALO, PIP_HALO = { 0.125, 0.0625 }, { 0.0625, 0.5 }, { 0.5, 0.5 }
 local DEEP_BAR, DEEP_SIDE = { 24 / 208, 0.5 }, { 24 / 208, 24 / 208 }
 local SWEEP = { 0.13, 0.11, 0.09, 0.07, 0.05, 0.03, 0.012 }    -- polowy szerokosci nalozonych pasow odblasku
+local RUN = { 0.15, 0.125, 0.1, 0.075, 0.05, 0.025 }           -- to samo dla impulsu biegnacego po swiatlach
 local LASTS = 1.1                               -- jak dlugo przebiega odblask
 local HOLD, DRAIN = 0.35, 0.7                   -- slad po stracie: ile czeka i jak szybko znika
 
@@ -146,13 +190,14 @@ local function place(f, t, a, b)
         t:SetPoint("BOTTOMLEFT", -f.px, a * H - f.py)
         t:SetWidth(W)
         t:SetHeight((b - a) * H)
-        t:SetTexCoord(f.flip and 1 or 0, f.flip and 0 or 1, 1 - b, 1 - a)
+        t:SetTexCoord(f.art and 1 or 0, f.art and 0 or 1, 1 - b, 1 - a)
     else
         local x = a * W - f.px
         t:SetPoint(f.flip and "TOPRIGHT" or "TOPLEFT", f.flip and -x or x, f.py)
         t:SetWidth((b - a) * W)
         t:SetHeight(H)
-        t:SetTexCoord(f.flip and b or a, f.flip and a or b, 0, 1)
+        if f.flip then a, b = 1 - b, 1 - a end          -- od lewej strony paska
+        t:SetTexCoord(f.art and 1 - a or a, f.art and 1 - b or b, 0, 1)
     end
 end
 
@@ -165,19 +210,21 @@ local function slice(f, t, a, b, alpha)
     t:Show()
 end
 
--- up: rosnie od dolu, w innym razie w bok. flip: odbicie dla prawej strony.
-function Bar:Shape(tex, w, h, up, flip)
+-- up: rosnie od dolu, w innym razie w bok. flip: odbicie dla prawej strony razem z kierunkiem
+-- wypelniania. mirror: odbity tylko rysunek, pasek dalej rosnie w prawo.
+function Bar:Shape(tex, w, h, up, flip, mirror)
     local style = ns.StyleOf(tex)
     local deep, kind = style and style.deep, style and style.kind
     local halo = not style and PIP_HALO or deep and (kind == "bar" and DEEP_BAR or DEEP_SIDE)
         or HALO[tex] or kind == "bar" and BAR_HALO or SIDE_HALO
     self.w, self.h, self.up, self.flip, self.style = w, h, up, flip, style
+    self.art = flip or mirror
     self.inset = deep and 24 / 256 or 4 / (tex == "orb" and 128 or not style and 32 or 256)
     self.px, self.py = deep and w * halo[1] or 0, deep and h * halo[2] or 0
     self.hx, self.hy = w * halo[1], h * halo[2]
     self:SetWidth(w)
     self:SetHeight(h)
-    local l, r = flip and 1 or 0, flip and 0 or 1
+    local l, r = self.art and 1 or 0, self.art and 0 or 1
     for ending, t in pairs({ _b = self.back, _o = self.over, _r = self.trim }) do
         -- brakujacy plik zostawilby poprzednia teksture, stad jawne czyszczenie
         t:SetTexture((ending ~= "_r" or style and style.trim) and ns.MEDIA .. tex .. ending or nil)
@@ -193,6 +240,7 @@ function Bar:Shape(tex, w, h, up, flip)
     if self.lights then
         for _, t in ipairs(self.lights) do t:SetTexture(ns.MEDIA .. tex .. "_f") end
     end
+    self:Lamp(style and style.glow and ns.MEDIA .. tex .. "_g")
     self.mode, self.tint = nil, nil
     self:Halo()
     self:Paint()
@@ -217,6 +265,73 @@ function Bar:Value(p)
         self.fill:Show()
     end
     self:Empty()
+    if not self.fx then self:Shine() end
+end
+
+-- Swiatla ozdob: osobna ramka, bo musza lezec nad ramka paska. Dalsze tekstury to biegnacy impuls.
+function Bar:Lamp(file)
+    if file and not self.lamps then
+        local front = CreateFrame("Frame", nil, self)
+        front:SetAllPoints()
+        front:SetFrameLevel(self:GetFrameLevel() + 1)
+        self.lamps = {}
+        for i = 1, 1 + #RUN do
+            self.lamps[i] = front:CreateTexture(nil, "ARTWORK")
+            self.lamps[i]:SetBlendMode("ADD")
+        end
+    end
+    self.lamp = file
+    if not self.lamps then return end
+    for _, t in ipairs(self.lamps) do
+        t:SetTexture(file or nil)
+        t:Hide()
+    end
+    self:Lampshade()
+end
+
+-- Swiatla ida za kolorem ramki wybranym w opcjach.
+function Bar:Lampshade()
+    if not self.lamp then return end
+    local look = self.look
+    local c = look.frameColor
+    for _, t in ipairs(self.lamps) do
+        t:SetDesaturated(look.frame ~= "own" and 1 or nil)
+        if look.frame == "tint" then t:SetVertexColor(c[1], c[2], c[3])
+        elseif look.frame == "bar" then t:SetVertexColor(self.r or 1, self.g or 1, self.b or 1)
+        else t:SetVertexColor(1, 1, 1) end
+    end
+    if not self.fx then self:Shine() end                -- po kolorze, bo kolor moze przywrocic pelne krycie
+end
+
+-- now: czas dla animacji, bez niego swiatlo jest stale
+function Bar:Shine(now)
+    if not self.lamp then return end
+    local how, power, top = self.style.glow, self.look.shine, 1
+    if self.style.lit then top = self.inset + (self.value or 0) * (1 - 2 * self.inset) end
+    local a = 0.75
+    if now and how == "pulse" then a = 0.65 + 0.35 * sin(now * 2.4)
+    elseif now and how == "flicker" then a = sin(now * 23) + sin(now * 37.7) + sin(now * 5.1) > 1.9 and 0.25 or 0.9 + 0.1 * sin(now * 11)
+    elseif now and how == "run" then a = 0.4 end
+    local still = self.lamps[1]
+    a = a * power
+    if a <= 0.01 or top <= self.inset + 0.002 then
+        for _, t in ipairs(self.lamps) do t:Hide() end
+        return
+    end
+    place(self, still, 0, top)
+    still:SetAlpha(a)
+    still:Show()
+    local at = now and how == "run" and now * 0.55 % 1.3 - 0.15 or 2
+    for i, half in ipairs(RUN) do
+        local t, from, to = self.lamps[1 + i], max(0, at - half), min(top, at + half)
+        if to - from > 0.002 then
+            place(self, t, from, to)
+            t:SetAlpha(power * 0.17)
+            t:Show()
+        else
+            t:Hide()
+        end
+    end
 end
 
 -- Nasycenie i jasnosc z opcji.
@@ -264,6 +379,7 @@ function Bar:Paint()
     if look.frame == "bar" then
         self.trim:SetVertexColor(r, g, b)
         self.trim:SetAlpha(look.trim)
+        self:Lampshade()
     end
     if self.mode == "aura" then self.halo:SetVertexColor(r, g, b, 0.85 * self.shade) end
 end
@@ -299,6 +415,7 @@ function Bar:Dress(cfg)
         self.trim:SetVertexColor(1, 1, 1)
     end
     self.trim:SetAlpha(look.trim)
+    self:Lampshade()
     if self.fx and not self.lights then
         self.lights = {}
         for i = 1, 3 + #SWEEP do                -- 1 slad, 2 krawedz, 3 puls, dalej odblask
@@ -346,6 +463,7 @@ function Bar:Animate(now, elapsed, low, sweep)
             self:Empty()
         end
     end
+    self:Shine(now)
     slice(self, l[2], max(0, v - 0.022), v, v < 0.995 and look.spark or 0)
     slice(self, l[3], 0, v, low and look.pulse and 0.22 + 0.22 * sin(now * 7) or 0)
     local at = sweep and look.sweep > 0 and (now % look.sweep) / LASTS or 2

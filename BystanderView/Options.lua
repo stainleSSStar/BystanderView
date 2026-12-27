@@ -13,6 +13,7 @@ local copyFrom = 1
 local part, filter = "style", 1     -- na stronach stylow: ktory pasek zmieniamy i co pokazac
 local setFor, setAt = "both", 1     -- na stronie zestawow: dokad wczytac i ktory wlasny
 local peek = "hud"                  -- podglad na stronie zestawow
+local group, spot = "bars", "main"  -- na stronie polozenia: lista i element
 
 ---------------------------------------------------------------------------
 -- Opisy wierszy
@@ -53,6 +54,23 @@ local function number(t, key, label, low, high, step, after, fmt)
         return true
     end
     function item.func(delta) item.set(t[key] + delta * step) end
+    function item.typed(v) item.set(fmt == true and v / 100 or v) end
+    return item
+end
+
+-- X i Y elementu: srodek elementu wzgledem srodka ekranu, dla czesci HUD-a przesuniecie od miejsca ze stylu.
+local function axis(key, up)
+    local far, high = ns.Reach(key)
+    local x, y = ns.Where(key)
+    local v, top = up and y or x, up and high or far
+    local item = { label = up and "Y  (w gore)" or "X  (w prawo)", kind = "number", low = -top, high = top,
+        at = (v + top) / (2 * top), text = ("%d"):format(floor(v + 0.5)) }
+    function item.func(delta) return ns.Shift(key, up and 0 or delta, up and delta or 0) end
+    function item.set(to)
+        local x, y = ns.Where(key)
+        return item.func(to - (up and y or x))
+    end
+    item.typed = item.set
     return item
 end
 
@@ -84,6 +102,7 @@ local RELOAD = "Zmiana modulow dziala po przeladowaniu interfejsu."
 -- Strony
 ---------------------------------------------------------------------------
 local PAGES = {
+    { key = "place", name = "Polozenie" },
     { key = "sets", name = "Zestawy" },
     { key = "style", name = "Style HUD-a" },
     { key = "hudlook", name = "Wyglad HUD-a" },
@@ -95,6 +114,61 @@ local PAGES = {
     { key = "general", name = "Ogolne" },
 }
 local build = {}
+
+---------------------------------------------------------------------------
+-- Polozenie
+---------------------------------------------------------------------------
+local function unlock(what)
+    ns.SetUnlocked(true, what)
+    if ns.unlocked then win:Hide() end
+end
+
+function build.place()
+    local out = {
+        head("Mysza"),
+        button("Przesuwaj paski akcji, HUD i ramki", function() unlock() end),
+    }
+    local function add(item) out[#out + 1] = item end
+    if ns.hud then add(button("Przesuwaj czesci HUD-a osobno", function() unlock("parts") end)) end
+    add(check(ns.db, "grid", "Przyciagaj do siatki co 5 pikseli"))
+    add(head("Dokladnie, w pikselach"))
+    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD i ramki" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
+    local lists = {}
+    for _, e in ipairs(ns.elements) do
+        if not lists[e.group] then lists[e.group] = {} end
+        table.insert(lists[e.group], { e.key, e.name })
+    end
+    for _, g in ipairs(names) do
+        if lists[g[1]] then groups[#groups + 1] = g end
+    end
+    if #groups == 0 then return { note("Wszystkie moduly sa wylaczone, patrz strona Ogolne.") } end
+    if not lists[group] then group = groups[1][1] end
+    local list, found = lists[group], nil
+    for _, v in ipairs(list) do found = found or v[1] == spot end
+    if not found then spot = list[1][1] end
+    local choice = { group = group, spot = spot }
+    add(pick(choice, "group", "Pokaz", groups, function() group = choice.group end))
+    add(pick(choice, "spot", "Element", list, function() spot = choice.spot end))
+    add(axis(spot))
+    add(axis(spot, true))
+    for _, e in ipairs(ns.elements) do
+        if e.key == spot then
+            if e.scale then
+                add(button("Wieksze", function() e.scale(1) end))
+                add(button("Mniejsze", function() e.scale(-1) end))
+            end
+            if e.off and e.off() then add(note("Ten element jest teraz wylaczony na stronie HUD.")) end
+        end
+    end
+    add(button("Cofnij polozenie tego elementu", function() ns.ResetPosition(spot) end))
+    if group == "player" or group == "target" then
+        add(note("Napisy na poziomych paskach i kulach ida razem z paskiem."))
+        add(note("Klikanie postaci: na lukach przy liczbie zycia, inaczej na pasku zycia."))
+    end
+    add(head("Wszystko"))
+    add(button("Przywroc polozenie wszystkich elementow", ns.ResetPositions))
+    return out
+end
 
 ---------------------------------------------------------------------------
 -- Zestawy
@@ -171,6 +245,9 @@ local function lookRows(module, go)
         add(pick(t, "frame", "Kolor ramki", { { "own", "wedlug stylu" }, { "tint", "wybrany" }, { "bar", "jak pasek" } }, go))
         if t.frame == "tint" then add(color(t, "frameColor", "Wybrany kolor ramki", base, go)) end
         add(number(t, "trim", "Krycie ramki", 0, 1, 0.05, go, true))
+        if main.glow or ns.PartStyle(main, t.cast, "cast").glow or t.power and ns.PartStyle(main, t.power, "power").glow then
+            add(number(t, "shine", "Swiatla ozdob", 0, 1, 0.05, go, true))
+        end
     else
         add(note("Ten styl nie ma osobnej ramki. Maja ja style z filtra \"z ramka\"."))
     end
@@ -247,6 +324,11 @@ function build.hud()
     local t, go = ns.db.hud, ns.ApplyHud
     if not ns.hud then return { note("Modul HUD jest wylaczony."), check(t, "on", "Wlacz HUD"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) } end
     return {
+        head("Polozenie calego HUD-a"),
+        button("Przesuwaj HUD mysza", function() unlock() end),
+        button("Przesuwaj czesci HUD-a osobno: paski, napisy, buffy", function() unlock("parts") end),
+        axis("hud"),
+        axis("hud", true),
         head("Wyglad"),
         number(t, "size", "Wysokosc", 120, 420, 10, go),
         number(t, "gap", "Odstep od postaci", 0, 300, 5, go),
@@ -314,13 +396,15 @@ function build.bars()
     local function go() ns.ApplyBar(current) end
     local choice = { key = current }
     local out = {
-        button("Przesuwaj elementy mysza", function() ns.SetUnlocked(true) win:Hide() end),
+        button("Przesuwaj paski mysza", function() unlock() end),
         head("Pasek"),
         pick(choice, "key", "Ustawienia dla", list, function() current = choice.key end),
         pick(t, "show", "Widocznosc", { { "always", "zawsze" }, { "combat", "tylko w walce" }, { "hover", "po najechaniu" }, { "never", "ukryty" } }, go),
         number(t, "scale", "Skala", 0.5, 2, 0.05, go, true),
         number(t, "alpha", "Krycie", 0.1, 1, 0.1, go, true),
     }
+    out[#out + 1] = axis(current)
+    out[#out + 1] = axis(current, true)
     if t.count then out[#out + 1] = number(t, "count", "Liczba przyciskow", 1, e.n, 1, go) end
     if t.perRow then out[#out + 1] = number(t, "perRow", "Przyciskow w rzedzie", 1, e.n or current == "micro" and 10 or 6, 1, go) end
     if t.perRow then out[#out + 1] = number(t, "gap", "Odstep", 0, 20, 1, go) end
@@ -350,10 +434,8 @@ function build.general()
         note(RELOAD),
         button("Przeladuj interfejs", ReloadUI),
         head("Uklad"),
-        button("Przesuwaj elementy mysza", function() ns.SetUnlocked(true) win:Hide() end),
-        check(db, "grid", "Przyciagaj do siatki"),
+        button("Polozenie elementow: mysza albo X i Y", function() ns.OpenPage("place") end),
         check(db, "minimap", "Przycisk przy minimapie", ns.UpdateMinimap),
-        button("Przywroc polozenie wszystkich elementow", ns.ResetPositions),
         head("Ustawienia postaci"),
     }
     local list = ns.Profiles()
@@ -376,7 +458,7 @@ end
 ---------------------------------------------------------------------------
 local function step(self, delta)
     local item = self:GetParent().item
-    item.func(delta)
+    item.func(item.kind == "number" and IsShiftKeyDown() and delta * 10 or delta)
     ns.RefreshHandles()
     draw()
 end
@@ -391,6 +473,7 @@ local function slide(self)
     end
 end
 
+local typing                    -- suwak, do ktorego gracz wpisuje liczbe
 local function createRow(i)
     local r = CreateFrame("Button", nil, win)
     r:SetHeight(ROW_H - 1)
@@ -421,7 +504,12 @@ local function createRow(i)
     s.bar:SetPoint("TOPLEFT")
     s.bar:SetHeight(17)
     s.bar:SetTexture(0.62, 0.13, 0.13, 0.9)
-    s:SetScript("OnMouseDown", function(self)
+    s:SetScript("OnMouseDown", function(self, click)
+        if click == "RightButton" then
+            typing = self:GetParent().item
+            StaticPopup_Show("BYSTANDERVIEW_NUMBER", typing.label)
+            return
+        end
         self:SetScript("OnUpdate", slide)
         slide(self)
     end)
@@ -669,7 +757,8 @@ function draw()
         win.more:SetText(#list > ROWS and ("%d-%d z %d"):format(offset + 1, offset + shown, #list) or "")
         win.head:SetText(page == "plates" and "Nameplate'y wrogow wlacza i wylacza klawisz V."
             or page == "sets" and "Zestaw zmienia style, kolory, czcionki i rozmiary."
-            or "Suwak: przeciagnij.  Lista: klik dalej, prawy klik wstecz.")
+            or page == "place" and "X i Y: suwak, prawy klik na suwaku wpisuje liczbe."
+            or "Suwak: przeciagnij, prawy klik wpisuje liczbe.")
         win.hint:SetText(#list > ROWS and "Kolko myszy przewija liste." or "")
         for _, t in ipairs(tiles) do t:Hide() end
     else
@@ -680,8 +769,14 @@ function draw()
     drawPreview()
 end
 
-function ns.OpenPage(key, bar)
-    if key == "bars" and bar then current = bar end
+-- element: pasek akcji albo element, ktorego polozenie pokazac
+function ns.OpenPage(key, element)
+    if key == "bars" and element then current = element end
+    if key == "place" and element then
+        for _, e in ipairs(ns.elements) do
+            if e.key == element then group, spot = e.group, element end
+        end
+    end
     page, offset, part, filter = key, 0, "style", 1
     win:Show()
     draw()
@@ -766,10 +861,8 @@ local function createWindow()
         b.key = p.key
         tabs[i] = b
     end
-    local move = ns.Button(win, LEFT - 16, "Przesuwaj", function()
-        ns.SetUnlocked(true)
-        if ns.unlocked then win:Hide() end
-    end)
+    local move = ns.Button(win, LEFT - 16, "Przesuwaj mysza", function() unlock() end)
+    move.label:SetTextColor(1, 0.82, 0.3)
     move:SetPoint("BOTTOMLEFT", 8, 10)
     move:SetHeight(26)
 
@@ -862,6 +955,8 @@ local function slash(msg)
         if win:IsShown() then win:Hide() else ns.OpenPage(page) end
     elseif cmd == "ruch" then
         ns.SetUnlocked(not ns.unlocked)
+    elseif cmd == "czesci" then
+        ns.SetUnlocked(not ns.unlocked, "parts")
     elseif cmd == "styl" then
         local s = ns.styles[tonumber(arg) or 0]
         if s and ns.hud then
@@ -880,7 +975,7 @@ local function slash(msg)
         ns.ResetPositions()
         ns.Print("przywrocono polozenie elementow.")
     else
-        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview reset - polozenie")
+        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview reset - polozenie")
     end
 end
 
@@ -908,6 +1003,26 @@ function ns.InitOptions()
         OnAccept = function(self) save(self.editBox:GetText()) end,
         EditBoxOnEnterPressed = function(self)
             save(self:GetText())
+            self:GetParent():Hide()
+        end,
+        EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+        timeout = 0, whileDead = 1, hideOnEscape = 1,
+    }
+    local function typed(text)
+        local v = tonumber((text:gsub(",", "."):gsub("%%", "")))
+        if v and typing then typing.typed(v) end
+        ns.RefreshHandles()
+        if win:IsShown() then draw() end
+    end
+    StaticPopupDialogs["BYSTANDERVIEW_NUMBER"] = {
+        text = "%s", button1 = ACCEPT, button2 = CANCEL, hasEditBox = 1, maxLetters = 8,
+        OnShow = function(self)
+            self.editBox:SetText(typing.text:match("%-?[%d%.]+") or "")
+            self.editBox:HighlightText()
+        end,
+        OnAccept = function(self) typed(self.editBox:GetText()) end,
+        EditBoxOnEnterPressed = function(self)
+            typed(self:GetText())
             self:GetParent():Hide()
         end,
         EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,

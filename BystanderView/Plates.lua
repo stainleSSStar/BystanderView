@@ -294,7 +294,10 @@ local function parts(p)
     p.spell:SetPoint("BOTTOMRIGHT", -1, 1)
     ns.DressIcon(box, 1)
     p.spellBox = box
-    p.spellName = ns.Text(p.cast, 9, "CENTER", true)
+    local words = CreateFrame("Frame", nil, p.cast)     -- nad swiatlami paska
+    words:SetAllPoints()
+    words:SetFrameLevel(p.cast:GetFrameLevel() + 3)
+    p.spellName = ns.Text(words, 9, "CENTER", true)
     p.spellName:SetPoint("CENTER")
     local top = CreateFrame("Frame", nil, p)
     top:SetAllPoints()
@@ -329,7 +332,7 @@ local function build(plate)
     p.blizzard = { health, cast, threat, border, castBorder, shield, spellIcon, light, name, level, skull, elite }
     p:SetPoint("CENTER", plate, "CENTER", 0, -4)
     -- gra koloruje te elementy na biezaco, co przywraca im widocznosc, wiec traca tez teksture
-    for _, r in ipairs({ threat, border, castBorder, shield, light }) do r:SetTexture(nil) end
+    for _, r in ipairs({ threat, border, castBorder, shield, light, skull, elite }) do r:SetTexture(nil) end
     parts(p)
     strata(p, "BACKGROUND")
     -- znak rajdowy zostaje oryginalny, tylko obok paska
@@ -342,8 +345,14 @@ local function build(plate)
     return p
 end
 
+-- Co klatke, bo gra przywraca te elementy przy najechaniu, zmianie celu i koloru. Nazwa i poziom
+-- sa dodatkowo schowane i zwezone, ale ich tekst dalej mozna odczytac.
 local function hideBlizzard(p)
     for _, r in ipairs(p.blizzard) do r:SetAlpha(0) end
+    p.oldName:Hide()
+    p.oldLevel:Hide()
+    p.oldName:SetWidth(0.1)
+    p.oldLevel:SetWidth(0.1)
 end
 
 ---------------------------------------------------------------------------
@@ -519,7 +528,6 @@ local function update(p, now)
     setTarget(p, now, p.target, UnitExists("target"))
     if p.target then
         strata(p, "LOW")
-        hideBlizzard(p)                     -- gra pokazuje wlasny pasek rzucania celu
     else
         if cfg.threat and p.threat:IsShown() then
             local r, g, b = p.threat:GetVertexColor()
@@ -580,6 +588,9 @@ local function onUpdate(_, elapsed)
     if n ~= count then
         count = n
         scan(WorldFrame:GetChildren())
+    end
+    for plate, p in pairs(plates) do
+        if plate:IsShown() then hideBlizzard(p) end
     end
     local now = GetTime()
     if cfg.fx then

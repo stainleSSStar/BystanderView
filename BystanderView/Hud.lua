@@ -22,6 +22,13 @@ local sides = {}                -- player, target
 local minis = {}                -- pet, targettarget, focus
 local clicks = {}               -- przyciski klikniecia: player, target
 
+-- Czesci, ktore mozna przesuwac osobno: klucz, nazwa, krotka nazwa na uchwycie. "side" to cala strona.
+local PARTS = {
+    { "health", "zycie", "Zycie" }, { "power", "moc", "Moc" }, { "cast", "pasek rzucania", "Czar" },
+    { "castText", "napis rzucania", "Napis czaru" }, { "name", "nazwa", "Nazwa" }, { "hp", "liczba zycia", "Liczba zycia" },
+    { "pw", "liczba mocy", "Liczba mocy" }, { "auras", "buffy i debuffy", "Buffy" },
+}
+
 ---------------------------------------------------------------------------
 -- Dane jednostki. W trybie przesuwania i /bview test sa zmyslone, zeby bylo co ustawiac.
 ---------------------------------------------------------------------------
@@ -141,9 +148,30 @@ end
 -- Uklad
 ---------------------------------------------------------------------------
 -- dir = -1 gracz (lewo), 1 cel (prawo). root: ramka, ktorej srodek jest srodkiem ukladu, h: wysokosc.
--- Zwraca pole klikniecia wzgledem srodka HUD-a.
+-- Zwraca pole klikniecia wzgledem srodka HUD-a. W s.at zostaja miejsca czesci, dla uchwytow.
 local function layoutSide(s, dir, style, root, h, gap)
     local flip = dir > 0
+    local at = {}
+    s.at = at
+    -- przesuniecie czesci z trybu przesuwania; podglad (bez s.unit) pokazuje sam styl
+    local sx, sy = 0, 0
+    if s.unit then
+        local _
+        _, sx, sy = ns.Pos(s.unit .. ".side")
+    end
+    local function off(part)
+        if not s.unit then return 0, 0 end
+        local _, x, y = ns.Pos(s.unit .. "." .. part)
+        return sx + x, sy + y
+    end
+    local ax, ay = off("health")
+    local bx, by = off("power")
+    local cx, cy = off("cast")
+    local nx, ny = off("name")
+    local lx, ly = off("hp")
+    local mx, my = off("pw")
+    local wx, wy = off("castText")
+    local ux, uy = off("auras")
     local inner = flip and "LEFT" or "RIGHT"            -- krawedz od strony postaci
     local bars = { s.health, s.power, s.cast }
     local kinds = { style, ns.PartStyle(style, look.power, "power"), ns.PartStyle(style, look.cast, "cast") }
@@ -159,27 +187,45 @@ local function layoutSide(s, dir, style, root, h, gap)
     if style.kind == "side" then
         local u = h / 256
         local extra = style.grow and 0 or 55
-        local x = gap + extra
+        local x, wide = gap + extra, 0
         for i, b in ipairs(bars) do
             local st = kinds[i]
             local bh = style.grow and h * (1 + (i - 1) * (st.grow / 124 + 2 * look.space / h)) or h
             local bw = bh * (st.ratio or 0.5)
             b:Shape(st.key, bw, bh, true, flip)
             -- tekstura siega dalej niz rysunek, stad przesuniecie o niewykorzystana czesc
-            b:SetPoint(inner, root, "CENTER", dir * (x - bw + st.inner * bh / 256), 0)
+            local ox, oy = off(PARTS[i][1])
+            b:SetPoint(inner, root, "CENTER", dir * (x - bw + st.inner * bh / 256) + ox, oy)
+            at[PARTS[i][1]] = { dir * (x + st.inner * bh / 256 * 0.8) + ox, (2 - i) * h * 0.2 + oy }
+            wide = max(wide, x + st.inner * u + 6)
             if not style.grow then x = x + st.step * u + look.space end
         end
         local reach = style.grow and h * (1 + 2 * style.grow / 124) / 2 + 2 * look.space or h / 2
         if style.deep then reach = reach + h * 0.07 end         -- ozdoby na koncach
-        s.reach = style.grow and reach or x + 40 * u            -- dokad siega rysunek, dla podgladu
+        s.reach = style.grow and reach or max(wide, x + 40 * u)            -- dokad siega rysunek, dla podgladu
         x = dir * max(88, gap + extra + 25)
-        s.name:SetPoint("TOP", root, "CENTER", x + tx, ty - reach - 6)
-        s.hp:SetPoint("TOP", root, "CENTER", x + tx, ty - reach - 24)
-        s.pw:SetPoint("TOP", root, "CENTER", x + tx, ty - reach - 41)
-        s.castText:SetPoint("BOTTOM", root, "CENTER", x, reach + 8)
+        s.name:SetPoint("TOP", root, "CENTER", x + tx + nx, ty - reach - 6 + ny)
+        s.hp:SetPoint("TOP", root, "CENTER", x + tx + lx, ty - reach - 24 + ly)
+        s.pw:SetPoint("TOP", root, "CENTER", x + tx + mx, ty - reach - 41 + my)
+        s.castText:SetPoint("BOTTOM", root, "CENTER", x + wx, reach + 8 + wy)
+        at.name, at.hp, at.pw = { x + tx + nx, ty - reach - 13 + ny }, { x + tx + lx, ty - reach - 31 + ly }, { x + tx + mx, ty - reach - 48 + my }
+        at.castText = { x + wx, reach + 15 + wy }
         s.castIcon:SetPoint("BOTTOM", s.castText, "TOP", 0, 3)
-        s.auraX, s.auraY = x, -reach - 60
-        return x + tx, ty - reach - 30, 160, 52
+        s.auraX, s.auraY = x + ux, -reach - 60 + uy
+        return x + tx + lx, ty - reach - 30 + ly, 160, 52
+    end
+
+    -- napisy na paskach i kulach ida za nimi, wiec ich wlasne przesuniecie liczy sie od paska
+    local function numbers()
+        local function hang(t, bar, part, x, y)
+            local _, ox, oy = ns.Pos((s.unit or "") .. "." .. part)
+            if not s.unit then ox, oy = 0, 0 end
+            t:SetPoint("CENTER", s[bar], "CENTER", x + ox, y + oy)
+            at[part] = { at[bar][1] + x + ox, at[bar][2] + y + oy }
+        end
+        hang(s.hp, "health", "hp", tx, ty)
+        hang(s.pw, "power", "pw", tx, ty)
+        hang(s.castText, "cast", "castText", 0, 0)
     end
 
     if style.kind == "bar" then
@@ -189,19 +235,19 @@ local function layoutSide(s, dir, style, root, h, gap)
         local air = (style.deep and h * 0.035 or 1) + look.space        -- miejsce na ramki i cienie
         s.health:Shape(style.key, w, hh, false, flip)
         s.power:Shape(kinds[2].key, w, ph, false, flip)
-        s.cast:Shape(kinds[3].key, w, ch, false, false)
-        s.health:SetPoint("TOP" .. inner, root, "CENTER", x, y)
-        s.power:SetPoint("TOP" .. inner, root, "CENTER", x, y - hh - air)
-        s.cast:SetPoint("TOP" .. inner, root, "CENTER", x, y - hh - ph - 5 - 2 * air)
+        s.cast:Shape(kinds[3].key, w, ch, false, false, flip)
+        s.health:SetPoint("TOP" .. inner, root, "CENTER", x + ax, y + ay)
+        s.power:SetPoint("TOP" .. inner, root, "CENTER", x + bx, y - hh - air + by)
+        s.cast:SetPoint("TOP" .. inner, root, "CENTER", x + cx, y - hh - ph - 5 - 2 * air + cy)
         local mid = x + dir * w / 2
-        s.name:SetPoint("BOTTOM", root, "CENTER", mid + tx, y + 3 + (style.deep and h * 0.035 or 1) + ty)
-        s.hp:SetPoint("CENTER", s.health, "CENTER", tx, ty)
-        s.pw:SetPoint("CENTER", s.power, "CENTER", tx, ty)
-        s.castText:SetPoint("CENTER", s.cast, "CENTER", 0, 0)
+        s.name:SetPoint("BOTTOM", root, "CENTER", mid + tx + nx, y + 3 + (style.deep and h * 0.035 or 1) + ty + ny)
+        at.health, at.power = { mid + ax, y - hh / 2 + ay }, { mid + bx, y - hh - air - ph / 2 + by }
+        at.cast, at.name = { mid + cx, y - hh - ph - 5 - 2 * air - ch / 2 + cy }, { mid + tx + nx, y + 10 + (style.deep and h * 0.035 or 1) + ty + ny }
+        numbers()
         s.castIcon:SetPoint("RIGHT", s.cast, "LEFT", kinds[3].trim and -w * 0.115 - 3 or kinds[3].deep and -8 or -3, 0)
         s.reach = w * 0.63
-        s.auraX, s.auraY = mid, y - hh - ph - ch - 13 - 3 * air
-        return mid, y - (hh + ph) / 2 + 8, w, hh + ph + 18
+        s.auraX, s.auraY = mid + ux, y - hh - ph - ch - 13 - 3 * air + uy
+        return mid + ax, y - (hh + ph) / 2 + 8 + ay, w, hh + ph + 18
     end
 
     -- kule
@@ -210,18 +256,19 @@ local function layoutSide(s, dir, style, root, h, gap)
     local x, y = dir * (gap + 70 + edge + big / 2), h * -0.22
     s.health:Shape(style.key, big, big, true, flip)
     s.power:Shape(kinds[2].key, small, small, true, flip)
-    s.cast:Shape(kinds[3].key, big * 1.25, 14 * look.third, false, false)
-    s.health:SetPoint("CENTER", root, "CENTER", x, y)
-    s.power:SetPoint("CENTER", root, "CENTER", x + dir * (big * 0.5 + small * 0.28 + edge + look.space), y - big * 0.3)
-    s.cast:SetPoint("TOP", root, "CENTER", x, y - big / 2 - 6 - 1.4 * edge)
-    s.name:SetPoint("BOTTOM", root, "CENTER", x + tx, y + big / 2 + 4 + 1.6 * edge + ty)
-    s.hp:SetPoint("CENTER", s.health, "CENTER", tx, ty)
-    s.pw:SetPoint("CENTER", s.power, "CENTER", tx, ty)
-    s.castText:SetPoint("CENTER", s.cast, "CENTER", 0, 0)
+    s.cast:Shape(kinds[3].key, big * 1.25, 14 * look.third, false, false, flip)
+    local px, py = x + dir * (big * 0.5 + small * 0.28 + edge + look.space), y - big * 0.3
+    s.health:SetPoint("CENTER", root, "CENTER", x + ax, y + ay)
+    s.power:SetPoint("CENTER", root, "CENTER", px + bx, py + by)
+    s.cast:SetPoint("TOP", root, "CENTER", x + cx, y - big / 2 - 6 - 1.4 * edge + cy)
+    s.name:SetPoint("BOTTOM", root, "CENTER", x + tx + nx, y + big / 2 + 4 + 1.6 * edge + ty + ny)
+    at.health, at.power = { x + ax, y + ay }, { px + bx, py + by }
+    at.cast, at.name = { x + cx, y - big / 2 - 13 - 1.4 * edge + cy }, { x + tx + nx, y + big / 2 + 11 + 1.6 * edge + ty + ny }
+    numbers()
     s.castIcon:SetPoint("RIGHT", s.cast, "LEFT", kinds[3].trim and -big * 0.14 - 3 or kinds[3].deep and -8 or -3, 0)
     s.reach = big * 0.5 + small + 2 * edge + look.space
-    s.auraX, s.auraY = x, y - big / 2 - 14 - 14 * look.third - 2 * edge
-    return x, y, big, big
+    s.auraX, s.auraY = x + ux, y - big / 2 - 14 - 14 * look.third - 2 * edge + uy
+    return x + ax, y + ay, big, big
 end
 
 local function dressSide(s)
@@ -273,6 +320,7 @@ local function layout()
         s.cx, s.cy, s.cw, s.ch = layoutSide(s, unit == "player" and -1 or 1, style, hud, cfg.size, cfg.gap)
         s.name:SetWidth(s.cw + 30)
     end
+    sides.target.at.auras = { sides.target.auraX, sides.target.auraY - look.aura }
     placeAuras(sides.target)
     ns.Secure("clicks", placeClicks)
 end
@@ -441,11 +489,14 @@ local function newMini(m)
     clickable(b, m.unit)
     b.health = ns.NewBar(b)
     b.health:SetPoint("BOTTOMLEFT")
-    b.name = ns.Text(b.health, 12, "LEFT", true)
+    local top = CreateFrame("Frame", nil, b.health)     -- nad swiatlami paska
+    top:SetAllPoints()
+    top:SetFrameLevel(b.health:GetFrameLevel() + 3)
+    b.name = ns.Text(top, 12, "LEFT", true)
     b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 4, 15)
     b.name:SetWidth(MINI_W - 40)
     b.name:SetHeight(13)
-    b.hp = ns.Text(b.health, 11, "RIGHT", true)
+    b.hp = ns.Text(top, 11, "RIGHT", true)
     b.hp:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -4, 15)
     if m.key == "pet" then
         b.power = ns.NewBar(b)
@@ -621,8 +672,8 @@ function ns.ApplyHud()
     if ns.hudPreview and ns.hudPreview:IsShown() then ns.ShowHudPreview() end
 end
 
-local function newSide(parent)
-    local s = { auras = {} }
+local function newSide(parent, unit)
+    local s = { auras = {}, unit = unit }
     s.health, s.power, s.cast = ns.NewBar(parent), ns.NewBar(parent), ns.NewBar(parent)
     s.cast.plain = true
     local top = CreateFrame("Frame", nil, parent)       -- napisy nad paskami
@@ -722,19 +773,62 @@ local function scaleHud(delta)
     ns.ApplyHud()
 end
 
+-- Kolko nad uchwytem czesci: to, co w tym stylu ma swoja wielkosc.
+local WHEEL = { health = "health", power = "second", cast = "third" }
+local function scalePart(part)
+    return function(delta)
+        local key = WHEEL[part]
+        if key and ns.StyleOf(cfg.style).kind ~= "side" then
+            look[key] = floor(ns.Clamp(look[key] + delta * 0.05, 0.4, 2) * 100 + 0.5) / 100
+        elseif part == "auras" then
+            look.aura = ns.Clamp(look.aura + delta, 12, 40)
+        elseif key or part == "side" then
+            cfg.size = ns.Clamp(cfg.size + delta * 10, 120, 420)
+        else
+            cfg.font = ns.Clamp(cfg.font + delta, 8, 24)
+        end
+        ns.ApplyHud()
+    end
+end
+
+local function addParts(unit, who, dir)
+    local s = sides[unit]
+    local function add(part, name, short, group, spot)
+        ns.AddElement({
+            key = unit .. "." .. part, name = who .. ": " .. name, short = short, page = "place", part = true, dir = dir,
+            group = group, layer = part ~= "side" and "parts" or nil, apply = ns.ApplyHud, scale = scalePart(part),
+            at = function()
+                local _, x, y = ns.Pos("hud")
+                local p = s.at[spot or part]
+                return x + p[1] * cfg.scale, y + p[2] * cfg.scale
+            end,
+            zoom = function() return cfg.scale end,
+            size = function() return #short * 6 + 12, 15 end,
+            off = function()
+                return part == "name" and unit == "player" and not cfg.playerName or (part == "cast" or part == "castText") and not cfg.cast
+                    or part == "auras" and not cfg.auras
+            end,
+        })
+    end
+    add("side", "cala strona", who, "main", "health")
+    for _, p in ipairs(PARTS) do
+        if p[1] ~= "auras" or unit == "target" then add(p[1], p[2], p[3], unit) end
+    end
+end
+
 function ns.InitHud()
     cfg = ns.db.hud
     look = cfg.look
     local _, class = UnitClass("player")
     ns.class = class
 
-    ns.AddElement({ key = "hud", name = "HUD", page = "hud", center = true, default = { "CENTER", 0, 20 },
+    ns.AddElement({ key = "hud", name = "Caly HUD", page = "hud", group = "main", center = true, default = { "CENTER", 0, 20 },
         size = function() return 110, 40 end, apply = ns.ApplyHud, scale = scaleHud })
-    ns.AddElement({ key = "points", name = "Combo / runy", page = "hud", center = true, default = { "CENTER", 0, -58 },
+    ns.AddElement({ key = "points", name = "Combo / runy", page = "hud", group = "main", center = true, default = { "CENTER", 0, -58 },
         size = function() return 150 * cfg.scale, 24 * cfg.scale end, apply = ns.ApplyHud,
         off = function() return not cfg.points end })
     for _, m in ipairs(MINI) do
-        ns.AddElement({ key = "unit_" .. m.key, name = m.name, page = "hud", center = true, default = m.default,
+        ns.AddElement({ key = "unit_" .. m.key, name = m.name, page = "hud", group = "main", center = true, default = m.default,
             size = function() return MINI_W * cfg.scale, MINI_H * cfg.scale end, apply = function() applyMini(m) end,
             off = function() return not cfg[m.key] end })
     end
@@ -744,7 +838,9 @@ function ns.InitHud()
     hud:SetWidth(110)
     hud:SetHeight(40)
     hud:SetFrameStrata("LOW")
-    sides.player, sides.target = newSide(hud), newSide(hud)
+    sides.player, sides.target = newSide(hud, "player"), newSide(hud, "target")
+    addParts("player", "Ty", -1)
+    addParts("target", "Cel", 1)
     for i = 1, MAX_AURAS * 2 do sides.target.auras[i] = newAura() end
 
     points = CreateFrame("Frame", nil, UIParent)
