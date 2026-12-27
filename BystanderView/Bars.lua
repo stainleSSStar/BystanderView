@@ -143,8 +143,10 @@ end
 local function layoutBags(cfg)
     local bar = bars.bags
     local x, w, row = 0, 0, 0
-    for i, name in ipairs(BAGS) do              -- od prawej: plecak, torby, pek kluczy
-        local b = _G[name]
+    local n = ns.BagButtons() or #BAGS          -- przy jednym oknie na torby wystarcza sam plecak
+    for i = n + 1, #BAGS do _G[BAGS[i]]:SetParent(ns.hidden) end
+    for i = 1, n do                             -- od prawej: plecak, torby, pek kluczy
+        local b = _G[BAGS[i]]
         if i > 1 and (i - 1) % cfg.perRow == 0 then x, row = 0, row + 1 end
         b:SetParent(bar)
         b:ClearAllPoints()

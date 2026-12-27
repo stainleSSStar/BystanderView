@@ -11,7 +11,7 @@ function trusted(f,...) TRUSTED=TRUSTED+1 local r={pcall(f,...)} TRUSTED=TRUSTED
 
 local M={}
 local function def(names) for n in names:gmatch("%S+") do M[n]=function() end end end
-def[[RegisterForClicks RegisterForDrag SetClampedToScreen StartMoving StopMovingOrSizing SetShadowColor SetShadowOffset SetHighlightTexture SetCooldown]]
+def[[SetToplevel SetTextInsets ClearFocus RegisterForClicks RegisterForDrag SetClampedToScreen StartMoving StopMovingOrSizing SetShadowColor SetShadowOffset SetHighlightTexture SetCooldown]]
 function M:SetDesaturated(v) assert(self.kind=="Texture") self.grey=v return 1 end
 -- chroniona jest ramka bezpieczna, jej przodkowie i wszystko, do czego jest zaczepiona
 local function prot(f,seen)
@@ -28,9 +28,9 @@ local function new(kind,parent,layer,name)
  if parent then table.insert(parent.kids,o) end return o end
 function CreateFrame(k,name,parent,template)
  assert(({Frame=1,Button=1,CheckButton=1,StatusBar=1,Cooldown=1,ScrollFrame=1,EditBox=1})[k] or template=="Blizzard",k)
- assert(template==nil or template=="SecureHandlerStateTemplate" or template=="SecureUnitButtonTemplate" or template=="BlizzardSecure" or template=="Blizzard",template)
+ assert(template==nil or template=="SecureHandlerStateTemplate" or template=="SecureUnitButtonTemplate" or template=="BlizzardSecure" or template=="Blizzard" or template=="ContainerFrameItemButtonTemplate",template)
  local f=new(k,parent,nil,name) FRAMES[#FRAMES+1]=f if name then _G[name]=f end
- if template and template~="Blizzard" then f.secure=true end
+ if template=="ContainerFrameItemButtonTemplate" then itemButton(f) elseif template and template~="Blizzard" then f.secure=true end
  if template=="SecureHandlerStateTemplate" then f.refs={} f.SetFrameRef=function(s,l,r) assert(r.kids) guard(s,"SetFrameRef") s.refs[l]=r end end
  return f end
 function M:CreateTexture(n,l) local t=new("Texture",self,l,n) if n then _G[n]=t end return t end
@@ -104,6 +104,10 @@ local function size(f) if f.w==0 and #f.pts>1 then local l,b,r,t=RECT(f) return 
 function M:GetWidth() return (size(self)) end
 function M:GetHeight() return (select(2,size(self))) end
 function M:GetLeft() return (RECT(self)) end
+function M:GetRight() return (select(3,RECT(self))) end
+function M:SetDrawLayer(l) assert(({BACKGROUND=1,BORDER=1,ARTWORK=1,OVERLAY=1})[l]) self.layer=l end
+function M:SetID(i) self.id=i end
+function M:GetNormalTexture() return self.normal end
 function M:GetBottom() return (select(2,RECT(self))) end
 function M:GetCenter() local l,b,r,t=RECT(self) return (l+r)/2,(b+t)/2 end
 function M:SetBackdrop(b) self.bd=b end
@@ -162,7 +166,8 @@ function combat(on) if on then fire("PLAYER_REGEN_DISABLED") end UNITS.player.co
 UIParent=CreateFrame("Frame","UIParent") UIParent.w=1365 UIParent.h=768
 WorldFrame=CreateFrame("Frame","WorldFrame") WorldFrame.w=1365 WorldFrame.h=768 WorldFrame.strata="BACKGROUND"
 Minimap=CreateFrame("Frame","Minimap",UIParent) Minimap.w=140 Minimap.h=140 Minimap:SetPoint("TOPRIGHT",-20,-20)
-GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1,SetLootRollItem=1,SetLootItem=1,SetHyperlink=1})[k],k) return function(_,a) if k=="SetText" then assert(a) TIPOWNER=a TIP={} elseif k=="AddLine" then assert(a) TIP[#TIP+1]=a elseif k=="SetLootRollItem" then assert(ROLLS[a],"nie ma juz losowania") end end end})
+TIPFRAME=false TIPHOOK={} TIPLINK=false TIPSET=false
+GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1,SetLootRollItem=1,SetLootItem=1,SetHyperlink=1,SetInventoryItem=1,SetGuildBankItem=1,SetBagItem=1,AddDoubleLine=1,IsOwned=1,GetItem=1,HookScript=1})[k],k) return function(_,a,b) if k=="SetOwner" then TIPFRAME=a elseif k=="Hide" then TIPFRAME=false elseif k=="IsOwned" then return TIPFRAME==a elseif k=="HookScript" then TIPHOOK[a]=b elseif k=="GetItem" then return "x",TIPLINK elseif k=="AddDoubleLine" then TIP[#TIP+1]=a..": "..b elseif k=="SetInventoryItem" or k=="SetGuildBankItem" or k=="SetBagItem" or k=="SetHyperlink" then TIPSET=k..":"..tostring(a)..":"..tostring(b) end if k=="SetText" then assert(a) TIPOWNER=a TIP={} elseif k=="AddLine" then assert(a) TIP[#TIP+1]=a elseif k=="SetLootRollItem" then assert(ROLLS[a],"nie ma juz losowania") end end end})
 function GameTooltip_SetDefaultAnchor() end
 SlashCmdList={} UISpecialFrames={} StaticPopupDialogs={} YES="Tak" NO="Nie"
 function StaticPopup_Show(n,a) if StaticPopupDialogs[n].text:find("%%s") then assert(a) end assert(StaticPopupDialogs[n]) POPUPS[#POPUPS+1]=n end
@@ -317,3 +322,53 @@ function GetNumLootItems() return #SLOTS end function LootSlotIsItem(i) return S
 function GetLootSlotInfo(i) local s=SLOTS[i] return s.tex or "l"..i,s.name,s.count or 0,s.q or 1,s.locked end function GetLootSlotLink(i) return SLOTS[i].link end
 function LootSlot(i) TAKEN[#TAKEN+1]=i end function CloseLoot() CLOSED=CLOSED+1 end function IsFishingLoot() return FISH end function PlaySound(s) SOUNDS[#SOUNDS+1]=s end
 function IsModifiedClick() return MODIFIED end function HandleModifiedItemClick(l) assert(l) HANDLED[#HANDLED+1]=l end function StaticPopup_Hide(n,d) HIDDEN[#HIDDEN+1]=n end function CursorUpdate(f) assert(f) end function ResetCursor() end
+
+-- torby, bank i bank gildii, wedlug ContainerFrame.lua, BankFrame.lua i Blizzard_GuildBankUI.lua z klienta
+-- BAGS[torba] = { n=, kind=, [pole]={id,ile} }, GBANK[zakladka] tak samo. Serwer odpowiada po LAG sekund, do tego czasu oba pola sa zablokowane.
+BAGS={[-2]={n=8},[-1]={n=28},[0]={n=16}} for i=1,11 do BAGS[i]={n=0} end GBANK={} GTABS={} GTAB=1 GMONEY=0 GQUERY={} HELD=false LAG=0.1 MOVES=0 REFUSE=false MONEY=12345 BANKSLOTS=2 USED={} PUT={} BOUGHT=false BANKOPEN=false GOPEN=false BSHUT=0 GSHUT=0
+WEAR={} STACKS={} FAMILYOF={} CLASSES={"Weapon","Armor","Consumable","Trade Goods","Quest","Miscellaneous"}
+NUM_BAG_SLOTS=4 BANK_CONTAINER=-1 TEXTURE_ITEM_QUEST_BANG="bang" TEXTURE_ITEM_QUEST_BORDER="border" for i=0,7 do _G["ITEM_QUALITY"..i.."_DESC"]=({[0]="Poor","Common","Uncommon","Rare","Epic","Legendary","Artifact","Heirloom"})[i] end
+function item(id,name,q,class,sub,stack,level,slot) INFO[id]={name,link(id,name),q or 1,level or 1,1,class or "Miscellaneous",sub or "",stack or 1,slot or ""} return id end
+function GetAuctionItemClasses() return unpack(CLASSES) end function GetItemIcon(id) return "i"..id end function GetItemFamily(l) return FAMILYOF[tonumber(l:match("item:(%d+)"))] or 0 end
+function GetScreenWidth() return 1365 end function GetMoney() return MONEY end function GetGuildInfo() return "Nocna Straz" end
+function GetKeyRingSize() return BAGS[-2].n end function GetContainerNumSlots(b) if (b==-1 or b>4) and not BANKOPEN then return 0 end return BAGS[b].n end
+function GetContainerNumFreeSlots(b) local n=0 for i=1,BAGS[b].n do if not BAGS[b][i] then n=n+1 end end return n,BAGS[b].kind or 0 end
+local function far(b) return (b==-1 or b>4) and not BANKOPEN end
+local function L(s) return s and link(s[1],INFO[s[1]] and INFO[s[1]][1] or "x") end
+function GetContainerItemLink(b,i) if far(b) then return end return L(BAGS[b][i]) end
+function GetContainerItemInfo(b,i) local s=not far(b) and BAGS[b][i] if s then return "i"..s[1],s[2],s.lock,INFO[s[1]] and INFO[s[1]][3] or -1,nil end end
+QUESTS={} function GetContainerItemQuestInfo(b,i) local s=BAGS[b][i] local q=s and QUESTS[s[1]] if q then return q[1],q[2],q[3] end end
+function GetContainerItemCooldown() return 0,0,1 end function CooldownFrame_SetTimer(f,a,b,c) assert(f and a and b and c) f.shown=a>0 end
+function BankButtonIDToInvSlotID(i,bag) return bag and 63+i or 39+i end function ContainerIDToInventoryID(b) assert(b>0) return 19+b end
+function GetInventoryItemTexture(u,s) return WEAR[s] and "w"..WEAR[s] end function GetInventoryItemLink(u,s) return WEAR[s] and link(WEAR[s],"Torba "..WEAR[s]) end
+function GetNumBankSlots() return BANKSLOTS end function GetBankSlotCost() return 1000 end function PurchaseSlot() BOUGHT=true end function PutItemInBag(s) PUT[#PUT+1]=s HELD=false return 1 end function PutItemInBackpack() PUT[#PUT+1]=0 end function PickupBagFromSlot(s) PUT[#PUT+1]="z"..s end
+function CursorHasItem() return HELD and 1 end function ClearCursor() if HELD and HELD[1] then HELD[1][HELD[2]].lock=nil end HELD=false end
+local function kindOk(t,s) return (t.kind or 0)==0 or not s or bit.band(FAMILYOF[s[1]] or 0,t.kind)>0 end
+local function pickup(t,i,tell)
+ assert(i>=1 and i<=t.n) local s=t[i]
+ if not HELD then if s and not s.lock then s.lock=1 HELD={t,i} end return end
+ local ft,fi=HELD[1],HELD[2] local f=ft[fi] if s and s.lock and s~=f then return end HELD=false if ft==t and fi==i then f.lock=nil return end
+ if REFUSE or not kindOk(t,f) or not kindOk(ft,s) then f.lock=nil return end
+ if s then s.lock=1 end t[i]=t[i] or {f[1],0,lock=1} MOVES=MOVES+1
+ LATER[#LATER+1]={NOW+LAG,function() local max=INFO[f[1]] and INFO[f[1]][8] or 1
+  if s and s[1]==f[1] and s[2]<max and max>1 then local n=math.min(max-s[2],f[2]) s[2]=s[2]+n f[2]=f[2]-n if f[2]==0 then ft[fi]=nil end s.lock,f.lock=nil,nil
+  else ft[fi],t[i]=s,f f.lock=nil if s then s.lock=nil end end tell(ft) tell(t) end} end
+LATER={} local oldStep=step function step(t) for _=1,math.floor(t/0.05+0.5) do for i=#LATER,1,-1 do if NOW>=LATER[i][1] then table.remove(LATER,i)[2]() end end oldStep(0.05) end end
+local function told(t) for b,v in pairs(BAGS) do if v==t then if b==-1 then fire("PLAYERBANKSLOTS_CHANGED",1) else fire("BAG_UPDATE",b) end end end end
+function PickupContainerItem(b,i) pickup(BAGS[b],i,told) fire("ITEM_LOCK_CHANGED",b,i) end function UseContainerItem(b,i) USED[#USED+1]=b..":"..i end function SplitContainerItem() end
+function ContainerFrameItemButton_OnEnter(f) TIPFRAME=f TIPSET="SetBagItem:"..f:GetParent():GetID()..":"..f:GetID() end
+function itemButton(f) local n=assert(f.name) f:CreateTexture(n.."IconTexture","BORDER") f:CreateFontString(n.."Count","ARTWORK").font=14 f:CreateTexture(n.."IconQuestTexture","OVERLAY") f.normal=f:CreateTexture(n.."NormalTexture","ARTWORK") f.normal.tex="slot"
+ CreateFrame("Cooldown",n.."Cooldown",f) f.shown=false f.scripts.OnClick=function(s,b) if b=="RightButton" then UseContainerItem(s:GetParent():GetID(),s:GetID()) else PickupContainerItem(s:GetParent():GetID(),s:GetID()) end end end
+ItemRefTooltip={HookScript=function() end}
+-- okna gry
+OPENED={} for _,n in ipairs{"ToggleBackpack","OpenBackpack","CloseBackpack","ToggleBag","OpenBag","CloseBag","OpenAllBags","CloseAllBags","ToggleKeyRing"} do _G[n]=function(a) OPENED[#OPENED+1]=n..":"..tostring(a) end end
+BankFrame=CreateFrame("Frame","BankFrame",UIParent) BankFrame.shown=false BankFrame:SetScript("OnEvent",function(s,e) if e=="BANKFRAME_OPENED" then s:Show() end end) BankFrame:RegisterEvent("BANKFRAME_OPENED") BankFrame:RegisterEvent("BANKFRAME_CLOSED")
+function CloseBankFrame() BSHUT=BSHUT+1 if BANKOPEN then BANKOPEN=false fire("BANKFRAME_CLOSED") end end function openBank() BANKOPEN=true fire("BANKFRAME_OPENED") step(0.1) end
+StaticPopupDialogs.CONFIRM_BUY_BANK_SLOT={text="x"} StaticPopupDialogs.GUILDBANK_WITHDRAW={text="x"} StaticPopupDialogs.GUILDBANK_DEPOSIT={text="x"}
+GuildBankFrame=CreateFrame("Frame","GuildBankFrame",UIParent) GuildBankFrame.shown=false function GuildBankFrame_LoadUI() end function ShowUIPanel(f) f:Show() end
+function GetNumGuildBankTabs() return #GTABS end function GetGuildBankTabInfo(i) local t=GTABS[i] if t then return t[1],"t"..i,t[2],t[3],t[4],t[5] end end function GetCurrentGuildBankTab() return GTAB end function SetCurrentGuildBankTab(i) GTAB=i end function QueryGuildBankTab(i) GQUERY[#GQUERY+1]=i end
+function GetGuildBankItemInfo(t,i) local s=GBANK[t][i] if s then return "i"..s[1],s[2],s.lock end end function GetGuildBankItemLink(t,i) return L(GBANK[t][i]) end
+function PickupGuildBankItem(t,i) assert(GOPEN) pickup(GBANK[t],i,function() fire("GUILDBANKBAGSLOTS_CHANGED") end) fire("GUILDBANK_ITEM_LOCK_CHANGED") end
+function AutoStoreGuildBankItem(t,i) USED[#USED+1]="g"..t..":"..i end function SplitGuildBankItem(t,i,n) USED[#USED+1]="s"..t..":"..i..":"..n end function OpenStackSplitFrame(n,f) f.SplitStack(f,1) end
+function GetCursorInfo() return HELD and "item" end function DropCursorMoney() end function DepositGuildBankMoney() end function CanWithdrawGuildBankMoney() return 1 end function GetGuildBankMoney() return GMONEY end
+function CloseGuildBankFrame() GSHUT=GSHUT+1 if GOPEN then GOPEN=false fire("GUILDBANKFRAME_CLOSED") end end function openGuild() GOPEN=true fire("GUILDBANKFRAME_OPENED") step(0.1) end

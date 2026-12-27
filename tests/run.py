@@ -15,7 +15,7 @@ TESTS = Path(__file__).resolve().parent
 ADDON = TESTS.parent / "BystanderView"
 ALLOWED = """BystanderViewDB SLASH_BYSTANDERVIEW1 SLASH_BYSTANDERVIEW2 BystanderViewHud BystanderViewMovePanel
 BystanderViewOptions BystanderViewMinimapButton BystanderView_player BystanderView_target BystanderView_pet
-BystanderView_tot BystanderView_focus BystanderViewLoot BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone RUNE""".split() + [f"BystanderViewLoot{i}" for i in range(1, 20)] + [
+BystanderView_tot BystanderView_focus BystanderViewLoot BystanderViewInv BystanderViewBank BystanderViewGuildBank BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone RUNE""".split() + [f"BystanderViewLoot{i}" for i in range(1, 20)] + [
     f"BystanderViewBar_{k}" for k in "main left right side1 side2 pet stance totem vehicle micro bags xp".split()]
 
 
@@ -30,7 +30,7 @@ def start(before=""):
         local allow = {}
         for n in names:gmatch("%S+") do allow[n] = true end
         setmetatable(_G, {
-            __newindex = function(t, k, v) if not allow[k] and not k:find("^ChatFrame%d+") then error("wyciek globalnej " .. k, 2) end rawset(t, k, v) end,
+            __newindex = function(t, k, v) if not allow[k] and not k:find("^ChatFrame%d+") and not k:find("^BystanderViewItem%d+") then error("wyciek globalnej " .. k, 2) end rawset(t, k, v) end,
             __index = function(_, k)
                 if not allow[k] and not k:find("NormalTexture2?$") and not k:find("^SHOW_MULTI_") and not k:find("^ChatFrame%d+") then error("nieznana globalna " .. tostring(k), 2) end
             end,

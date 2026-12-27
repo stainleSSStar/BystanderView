@@ -114,6 +114,7 @@ local PAGES = {
     { key = "chatstyle", name = "Style czatu" },
     { key = "chat", name = "Czat" },
     { key = "loot", name = "Loot" },
+    { key = "bags", name = "Torby i bank" },
     { key = "general", name = "Ogolne" },
 }
 local build = {}
@@ -135,7 +136,7 @@ function build.place()
     if ns.hud then add(button("Przesuwaj czesci HUD-a osobno", function() unlock("parts") end)) end
     add(check(ns.db, "grid", "Przyciagaj do siatki co 5 pikseli"))
     add(head("Dokladnie, w pikselach"))
-    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD, ramki, czat, loot" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
+    local groups, names = {}, { { "bars", "paski akcji" }, { "main", "HUD, ramki, czat, loot, torby" }, { "player", "HUD: twoja strona" }, { "target", "HUD: strona celu" } }
     local lists = {}
     for _, e in ipairs(ns.elements) do
         if not lists[e.group] then lists[e.group] = {} end
@@ -160,7 +161,7 @@ function build.place()
                 add(button("Wieksze", function() e.scale(1) end))
                 add(button("Mniejsze", function() e.scale(-1) end))
             end
-            if e.off and e.off() then add(note("Ten element jest teraz wylaczony na stronie HUD.")) end
+            if e.off and e.off() then add(note(e.why or "Ten element jest teraz wylaczony na stronie HUD.")) end
         end
     end
     add(button("Cofnij polozenie tego elementu", function() ns.ResetPosition(spot) end))
@@ -535,6 +536,49 @@ function build.loot()
     return out
 end
 
+function build.bags()
+    local t, go = ns.db.bags, ns.ApplyBags
+    if ns.bagRival then return { note("Torbami zajmuje sie dodatek " .. ns.bagRival .. ", wiec ten modul stoi z boku.") } end
+    if not ns.bags then return { note("Modul toreb jest wylaczony."), check(t, "on", "Wlacz torby, bank i bank gildii"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) } end
+    local faces, styles = {}, { { "same", "taki jak czat" } }
+    for i, f in ipairs(ns.FONTS) do faces[i] = { f[1], f[2] } end
+    for _, s in ipairs(ns.chatStyles) do styles[#styles + 1] = { s.key, s.name } end
+    return {
+        head("Okna"),
+        button("Otworz albo zamknij torby", function() ns.ToggleBags(ns.bags.inv) end),
+        check(t, "auto", "Otwieraj same przy banku, sprzedawcy, poczcie, aukcji i handlu"),
+        check(t, "split", "Kazda torba osobno, z nazwa", go),
+        check(t, "small", "Na ekranie tylko plecak, bez pozostalych toreb", go),
+        check(t, "counts", "Ile masz sztuk: torby, bank, inne postacie"),
+        number(t, "cols", "Torby: pola w rzedzie", 6, 24, 1, go),
+        number(t, "bankCols", "Bank: pola w rzedzie", 6, 30, 1, go),
+        number(t, "guildCols", "Bank gildii: pola w rzedzie", 7, 28, 1, go),
+        head("Sortowanie"),
+        pick(t, "sort", "Kolejnosc", ns.SORTS),
+        check(t, "back", "Wolne miejsca na poczatku"),
+        head("Wyglad"),
+        pick(t, "style", "Styl ramki", styles, go),
+        number(t, "border", "Wielkosc ramki i ozdob", 0.4, 1.2, 0.1, go, true),
+        number(t, "alpha", "Krycie tla", 0, 1, 0.05, go, true),
+        number(t, "scale", "Skala", 0.5, 2, 0.05, go, true),
+        number(t, "size", "Wielkosc pola", 22, 56, 1, go),
+        number(t, "gap", "Odstep miedzy polami", 0, 12, 1, go),
+        number(t, "font", "Wielkosc liczb", 8, 20, 1, go),
+        pick(t, "face", "Czcionka", faces, go),
+        pick(t, "outline", "Obrys liczb", ns.OUTLINES, go),
+        check(t, "quality", "Ramka w kolorze rzadkosci", go),
+        check(t, "kinds", "Kolor pustych pol w torbach na ziola, amunicje itp.", go),
+        head("Polozenie toreb"),
+        axis("inv"),
+        axis("inv", true),
+        head("Moduly"),
+        check(t, "bank", "Wlasne okno banku"),
+        check(t, "guild", "Wlasne okno banku gildii"),
+        note(RELOAD),
+        button("Przeladuj interfejs", ReloadUI),
+    }
+end
+
 function build.general()
     local db = ns.db
     local out = {
@@ -544,6 +588,7 @@ function build.general()
         check(db.bars, "on", "Paski akcji"),
         check(db.chat, "on", "Okno czatu"),
         check(db.loot, "on", "Loot: losowanie i okno lupu"),
+        check(db.bags, "on", "Torby, bank i bank gildii w jednym oknie"),
         note(RELOAD),
         button("Przeladuj interfejs", ReloadUI),
         head("Uklad"),
@@ -876,7 +921,7 @@ local function drawTiles()
     win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
 end
 
-local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot" }
+local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
     if what and not ns[what] then what = nil end
@@ -902,6 +947,11 @@ local function drawPreview()
         if not (ns.lootStage and ns.lootStage:IsShown()) then ns.ShowLootPreview(win.preview) end
     elseif ns.lootStage then
         ns.lootStage:Hide()
+    end
+    if what == "bags" then
+        if not (ns.bagStage and ns.bagStage:IsShown()) then ns.ShowBagPreview(win.preview) end
+    elseif ns.bagStage then
+        ns.bagStage:Hide()
     end
 end
 
@@ -967,6 +1017,7 @@ local function createWindow()
         if ns.hudPreview then ns.hudPreview:Hide() end
         if ns.chatPreview then ns.chatPreview:Hide() end
         if ns.lootStage then ns.lootStage:Hide() end
+        if ns.bagStage then ns.bagStage:Hide() end
     end)
     table.insert(UISpecialFrames, "BystanderViewOptions")
 
@@ -1137,11 +1188,14 @@ local function slash(msg)
         if ns.chat then ns.CopyChat() else ns.Print("modul czatu jest wylaczony.") end
     elseif cmd == "loot" then
         if ns.loot then ns.TestRolls() else ns.Print("modul lootu jest wylaczony.") end
+    elseif cmd == "torby" or cmd == "bank" then
+        local w = ns.bags and ns.bags[cmd == "bank" and "bank" or "inv"]
+        if w then ns.ToggleBags(w) else ns.Print("to okno jest wylaczone na stronie Torby i bank.") end
     elseif cmd == "reset" then
         ns.ResetPositions()
         ns.Print("przywrocono polozenie elementow.")
     else
-        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview kopiuj - tekst z czatu do skopiowania, /bview loot - probne losowanie, /bview reset - polozenie")
+        ns.Print("/bview - opcje, /bview ruch - przesuwanie, /bview czesci - przesuwanie czesci HUD-a, /bview styl 1-" .. #ns.styles .. ", /bview test - przykladowe dane, /bview kopiuj - tekst z czatu do skopiowania, /bview loot - probne losowanie, /bview torby, /bview bank - okna, /bview reset - polozenie")
     end
 end
 

@@ -1,6 +1,6 @@
 # BystanderView
 
-Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 157 stylach, 83 style nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu w 25 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, 32 gotowe zestawy, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
+Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 157 stylach, 83 style nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu w 25 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 32 gotowe zestawy, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
 
 **[Pobierz dodatek z najnowszego wydania](https://github.com/stainleSSStar/BystanderView/releases/latest)** / [Instrukcja](BystanderView/README.txt) / [Kod Lua](BystanderView)
 
@@ -16,13 +16,15 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 ![Losowanie i okno lupu](docs/loot.png)
 
+![Torby, bank i bank gildii](docs/torby.png)
+
 ![Przesuwanie](docs/przesuwanie.png)
 
 ![Okno opcji](docs/opcje.png)
 
 *Podglad wygenerowany poza gra z danych testowych, z polami zamiast ikon.*
 
-> **Stan:** wersja 1.3.0 zostala sprawdzona w grze. Nowosci z 1.4.0 (smoki elite i rare, czat, nowe style) i 1.5.0 (loot, ikony rzemiosla) przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
+> **Stan:** wersja 1.3.0 zostala sprawdzona w grze. Nowosci z 1.4.0 (smoki elite i rare, czat, nowe style), 1.5.0 (loot, ikony rzemiosla) i 1.6.0 (torby, bank, bank gildii) przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 

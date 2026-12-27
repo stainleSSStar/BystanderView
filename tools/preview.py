@@ -277,6 +277,30 @@ def loot(style):
     return im
 
 
+ITEMS = """for i,v in ipairs{{4,"Armor","Plate"},{4,"Weapon","Sword"},{3,"Armor","Mail"},{3,"Weapon","Axe"},{2,"Armor","Cloth"},{1,"Consumable","Potion",20},{1,"Consumable","Flask",20},{2,"Trade Goods","Herb",20},{1,"Trade Goods","Cloth",20},{3,"Trade Goods","Gem",20},{0,"Miscellaneous","Junk",5},{5,"Weapon","Mace"}} do item(i,"Rzecz "..i,v[1],v[2],v[3],v[4] or 1) end FAMILYOF[8]=32
+local function fill(t,n,share,seed) t.n=n for i=1,n do if (i*37+seed*13)%100<share then local id=(i*7+seed*5)%12+1 if (t.kind or 0)>0 then id=8 end t[i]={id,INFO[id][8]>1 and (i*3+seed)%INFO[id][8]+1 or 1} end end end
+"""
+QUIET = NOCHAT + " NS.hud.shown=false NS.points.shown=false for _,b in pairs(NS.bars) do b.shown=false end PlayerFrame.shown=false "
+
+
+def bags():
+    """Torby z paskiem wymiany, bank i bank gildii."""
+    lua = start(ITEMS + """fill(BAGS[0],16,75,1) fill(BAGS[1],22,70,2) fill(BAGS[2],22,60,3) fill(BAGS[3],20,50,4) BAGS[4].kind=32 fill(BAGS[4],28,40,5) for i=20,23 do WEAR[i]=i end
+    fill(BAGS[-1],28,80,6) fill(BAGS[5],20,70,7) fill(BAGS[6],20,45,8) WEAR[68]=68 WEAR[69]=69 MONEY=48231507
+    GTABS={{"Mikstury",1,1,-1,-1},{"Bron",1,1,5,3},{"Materialy",1,1,-1,-1},{"Oficerowie",nil,nil,0,0}} for i=1,4 do GBANK[i]={} fill(GBANK[i],98,45,i) end GMONEY=1284500000""")
+    lua.execute(QUIET + "openBank()")
+    def shot(name):
+        l, b, r, t = crop(lua, name)
+        return Shot(lua, (l - 6, b - 6, r + 6, t + 6), 1.2).save()
+    lua.execute("click(NS.bags.inv.change) click(NS.bags.bank.change) step(0.1)")
+    swap, bank = shot("BystanderViewInv"), shot("BystanderViewBank")
+    lua.execute("local w=NS.bags.inv for _,s in ipairs(w.strip) do if s.bag==2 then s.scripts.OnEnter(s) end end")
+    hover = shot("BystanderViewInv")
+    lua.execute("NS.bags.bank.frame:Hide() openGuild()")
+    guild = shot("BystanderViewGuildBank")
+    return join([swap, hover, bank, guild], 2)
+
+
 def moving(what, style):
     lua = start()
     lua.execute(SCENE)
@@ -303,7 +327,7 @@ def stack(a, b):
 def options():
     wheel = "for _=1,%d do NS.options.scripts.OnMouseWheel(NS.options,-1) end"
     return join([
-        window("place", 'NS.ApplyHud()'), window("chat", 'NS.db.chat.style="gold" NS.ApplyChat()'), window("loot"),
+        window("place", 'NS.ApplyHud()'), window("chat", 'NS.db.chat.style="gold" NS.ApplyChat()'), window("loot"), window("bags"),
         window("hudlook", 'NS.db.hud.style="arcgold" NS.db.hud.look.gradient="color" NS.db.hud.look.color2={1,0.8,0.2} NS.ApplyHud()'),
         window("platestyle", 'NS.db.plates.style="dragon" NS.db.plates.look.mark="mark_blade" NS.db.plates.look.markColor={1,0.5,0.15} NS.ApplyPlates()', wheel % 6)], 1)
 
@@ -315,6 +339,7 @@ IMAGES = {
     "rangi": ranks,
     "czat": lambda: join([chat(s["key"]) for s in start().eval("NS.chatStyles").values()], 4),
     "loot": lambda: join([loot(k) for k in ("soft", "clean", "glass", "steel", "rune", "neon")], 2),
+    "torby": bags,
     "przesuwanie": lambda: join([moving("main", "sidemech"), moving("parts", "sidemech")], 2),
     "opcje": options,
 }

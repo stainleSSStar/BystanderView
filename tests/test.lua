@@ -492,10 +492,10 @@ for _, x in ipairs(ns.themes) do assert(ns.ChatStyle(x.chat.style), x.name) end
 local ns = NS assert(not ns.chat and ChatFrame1Background.tex) ns.OpenPage("chat") step(0.1) assert(ns.optionRows[1].item.label:find("Chatter")) ns.OpenPage("chatstyle") step(0.1)
 
 --== Wylaczone moduly
--- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false }, chat = { on = false }, loot = { on = false } } } }
+-- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { hud = { on = false }, plates = { on = false }, bars = { on = false }, chat = { on = false }, loot = { on = false }, bags = { on = false } } } }
 local ns = NS
-assert(not ns.hud and not ns.plates and not ns.bars.main and not ns.chat and not ns.loot and ChatFrame1Background.tex) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
-newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "chatstyle", "chat", "loot", "general" }) do ns.OpenPage(page) step(0.1) end
+assert(not ns.hud and not ns.plates and not ns.bars.main and not ns.chat and not ns.loot and not ns.bags and ChatFrame1Background.tex) assert(PlayerFrame.parent == UIParent and MainMenuBar.parent == UIParent) assert(#CHAT == 0)
+newPlate("X") step(1) for _, page in ipairs({ "place", "sets", "style", "platestyle", "hudlook", "platelook", "hud", "plates", "bars", "chatstyle", "chat", "loot", "bags", "general" }) do ns.OpenPage(page) step(0.1) end
 SlashCmdList.BYSTANDERVIEW("styl 2") SlashCmdList.BYSTANDERVIEW("ruch") SlashCmdList.BYSTANDERVIEW("test") SlashCmdList.BYSTANDERVIEW("reset")
 
 --== Ikony rzemiosla
@@ -577,3 +577,99 @@ cfg.at = "fixed" ns.ApplyLoot() fire("LOOT_OPENED", 0) eq((RECT(box)), 20) ns.db
 --== Loot: inny dodatek juz to robi
 -- przed: ADDONS.XLoot = 1
 local ns = NS assert(not ns.loot) fire("START_LOOT_ROLL", 1, 60000) fire("LOOT_OPENED") assert(STARTED == 1 and BLIZZLOOT == 1) ns.OpenPage("loot") step(0.1) assert(ns.optionRows[1].item.label:find("XLoot")) SlashCmdList.BYSTANDERVIEW("loot")
+
+--== Torby: jedno okno
+-- przed: BAGS[1] = { n = 12 } BAGS[2] = { n = 8, kind = 32 } WEAR[20] = 901 WEAR[21] = 902 item(1, "Miecz", 4, "Weapon", "Sword") item(2, "Mikstura", 1, "Consumable", "Potion", 20) item(3, "Ziolo", 2, "Trade Goods", "Herb", 20) FAMILYOF[3] = 32 item(4, "List", 1, "Quest") QUESTS[4] = { 1, 77, nil } BAGS[0][1] = { 1, 1 } BAGS[0][2] = { 2, 7 } BAGS[1][3] = { 4, 1 } BAGS[2][1] = { 3, 5 } BAGS[-2][1] = { 1, 1 }
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local w, cfg, f = ns.bags.inv, ns.db.bags, BystanderViewInv
+local function C(bag, slot, set) return w.cells[set or "live"][bag][slot] end
+local function strip(bag, of) for _, s in ipairs((of or w).strip) do if s.bag == bag then return s end end end
+local function count() local n = 0 for _, set in pairs(w.cells) do for _, bag in pairs(set) do for _, b in pairs(bag) do if vis(b) then n = n + 1 end end end end return n end
+assert(not f.shown) ToggleBackpack() assert(vis(f)) eq(count(), 36) eq(w.free.text, "Wolne: 32 z 36") eq(w.money.text, "1|cffffd700g|r 23|cffc7c7cfs|r 45|cffeda55fc|r") eq(CharacterBag0Slot.parent, ns.hidden) assert(MainMenuBarBackpackButton.parent == ns.bars.bags)
+-- pola: ikona, liczba, kolory; numer torby i pola dla kodu gry; wszystko w oknie i bez nakladania
+eq(C(0, 1).bv.icon.tex, "i1") eq(C(0, 1).bv.icon.layer, "ARTWORK") eq(C(0, 1).bv.count.layer, "OVERLAY") eq(C(0, 1).bv.edge.vc[1], ITEM_QUALITY_COLORS[4].r) eq(C(0, 2).bv.count.text, "7") eq(C(1, 3):GetParent():GetID(), 1) eq(C(1, 3):GetID(), 3) eq(C(1, 3).bv.quest.tex, "bang") assert(vis(C(1, 3).bv.quest)) assert(C(2, 2).bv.edge.vc[2] > C(1, 1).bv.edge.vc[2], "kolor torby na ziola")
+local function check() local l, d, r, t = RECT(f) assert(r - l <= 1366 and t - d <= 769, "okno wieksze niz ekran") local spots = {} for _, bag in pairs(w.cells.live) do for _, b in pairs(bag) do if vis(b) then local x, y, z, q = RECT(b) assert(x >= l and z <= r + 0.1 and y >= d + 20 * w.scale and q <= t - 52 * w.scale, "pole poza oknem") local key = math.floor(x + 0.5) .. ":" .. math.floor(y + 0.5) assert(not spots[key], "pola na sobie") spots[key] = true end end end end check()
+click(C(1, 3), "RightButton") eq(USED[1], "1:3") C(0, 1).scripts.OnEnter(C(0, 1)) eq(TIPSET, "SetBagItem:0:1") C(0, 1).scripts.OnLeave(C(0, 1))
+-- pasek toreb dopiero po kliknieciu; torba pod kursorem podswietla swoje pola, a kazde pole ma jej kolor
+assert(not strip(0) or not strip(0).shown) assert(not C(0, 1).bv.mark.shown) click(w.change) assert(vis(strip(4)) and vis(C(0, 1).bv.mark)) check() eq(strip(0).bar.vc[1], C(0, 1).bv.mark.vc[1]) assert(C(1, 1).bv.mark.vc[1] ~= C(0, 1).bv.mark.vc[1]) eq(strip(1).icon.tex, "w901") eq(strip(2).n.text, "7")
+strip(1).scripts.OnEnter(strip(1)) eq(C(1, 1).alpha, 1) eq(C(0, 1).alpha, 0.2) eq(TIP[1], "Wolne: 11 z 12") strip(1).scripts.OnLeave(strip(1)) eq(C(0, 1).alpha, 1) C(2, 1).scripts.OnEnter(C(2, 1)) eq(strip(2).bdb[1], 1) eq(C(0, 1).alpha, 1) C(2, 1).scripts.OnLeave(C(2, 1)) assert(strip(2).bdb[1] < 0.5)
+-- wymiana: z kursora na miejsce torby, bez niczego zdejmuje; prawy klik chowa, klik na kluczach pokazuje
+HELD = { BAGS[0], 1 } click(strip(1)) eq(PUT[1], 20) click(strip(2)) eq(PUT[2], "z21") HELD = { BAGS[0], 1 } strip(3).scripts.OnReceiveDrag(strip(3)) eq(PUT[3], 22) click(strip(1), "RightButton") eq(count(), 24) click(strip(1), "RightButton") click(strip(-2)) eq(count(), 44) eq(w.free.text, "Wolne: 32 z 36") click(strip(-2))
+-- wieksza torba na miejscu mniejszej
+BAGS[1].n = 20 fire("BAG_UPDATE", 1) step(0.1) eq(count(), 44) check() BAGS[1].n = 12 fire("BAG_UPDATE", 1) step(0.1) eq(count(), 36) click(w.change) assert(not strip(0).shown and not C(0, 1).bv.mark.shown)
+-- szukanie po nazwie, rodzaju i rzadkosci
+local function find(t) w.search:SetText(t) w.search.scripts.OnTextChanged(w.search) end find("mie") eq(C(0, 1).alpha, 1) eq(C(0, 2).alpha, 0.2) find("trade her") eq(C(2, 1).alpha, 1) eq(C(0, 1).alpha, 0.2) find("epic") eq(C(0, 1).alpha, 1) w.search.scripts.OnEscapePressed(w.search) find("") eq(C(0, 2).alpha, 1)
+-- kazda torba osobno, rozmiary, kazdy styl, walka
+combat(true) cfg.split = true for _, v in ipairs({ { 6, 56, 12 }, { 24, 22, 0 }, { 24, 56, 12 }, { 12, 34, 4 } }) do cfg.cols, cfg.size, cfg.gap = unpack(v) ns.ApplyBags() check() eq(count(), 36) end eq(w.heads[2].text, "Torba 901") cfg.split = false for _, s in ipairs(ns.chatStyles) do cfg.style = s.key ns.ApplyBags() end cfg.style = "same" combat(false) step(0.1)
+-- skroty i przyciski gry, Escape, sprzedawca
+CloseAllBags() assert(not f.shown) OpenAllBags() assert(f.shown) OpenAllBags() assert(not f.shown) ToggleBag(2) assert(f.shown) ToggleBag(2) assert(not f.shown) ToggleKeyRing() assert(f.shown) eq(count(), 44) ToggleKeyRing() eq(count(), 36) f:Hide() local esc for _, n in ipairs(UISpecialFrames) do esc = esc or n == "BystanderViewInv" end assert(esc) eq(#OPENED, 0)
+fire("MERCHANT_SHOW") assert(f.shown) fire("MERCHANT_CLOSED") assert(not f.shown) ToggleBackpack() fire("MERCHANT_SHOW") fire("MERCHANT_CLOSED") assert(f.shown) cfg.auto = false f:Hide() fire("MAIL_SHOW") assert(not f.shown) cfg.auto = true
+-- zdarzenia odswiezaja, dwie zmiany naraz tez
+ToggleBackpack() BAGS[0][5] = { 2, 3 } fire("BAG_UPDATE", 0) step(0.1) eq(C(0, 5).bv.count.text, "3") MONEY = 5 fire("PLAYER_MONEY") step(0.1) eq(w.money.text, "5|cffeda55fc|r") BAGS[0][5] = nil fire("BAG_UPDATE", 0) step(0.1) assert(not C(0, 5).bv.icon.shown)
+-- przesuwanie i opcje
+f.scripts.OnDragStop(f) check() SlashCmdList.BYSTANDERVIEW("ruch") local h for _, x in ipairs(FRAMES) do if x.e and x.e.key == "inv" then h = x end end assert(vis(h)) h.scripts.OnMouseWheel(h, 1) assert(math.abs(cfg.scale - 1.05) < 0.001) click(h, "RightButton") step(0.1) assert(vis(ns.bagStage)) local l, d, r, t = RECT(ns.options.preview) local x, y, z, q = RECT(ns.bagStage) assert(x >= l and z <= r and y >= d and q <= t) SlashCmdList.BYSTANDERVIEW("ruch")
+for _ = 1, 20 do for _, x in ipairs(ns.optionRows) do if x.shown and x.item.func and x.item.kind ~= "button" and x.item.kind ~= "color" then x.item.func(1) x.item.func(-1) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end ns.options:Hide() assert(not ns.bagStage.shown) check() SlashCmdList.BYSTANDERVIEW("torby") SlashCmdList.BYSTANDERVIEW("bank") cfg.small = false ns.ApplyBags() assert(CharacterBag0Slot.parent == ns.bars.bags)
+
+--== Torby: sortowanie
+-- przed: BAGS[1] = { n = 12 } BAGS[2] = { n = 8, kind = 32 } item(1, "Miecz", 4, "Weapon", "Sword", 1, 264) item(2, "Mikstura", 1, "Consumable", "Potion", 20) item(3, "Ziolo", 2, "Trade Goods", "Herb", 20) FAMILYOF[3] = 32 item(5, "Zlom", 0, "Weapon", "Sword") item(6, "Topor", 3, "Weapon", "Axe", 1, 200) item(6948, "Hearthstone", 1) item(7, "Tarcza", 4, "Armor", "Shield", 1, 245)
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local w, cfg = ns.bags.inv, ns.db.bags ToggleBackpack()
+local function put(t) for _, b in ipairs({ 0, 1, 2 }) do for i = 1, BAGS[b].n do BAGS[b][i] = nil end end for _, v in ipairs(t) do BAGS[v[1]][v[2]] = { v[3], v[4] or 1 } end end
+local function has(b) local out = {} for i = 1, BAGS[b].n do local s = BAGS[b][i] out[i] = s and s[1] .. (s[2] > 1 and "x" .. s[2] or "") or "-" end return (table.concat(out, " "):gsub("[ %-]+$", "")) end
+local function total() local n = {} for b = 0, 2 do for i = 1, BAGS[b].n do local s = BAGS[b][i] if s then n[s[1]] = (n[s[1]] or 0) + s[2] end end end local out = {} for id, c in pairs(n) do out[#out + 1] = id .. "=" .. c end table.sort(out) return table.concat(out, " ") end
+local function run(t) put(t) local was, n = total(), MOVES click(w.sort) eq(ns.Sorting(), "inv") step(0.05) eq(w.sort.label.text, "Stop") for _ = 1, 600 do if not ns.Sorting() then break end step(0.05) end assert(not ns.Sorting(), "sortowanie sie nie konczy") step(0.3) eq(total(), was, "zgubione przedmioty") assert(not HELD) eq(w.sort.label.text, "Sortuj") return MOVES - n end
+local mess = { { 0, 3, 5 }, { 0, 4, 2, 12 }, { 0, 7, 7 }, { 0, 9, 3, 15 }, { 0, 16, 6 }, { 1, 1, 2, 15 }, { 1, 5, 6948 }, { 1, 8, 1 }, { 1, 12, 3, 10 }, { 1, 11, 2, 3 } }
+local n = run(mess) eq(has(0), "6948 6 1 7 2x20 2x10 5") eq(has(1), "") eq(has(2), "3x20 3x5") assert(n < 25, "za duzo ruchow: " .. n) n = MOVES click(w.sort) step(2) eq(MOVES, n, "posortowane nie rusza sie")
+cfg.sort = "quality" run(mess) eq(has(0), "6948 1 7 6 2x20 2x10 5") cfg.sort = "level" run(mess) eq(has(0), "6948 1 7 6 2x20 2x10 5") cfg.sort = "name" run(mess) eq(has(0), "6948 1 2x20 2x10 7 6 5") cfg.back = true cfg.sort = "type" run(mess) eq(has(0), "") eq(has(1), "- - - - - 6948 6 1 7 2x20 2x10 5") cfg.back = false
+-- losowe ulozenia, wolny serwer, pelne torby
+math.randomseed(7) local ids = { 1, 2, 3, 5, 6, 7 } for round = 1, 12 do LAG = round % 3 * 0.2 + 0.05 local t = {} for b = 0, 1 do for i = 1, BAGS[b].n do if math.random() < (round > 9 and 1 or 0.6) then local id = ids[math.random(#ids)] t[#t + 1] = { b, i, id, INFO[id][8] > 1 and math.random(20) or 1 } end end end run(t) local a = has(0) .. "|" .. has(1) .. "|" .. has(2) local m = MOVES click(w.sort) step(3) eq(has(0) .. "|" .. has(1) .. "|" .. has(2), a) eq(MOVES, m) end LAG = 0.1
+-- gra odmawia: koniec z komunikatem, nic na kursorze; przerwanie; przedmiot trzymany przez gracza
+REFUSE = true local said = #CHAT run(mess) assert(CHAT[#CHAT]:find("nie pozwolila") and #CHAT == said + 1) REFUSE = false put(mess) click(w.sort) step(0.1) click(w.sort) assert(not ns.Sorting()) step(1) HELD = { BAGS[0], 3 } BAGS[0][3] = { 1, 1 } click(w.sort) assert(not ns.Sorting()) HELD = false
+-- w trakcie dochodzi loot
+put(mess) click(w.sort) step(0.15) for i = 1, 16 do if not BAGS[0][i] then BAGS[0][i] = { 7, 1 } fire("BAG_UPDATE", 0) break end end for _ = 1, 400 do step(0.05) end assert(not ns.Sorting()) eq(has(0), "6948 6 1 7 7 2x20 2x10 5")
+
+--== Torby: bank i inne postacie
+-- przed: item(1, "Miecz", 4, "Weapon", "Sword") item(2, "Mikstura", 1, "Consumable", "Potion", 20) BAGS[5] = { n = 10 } WEAR[68] = 905 BAGS[-1][3] = { 2, 9 } BAGS[5][2] = { 1, 1 } BAGS[0][1] = { 2, 4 } BystanderViewDB = { items = { Icecrown = { Bankier = { class = "MAGE", money = 990000, bags = { [0] = { n = 16, [2] = "item:2:0:0:0:0:0:0:0;11" }, [-1] = { n = 28, [1] = "item:2:0:0:0:0:0:0:0;30" } } } } } }
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local inv, w = ns.bags.inv, ns.bags.bank
+local function C(v, bag, slot, set) return v.cells[set or "live"][bag][slot] end
+local function strip(bag) for _, s in ipairs(w.strip) do if s.bag == bag then return s end end end
+-- przed pierwsza wizyta
+ToggleBackpack() click(inv.far) assert(vis(BystanderViewBank)) assert(w.note.text:find("pierwszej wizycie")) click(w.sort) assert(not ns.Sorting()) click(w.close)
+-- przy bankierze: okno gry sie nie otwiera, oba okna obok siebie
+inv.frame:Hide() openBank() assert(not BankFrame.shown and vis(w.frame) and vis(inv.frame)) eq(C(w, -1, 3).bv.count.text, "9") eq(C(w, 5, 2).bv.icon.tex, "i1") eq(w.free.text, "Wolne: 36 z 38") local _, _, r = RECT(w.frame) assert(r <= (RECT(inv.frame)), "okna na sobie")
+C(w, -1, 3).scripts.OnEnter(C(w, -1, 3)) eq(TIPSET, "SetInventoryItem:player:42") click(C(w, -1, 3), "RightButton") eq(USED[1], "-1:3") click(C(w, 5, 2), "RightButton") eq(USED[2], "5:2")
+click(w.change) eq(strip(5).icon.tex, "w905") click(strip(7)) eq(POPUPS[#POPUPS], "CONFIRM_BUY_BANK_SLOT") eq(BankFrame.nextSlotCost, 1000) HELD = { BAGS[0], 1 } click(strip(6)) eq(PUT[1], 69) click(strip(-1)) BAGS[-1][20] = { 2, 5 } fire("PLAYERBANKSLOTS_CHANGED", 20) step(0.1) eq(C(w, -1, 20).bv.count.text, "5")
+click(w.sort) eq(ns.Sorting(), "bank") for _ = 1, 200 do step(0.05) end eq(BAGS[-1][1][1], 1) eq(BAGS[-1][2][2], 14) eq(BAGS[5][2], nil)
+-- zamkniecie okna konczy rozmowe z bankierem, a zawartosc zostaje w pamieci
+click(w.close) eq(BANKOPEN, false) assert(not inv.frame.shown) step(0.1) SlashCmdList.BYSTANDERVIEW("bank") eq(C(w, -1, 2, "past").bv.count.text, "14") eq(C(w, -1, 1, "past").bv.icon.tex, "i1") C(w, -1, 1, "past").scripts.OnEnter(C(w, -1, 1, "past")) assert(TIPSET:find("SetHyperlink:item:1")) MODIFIED = true click(C(w, -1, 1, "past")) eq(HANDLED[1], INFO[1][2]) MODIFIED = false click(w.close)
+-- inna postac, tez w podpowiedzi
+ToggleBackpack() click(inv.who) local m = ns.BagOwners() assert(vis(m)) eq(m.rows[2].name_, "Bankier") assert(m.rows[2].label.text:find("99")) click(m.rows[2]) assert(not m.shown) eq(inv.who.label.text, "Torby: Bankier") eq(C(inv, 0, 2, "past").bv.count.text, "11") assert(not vis(C(inv, 0, 1))) eq(inv.money.text, "99|cffffd700g|r") click(inv.sort) assert(not ns.Sorting())
+TIPLINK = INFO[2][2] TIP = {} TIPHOOK.OnTooltipSetItem(setmetatable({ bvCounted = false }, { __index = GameTooltip })) eq(TIP[1], "Ja: torby 4, bank 14") eq(TIP[2], "Bankier: torby 11, bank 30") inv.frame:Hide() ToggleBackpack() eq(inv.who.label.text, "Torby: Ja") click(inv.who) click(m.rows[2], "RightButton") eq(BystanderViewDB.items.Icecrown.Bankier, nil)
+
+--== Torby: bank gildii
+-- przed: item(1, "Miecz", 4, "Weapon", "Sword") item(2, "Mikstura", 1, "Consumable", "Potion", 20) GTABS = { { "Mikstury", 1, 1, -1, -1 }, { "Bron", 1, nil, 5, 3 }, { "Oficerowie", nil, nil, 0, 0 } } for i = 1, 3 do GBANK[i] = { n = 98 } end GBANK[1][5] = { 2, 6 } GBANK[1][98] = { 1, 1 } GBANK[1][40] = { 2, 9 } GBANK[2][1] = { 1, 1 } GMONEY = 50000
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local w = ns.bags.gbank local function C(tab, slot) return w.cells.live[tab][slot] end
+assert(not UIParent.ev.GUILDBANKFRAME_OPENED) openGuild() assert(vis(w.frame) and vis(ns.bags.inv.frame) and not GuildBankFrame.shown) eq(w.name.text, "Nocna Straz") eq(w.money.text, "5|cffffd700g|r") eq(C(1, 5).bv.count.text, "6") eq(w.free.text, "Wolne: 95 z 98") step(1) eq(#GQUERY, 3)
+C(1, 5).scripts.OnEnter(C(1, 5)) eq(TIPSET, "SetGuildBankItem:1:5") C(1, 5).scripts.OnLeave(C(1, 5)) click(C(1, 5), "RightButton") eq(USED[1], "g1:5") MODIFIED = true click(C(1, 5)) eq(#HANDLED, 1) MODIFIED = false
+-- zakladki: wybor, brak wgladu, wszystkie naraz
+click(w.strip[2]) eq(GTAB, 2) assert(vis(C(2, 1)) and not vis(C(1, 5))) click(w.strip[3]) eq(GTAB, 2) w.strip[2].scripts.OnEnter(w.strip[2]) eq(TIP[2], "Wyjecia na dzis: 3") w.strip[3].scripts.OnEnter(w.strip[3]) assert(TIP[1]:find("wgladu")) w.strip[3].scripts.OnLeave(w.strip[3])
+click(w.every) assert(vis(C(1, 5)) and vis(C(2, 1)) and not w.cells.live[3]) eq(w.heads[2].text, "Bron") local l, d, r, t = RECT(w.frame) assert(l >= -1 and d >= -1 and r <= 1366 and t <= 769) click(w.every) click(w.strip[1])
+-- sortowanie pyta, dotyczy zakladki z pytania i nie przyspiesza
+click(w.sort) eq(POPUPS[#POPUPS], "BYSTANDERVIEW_GUILDSORT") assert(not ns.Sorting()) click(w.strip[2]) StaticPopupDialogs.BYSTANDERVIEW_GUILDSORT.OnAccept() eq(ns.Sorting(), "gbank") for _ = 1, 200 do step(0.05) end assert(not ns.Sorting()) eq(GBANK[1][1][1], 1) eq(GBANK[1][2][2], 15) eq(GBANK[1][98], nil) eq(GBANK[2][1][1], 1)
+click(w.take) eq(POPUPS[#POPUPS], "GUILDBANK_WITHDRAW") click(w.give) eq(POPUPS[#POPUPS], "GUILDBANK_DEPOSIT")
+-- okno gry z dziennikiem nie zamyka banku; nasze zamyka
+click(w.log) assert(GuildBankFrame.shown and GOPEN and not w.frame.shown) GuildBankFrame:Hide() CloseGuildBankFrame() openGuild() click(w.close) eq(GOPEN, false) assert(not ns.bags.inv.frame.shown) GTABS = {} openGuild() assert(w.note.text:find("Brak")) click(w.sort) assert(not ns.Sorting())
+
+--== Torby: okna banku z gry
+-- przed: BystanderViewDB = { profiles = { ["Ja - Icecrown"] = { bags = { bank = false, guild = false } } } }
+local ns = NS assert(not ns.bags.bank and not ns.bags.gbank and not ns.bags.inv.far) openBank() assert(BankFrame.shown) ToggleBag(6) assert(OPENED[1] == "ToggleBag:6") ToggleBag(1) assert(#OPENED == 1 and UIParent.ev.GUILDBANKFRAME_OPENED == nil) SlashCmdList.BYSTANDERVIEW("bank")
+
+--== Torby: inny dodatek juz to robi
+-- przed: ADDONS.Bagnon = 1
+local ns = NS assert(not ns.bags) ToggleBackpack() assert(OPENED[1] == "ToggleBackpack:nil") openBank() assert(BankFrame.shown and CharacterBag0Slot.parent == ns.bars.bags) ns.OpenPage("bags") step(0.1) assert(ns.optionRows[1].item.label:find("Bagnon")) SlashCmdList.BYSTANDERVIEW("torby")

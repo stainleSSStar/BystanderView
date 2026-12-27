@@ -1,12 +1,12 @@
-BystanderView 1.5.0 - WoW 3.3.5a
+BystanderView 1.6.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
 Po aktualizacji tez uruchom ja od nowa: /reload nie wczyta nowych tekstur
 i style beda puste albo zielone. Nie zmieniaj nazwy folderu.
 Wylacz dodatki, ktore robia to samo (IceHUD, Bartender4, Dominos, TidyPlates,
-PlateBuffs, Chatter, Prat, XLoot), albo wylacz odpowiedni modul: /bview,
-strona Ogolne.
+PlateBuffs, Chatter, Prat, XLoot, Bagnon), albo wylacz odpowiedni modul:
+/bview, strona Ogolne.
 
 KOMENDY
 /bview          opcje (takze lewy klik na przycisku przy minimapie)
@@ -16,11 +16,13 @@ KOMENDY
 /bview test     przykladowe dane na HUD-zie
 /bview kopiuj   tekst z czatu do skopiowania
 /bview loot     probne losowanie lootu na ekranie
+/bview torby    okno toreb (tak samo klawisz toreb w grze)
+/bview bank     okno banku, z daleka zawartosc z ostatniej wizyty
 /bview reset    domyslne polozenie elementow
 
 POLOZENIE
 Przycisk "Przesuwaj mysza" w oknie opcji albo /bview ruch pokazuje czerwone
-pola na paskach akcji, HUD-zie, ramkach, czacie i loocie:
+pola na paskach akcji, HUD-zie, ramkach, czacie, loocie i otwartych torbach:
   przeciagnij    przesuwa
   kolko myszy    zmienia wielkosc
   klik           wybiera element, panel u gory pokazuje jego X i Y
@@ -94,6 +96,30 @@ Okno lupu z pokonanego wroga ma ten sam wyglad i otwiera sie przy kursorze albo
 w stalym miejscu. Pytania o zgode (BoP) i menu master lootera zostaja z gry.
 Strona "Loot": styl, rozmiary, czcionka, polozenie. Losowanie i okno lupu mozna
 wylaczyc osobno. Probe bez grupy daje /bview loot.
+
+TORBY, BANK I BANK GILDII
+Wszystkie torby sa w jednym oknie. Otwieraja je te same klawisze i przyciski co
+w grze, a samo otwiera sie tez przy banku, sprzedawcy, poczcie, aukcji i handlu.
+Uzywanie, sprzedaz, dzielenie stosow i linki dzialaja jak zawsze.
+  Wymien torby   pokazuje pasek zalozonych toreb. Kazda ma swoj kolor, a jej
+                 pola taki sam znacznik w rogu. Kursor na torbie przygasza
+                 pola pozostalych. Klik z nowa torba na kursorze wymienia,
+                 klik bez niej zdejmuje, prawy klik chowa pola torby w oknie.
+                 Gra pozwala zdjac tylko pusta torbe. Tu jest tez pek kluczy,
+                 a w banku kupowanie miejsc na torby (czerwone pola).
+  Sortuj         laczy stosy i uklada przedmioty: rodzaj, rzadkosc, poziom albo
+                 nazwa. Smieci ida na koniec, ziola i amunicja do swoich toreb.
+                 Ponowny klik przerywa.
+  Szukaj         nazwa, rodzaj, miejsce na postaci albo rzadkosc, w jezyku gry
+  nazwa postaci  zawartosc toreb i banku innych postaci z tego krolestwa
+Podpowiedz przedmiotu mowi, ile sztuk maja twoje postacie. Kazda trzeba raz
+zalogowac, a dla banku raz go otworzyc.
+Bank gildii ma zakladki, wybor jednej albo wszystkich naraz, wplate i wyplate.
+Sortowanie dotyczy wybranej zakladki, pyta o zgode i idzie wolniej, bo kazdy
+ruch trafia do dziennika gildii. "Dziennik" otwiera okno z gry: historia,
+informacje, prawa i kupowanie zakladek.
+Strona "Torby i bank": pola w rzedzie, wielkosc, styl, kazda torba osobno,
+kolejnosc sortowania, wylaczenie okna banku albo banku gildii.
 
 IKONY RZEMIOSLA
 Gra daje wiekszosci przepisow jedna ikone na caly zawod, np. bandazom, jedzeniu

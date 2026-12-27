@@ -38,6 +38,7 @@ local function rarity(q)
     if c then return c.r, c.g, c.b end
     return 0.9, 0.8, 0.5
 end
+ns.Rarity = rarity
 
 local function styleKey()
     local key = cfg.style
