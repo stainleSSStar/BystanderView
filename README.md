@@ -24,9 +24,14 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 *Podglad wygenerowany poza gra z danych testowych, z polami zamiast ikon.*
 
-> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu) i style z 1.8.0, 1.9.0, 1.10.0, 1.11.0 i 1.13.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
+> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu) i style z 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.13.0 i 1.14.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
+
+## Zmiany w 1.14.0
+
+- Nameplate przeciwnika, ktory cie atakuje, swieci dookola w wybranym kolorze (domyslnie purpurowym). W opcjach, na stronie "Kto atakuje": kolor, grubosc w pikselach, sila i pulsowanie.
+- Pazury na nameplacie maja osobny wylacznik.
 
 ## Zmiany w 1.13.0
 

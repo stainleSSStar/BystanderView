@@ -405,11 +405,21 @@ function build.attack()
     }
     local function add(...) for i = 1, select("#", ...) do out[#out + 1] = select(i, ...) end end
     if not t.on then return out end
-    add(check(t, "plates", "Na nameplate'ach: pazury i czerwona poswiata", go),
+    add(check(t, "plates", "Na nameplate'ach", go),
         check(t, "frames", "Na ramkach HUD-a: cel, cel celu, focus", go),
         check(t, "list", "Lista atakujacych na ekranie", go),
-        check(t, "anim", "Animacja: pazury uderzaja przy kazdym ciosie", go),
-        color(t, "color", "Kolor", base, go),
+        color(t, "color", "Kolor pazurow, ramek i listy", base, go))
+    if t.plates then
+        add(head("Poswiata wokol nameplate'a"), check(t, "glow", "Podswietlaj caly nameplate", go))
+        if t.glow then
+            add(color(t, "glowColor", "Kolor poswiaty", base, go),
+                number(t, "glowSize", "Grubosc w pikselach", 2, 20, 1, go),
+                number(t, "glowPower", "Sila", 0.2, 1, 0.05, go, true),
+                check(t, "glowBeat", "Pulsuje", go))
+        end
+        add(head("Pazury"), check(t, "claws", "Pazury obok nameplate'a", go))
+    end
+    add(check(t, "anim", "Animacja: pazury uderzaja przy kazdym ciosie", go),
         number(t, "badge", "Wielkosc pazurow", 0.5, 2, 0.1, go, true))
     if t.list then
         add(head("Lista"),

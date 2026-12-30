@@ -12,6 +12,8 @@ local band = bit.band
 
 ns.defaults.attack = {
     on = true, plates = true, frames = true, list = true, anim = true, badge = 1, color = { 1, 0.12, 0.06 },
+    claws = true,                                           -- na nameplate'ach: pazury i miekka poswiata wokol paska
+    glow = true, glowColor = { 0.66, 0.14, 1 }, glowSize = 8, glowPower = 1, glowBeat = true,
     rows = 5, width = 170, height = 13, scale = 1,
 }
 
@@ -117,10 +119,48 @@ local function on(what) return cfg and cfg.on and cfg[what] end
 local BEAT, PING = 0.8, 1.2
 local function beat(now) return math.exp(-5 * (now % BEAT) / BEAT) end
 
+local function auraPower(now) return cfg.glowPower * (cfg.glowBeat and 0.6 + 0.4 * beat(now) or 1) end
+
 -- Kolor i sila poswiaty: bije razem z pazurami, wiec odroznia sie od spokojnego pulsu celu.
 function ns.FoeGlow()
     local c = cfg.color
     return c[1], c[2], c[3], cfg.anim and 0.55 + 0.45 * beat(GetTime()) or 1
+end
+
+-- Miekka poswiata wokol nameplate'a: wystaje o tyle pikseli, ile ustawi gracz, i lezy pod calym paskiem.
+function ns.NewFoeAura(p)
+    local f = CreateFrame("Frame", nil, p)
+    f:SetFrameLevel(p:GetFrameLevel())                      -- pod paskiem, ktory jest o poziom wyzej
+    f:Hide()
+    return f
+end
+
+function ns.ShapeFoeAura(f, bar, height)
+    local c, size = cfg.glowColor, cfg.glowSize
+    local under = min(3, height * 0.25)                     -- wchodzi pod pasek, zeby przy ozdobnych ksztaltach nie bylo szpary
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", bar, "TOPLEFT", -size, size)
+    f:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", size, -size)
+    f:SetBackdrop({ edgeFile = ns.MEDIA .. "aura", edgeSize = size + under })
+    f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+end
+
+function ns.ShowFoeAura(f, on)
+    if on and cfg.glow then f:Show() else f:Hide() end
+end
+
+-- Poswiata samego paska na nameplacie. Przy wlaczonej poswiacie wokol bierze jej kolor: ma ksztalt stylu,
+-- a czarny cien pod paskiem przygaszalby wybrany kolor.
+function ns.PlateGlow()
+    if not cfg.glow then return ns.FoeGlow() end
+    local c = cfg.glowColor
+    return c[1], c[2], c[3], auraPower(GetTime())
+end
+
+-- Kolor nazwy atakujacego: rozjasniony kolor tego, co go zaznacza.
+function ns.FoeName()
+    local c = cfg.glow and cfg.glowColor or cfg.color
+    return 0.5 + c[1] / 2, 0.5 + c[2] / 2, 0.5 + c[3] / 2
 end
 
 -- Znak pazurow. size: wysokosc w jednostkach rodzica.
@@ -175,6 +215,10 @@ function ns.NewFoeBadge(parent)
     t.ping:SetPoint("CENTER", t, "CENTER")
     t.ping:Hide()
     return t
+end
+
+function ns.AnimateFoeAura(f, now)
+    if f:IsShown() then f:SetAlpha(auraPower(now)) end
 end
 
 -- Czy ramka tej jednostki ma sie swiecic. Cel celu swieci takze wtedy, gdy to ty, a cel cie bije.

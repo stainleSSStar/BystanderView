@@ -1,4 +1,4 @@
-BystanderView 1.13.0 - WoW 3.3.5a
+BystanderView 1.14.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -61,10 +61,12 @@ Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - umiejetnosc uzyta poza zasiegiem dziennika walki sie nie pojawi.
 
 KTO MNIE ATAKUJE
-Przeciwnik, ktory bije ciebie, dostaje czerwone pazury na nameplacie: wbijaja
-sie, gdy zaczyna, pulsuja i uderzaja przy kazdym jego ciosie. Podswietla sie tez
-jego ramka (cel, focus, boss) i twoja, a lista na ekranie pokazuje do pieciu
-atakujacych z ich zyciem. Dziala tez na graczy.
+Nameplate przeciwnika, ktory bije ciebie, dostaje kolorowa poswiate dookola.
+Kolor (domyslnie purpurowy), grubosc w pikselach, sile i pulsowanie wybierasz na
+stronie "Kto atakuje". Obok sa czerwone pazury: wbijaja sie, gdy zaczyna, i
+uderzaja przy kazdym jego ciosie. Mozna zostawic samo jedno albo drugie.
+Podswietla sie tez jego ramka (cel, cel celu, focus), a lista na ekranie
+pokazuje do pieciu atakujacych z ich zyciem. Dziala tez na graczy.
 Gra nie mowi, ktory z potworow o tej samej nazwie cie bije. Dodatek ustala to po
 celach grupy, dzienniku walki i czerwonej poswiacie zagrozenia samej gry.
 Strona "Kto atakuje": kazdy znak osobno, animacja, kolor, wielkosc i polozenie.

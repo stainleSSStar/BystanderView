@@ -311,6 +311,7 @@ local function shape(p)
     p.spellBox:SetPoint("TOPRIGHT", p, "TOPLEFT", -p.side, 1)
     placeRank(p)
     ns.FoeBadge(p.claws, h * 1.9)
+    ns.ShapeFoeAura(p.aura, p.health, h)
     p.clawsAt = nil
     p.mist:SetAlpha(cfg.shadow * 0.6)
     shapeText(p, w, h)
@@ -331,6 +332,7 @@ end
 
 -- Czesci wspolne nameplate'a i przykladu w opcjach.
 local function parts(p)
+    p.aura = ns.NewFoeAura(p)                           -- poswiata wokol paska, gdy ten potwor bije ciebie
     p.health = ns.NewBar(p)
     p.health:SetPoint("CENTER")
     p.cast = ns.NewBar(p)
@@ -576,7 +578,8 @@ end
 -- Pazury po lewej stronie paska, a gdy potwor rzuca czar, przed ikona czaru.
 local function setFoe(p, on)
     p.foe = on
-    ns.ShowFoeBadge(p.claws, on)
+    ns.ShowFoeBadge(p.claws, on and ns.db.attack.claws)
+    ns.ShowFoeAura(p.aura, on)
     if not on then return end
     local x = p.side + (p.cast:IsShown() and cfg.height * 2.1 + 3 or 0)
     if x ~= p.clawsAt then
@@ -601,7 +604,7 @@ local function update(p, now)
         strata(p, "LOW")
     else
         if foe then
-            p.health:Halo(ns.FoeGlow())
+            p.health:Halo(ns.PlateGlow())
         elseif cfg.threat and p.threat:IsShown() then
             local r, g, b = p.threat:GetVertexColor()
             p.health:Halo(r, g, b, cfg.fx and 0.8 + 0.2 * math.sin(now * 6) or 1)
@@ -610,7 +613,7 @@ local function update(p, now)
         end
         strata(p, "BACKGROUND")
     end
-    if p.light:IsShown() then p.name:SetTextColor(1, 1, 0.4) elseif foe then p.name:SetTextColor(1, 0.55, 0.45) else p.name:SetTextColor(1, 1, 1) end
+    if p.light:IsShown() then p.name:SetTextColor(1, 1, 0.4) elseif foe then p.name:SetTextColor(ns.FoeName()) else p.name:SetTextColor(1, 1, 1) end
     drawCast(p, now)
     setFoe(p, foe)
     drawIcons(p, now)
@@ -658,8 +661,9 @@ local function animate(p, now, elapsed)
 end
 
 local function animateFoe(p, now)
-    if not p.target then p.health:Halo(ns.FoeGlow()) end
+    if not p.target then p.health:Halo(ns.PlateGlow()) end
     ns.AnimateFoe(p.claws, now, p.guid)
+    ns.AnimateFoeAura(p.aura, now)
 end
 
 local samples = {}
@@ -734,7 +738,8 @@ local function drawSample(p, s, room)
     -- pasek na srodku, po lewej ozdoby, znacznik i ikona czaru: calosc musi sie zmiescic
     local half = cfg.width / 2 + p.side + cfg.height * 2.1 * max(1, look.rankSize) + 6
     local foe = s.threat and ns.db.attack.on and ns.db.attack.plates
-    if foe then half = max(half, cfg.width / 2 + p.side + cfg.height * (2.1 + 1.9 * ns.db.attack.badge) + 6) end
+    if foe and ns.db.attack.claws then half = max(half, cfg.width / 2 + p.side + cfg.height * (2.1 + 1.9 * ns.db.attack.badge) + 6) end
+    if foe and ns.db.attack.glow then half = max(half, cfg.width / 2 + ns.db.attack.glowSize + 2) end
     p.fit = math.min(1, room / 2 / (half * cfg.scale * (s.target and look.big or 1)))
     p.zoom = nil
     setTarget(p, 0, s.target, true)
@@ -743,7 +748,7 @@ local function drawSample(p, s, room)
     setRank(p, s.rank)
     setValue(p, s.hp, s.hp * s.max)
     setFoe(p, foe)
-    if foe then p.health:Halo(ns.FoeGlow()) elseif s.threat and cfg.threat then p.health:Halo(1, 0.1, 0.05, 1) elseif not s.target then rankHalo(p) end
+    if foe then p.health:Halo(ns.PlateGlow()) elseif s.threat and cfg.threat then p.health:Halo(1, 0.1, 0.05, 1) elseif not s.target then rankHalo(p) end
     setName(p, prefix(p, s.level) .. s.name)
     local now = GetTime()
     p.fakes = {}
