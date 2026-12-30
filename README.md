@@ -28,6 +28,10 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.14.1
+
+- Naprawione: po schowaniu interfejsu (Alt+Z, mapa na caly ekran) znikal podglad w opcjach, a okno toreb gubilo wybrana inna postac.
+
 ## Zmiany w 1.14.0
 
 - Nameplate przeciwnika, ktory cie atakuje, swieci dookola w wybranym kolorze (domyslnie purpurowym). W opcjach, na stronie "Kto atakuje": kolor, grubosc w pikselach, sila i pulsowanie.

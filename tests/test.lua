@@ -469,7 +469,7 @@ for _, w in ipairs({ { 2, "gold" }, { 1, "steel" }, { 1, "cyber" }, { 1, "crimso
 local function fits(f) local a, b, c, d = RECT(f) local e, g, h, i = RECT(ns.options.preview) assert(a >= e - 1 and b >= g - 1 and c <= h + 1 and d <= i + 1, "podglad wystaje") end
 for _, s in ipairs(ns.styles) do hud.style = s.key ns.ApplyHud() step(0.05) for _, u in pairs(ns.hudPreview.sides) do fits(u.health) fits(u.power) fits(u.cast) end end
 assert(vis(ns.hudPreview)) ns.OpenPage("platelook") step(0.1) assert(not ns.hudPreview.shown and vis(ns.samples[1]) and vis(ns.samples[3])) plates.width, plates.scale = 220, 2 ns.ApplyPlates() step(0.1) for _, p in ipairs(ns.samples) do fits(p) end
-ns.options:Hide() assert(not ns.samples[1].shown) ns.ApplyPlates() step(1) assert(not ns.samples[1].shown)
+ns.options.scripts.OnHide(ns.options) assert(ns.samples[1].shown, "po Alt+Z podglad zostaje") ns.options:Hide() assert(not ns.samples[1].shown) ns.ApplyPlates() step(1) assert(not ns.samples[1].shown)
 
 --== Rangi: elite, rare, boss
 local ns = NS
@@ -730,7 +730,7 @@ click(w.sort) eq(ns.Sorting(), "bank") for _ = 1, 200 do step(0.05) end eq(BAGS[
 -- zamkniecie okna konczy rozmowe z bankierem, a zawartosc zostaje w pamieci
 click(w.close) eq(BANKOPEN, false) assert(not inv.frame.shown) step(0.1) SlashCmdList.BYSTANDERVIEW("bank") eq(C(w, -1, 2, "past").bv.count.text, "14") eq(C(w, -1, 1, "past").bv.icon.tex, "i1") C(w, -1, 1, "past").scripts.OnEnter(C(w, -1, 1, "past")) assert(TIPSET:find("SetHyperlink:item:1")) MODIFIED = true click(C(w, -1, 1, "past")) eq(HANDLED[1], INFO[1][2]) MODIFIED = false click(w.close)
 -- inna postac, tez w podpowiedzi
-ToggleBackpack() click(inv.who) local m = ns.BagOwners() assert(vis(m)) eq(m.rows[2].name_, "Bankier") assert(m.rows[2].label.text:find("99")) click(m.rows[2]) assert(not m.shown) eq(inv.who.label.text, "Torby: Bankier") eq(C(inv, 0, 2, "past").bv.count.text, "11") assert(not vis(C(inv, 0, 1))) eq(inv.money.text, "99|cffffd700g|r") click(inv.sort) assert(not ns.Sorting())
+ToggleBackpack() click(inv.who) local m = ns.BagOwners() assert(vis(m)) eq(m.rows[2].name_, "Bankier") assert(m.rows[2].label.text:find("99")) click(m.rows[2]) assert(not m.shown) eq(inv.who.label.text, "Torby: Bankier") inv.frame.scripts.OnHide(inv.frame) eq(inv.owner, "Bankier") eq(C(inv, 0, 2, "past").bv.count.text, "11") assert(not vis(C(inv, 0, 1))) eq(inv.money.text, "99|cffffd700g|r") click(inv.sort) assert(not ns.Sorting())
 TIPLINK = INFO[2][2] TIP = {} TIPHOOK.OnTooltipSetItem(setmetatable({ bvCounted = false }, { __index = GameTooltip })) eq(TIP[1], "Ja: torby 4, bank 14") eq(TIP[2], "Bankier: torby 11, bank 30") inv.frame:Hide() ToggleBackpack() eq(inv.who.label.text, "Torby: Ja") click(inv.who) click(m.rows[2], "RightButton") eq(BystanderViewDB.items.Icecrown.Bankier, nil)
 
 --== Torby: bank gildii

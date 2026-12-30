@@ -1061,7 +1061,8 @@ local function createWindow()
         offset = offset - delta * (build[page] and 3 or 1)
         draw()
     end)
-    win:SetScript("OnHide", function()
+    win:SetScript("OnHide", function(self)
+        if self:IsShown() then return end                   -- Alt+Z albo mapa: okno wroci, wiec podglad tez
         if ns.plates then ns.HideSamples() end
         if ns.hudPreview then ns.hudPreview:Hide() end
         if ns.chatPreview then ns.chatPreview:Hide() end

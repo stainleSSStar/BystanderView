@@ -928,7 +928,7 @@ local function createWindow(w)
         if ns.Sorting() == w.key and w.key ~= "inv" then ns.StopSort() end
         box:ClearFocus()
         PlaySound(w.guild and "GuildVaultClose" or "igBackPackClose")
-        w.owner = nil
+        if not f:IsShown() then w.owner = nil end           -- po Alt+Z okno wraca z ta sama postacia
         ns.RefreshHandles()
         if w.key == "bank" and atBank then
             StaticPopup_Hide("CONFIRM_BUY_BANK_SLOT")
