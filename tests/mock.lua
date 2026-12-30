@@ -91,7 +91,7 @@ function M:GetID() return self.id or 0 end function M:GetFontString() return sel
 function M:GetFont() return self.face,self.font,self.outline end
 FOCUS=false
 function M:GetFrameLevel() return self.level end
-function M:GetEffectiveScale() return 1 end
+function M:GetEffectiveScale() return 1 end function M:IsVisible() return vis(self) and 1 or nil end
 -- polozenie na ekranie (poczatek w lewym dolnym rogu)
 function RECT(o)
  if o==UIParent or o==WorldFrame then return 0,0,1365,768 end
@@ -171,8 +171,10 @@ UIParent=CreateFrame("Frame","UIParent") UIParent.w=1365 UIParent.h=768
 WorldFrame=CreateFrame("Frame","WorldFrame") WorldFrame.w=1365 WorldFrame.h=768 WorldFrame.strata="BACKGROUND"
 Minimap=CreateFrame("Frame","Minimap",UIParent) Minimap.w=140 Minimap.h=140 Minimap:SetPoint("TOPRIGHT",-20,-20)
 TIPFRAME=false TIPHOOK={} TIPLINK=false TIPSET=false
-GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1,SetLootRollItem=1,SetLootItem=1,SetHyperlink=1,SetInventoryItem=1,SetGuildBankItem=1,SetBagItem=1,AddDoubleLine=1,IsOwned=1,GetItem=1,HookScript=1})[k],k) return function(_,a,b) if k=="SetOwner" then TIPFRAME=a elseif k=="Hide" then TIPFRAME=false elseif k=="IsOwned" then return TIPFRAME==a elseif k=="HookScript" then TIPHOOK[a]=b elseif k=="GetItem" then return "x",TIPLINK elseif k=="AddDoubleLine" then TIP[#TIP+1]=a..": "..b elseif k=="SetInventoryItem" or k=="SetGuildBankItem" or k=="SetBagItem" or k=="SetHyperlink" then TIPSET=k..":"..tostring(a)..":"..tostring(b) end if k=="SetText" then assert(a) TIPOWNER=a TIP={} elseif k=="AddLine" then assert(a) TIP[#TIP+1]=a elseif k=="SetLootRollItem" then assert(ROLLS[a],"nie ma juz losowania") end end end})
+GameTooltip=setmetatable({},{__index=function(_,k) assert(({SetOwner=1,Show=1,Hide=1,SetText=1,AddLine=1,SetUnitAura=1,SetUnit=1,SetLootRollItem=1,SetLootItem=1,SetHyperlink=1,SetInventoryItem=1,SetGuildBankItem=1,SetBagItem=1,AddDoubleLine=1,IsOwned=1,GetItem=1,HookScript=1,GetAnchorType=1})[k],k) return function(_,a,b) if k=="SetOwner" then TIPFRAME=a elseif k=="Hide" then TIPFRAME=false elseif k=="IsOwned" then return TIPFRAME==a elseif k=="HookScript" then TIPHOOK[a]=b elseif k=="GetItem" then return "x",TIPLINK elseif k=="AddDoubleLine" then TIP[#TIP+1]=a..": "..b elseif k=="SetInventoryItem" or k=="SetGuildBankItem" or k=="SetBagItem" or k=="SetHyperlink" then TIPSET=k..":"..tostring(a)..":"..tostring(b) end if k=="SetText" then assert(a) TIPOWNER=a TIP={} elseif k=="AddLine" then assert(a) TIP[#TIP+1]=a elseif k=="SetLootRollItem" then assert(ROLLS[a],"nie ma juz losowania") end end end})
 function GameTooltip_SetDefaultAnchor() end
+COMPARED=false for i=1,3 do local t=CreateFrame("Frame","ShoppingTooltip"..i,UIParent) t:Hide() end
+function GameTooltip_ShowCompareItem(t,shift) assert(t==GameTooltip and shift==1 and TIPFRAME) COMPARED=true ShoppingTooltip1:Show() end
 SlashCmdList={} UISpecialFrames={} StaticPopupDialogs={} YES="Tak" NO="Nie"
 function StaticPopup_Show(n,a) if StaticPopupDialogs[n].text:find("%%s") then assert(a) end assert(StaticPopupDialogs[n]) POPUPS[#POPUPS+1]=n end
 function ReloadUI() RELOADS=RELOADS+1 end
@@ -376,3 +378,13 @@ function PickupGuildBankItem(t,i) assert(GOPEN) pickup(GBANK[t],i,function() fir
 function AutoStoreGuildBankItem(t,i) USED[#USED+1]="g"..t..":"..i end function SplitGuildBankItem(t,i,n) USED[#USED+1]="s"..t..":"..i..":"..n end function OpenStackSplitFrame(n,f) f.SplitStack(f,1) end
 function GetCursorInfo() return HELD and "item" end function DropCursorMoney() end function DepositGuildBankMoney() end function CanWithdrawGuildBankMoney() return 1 end function GetGuildBankMoney() return GMONEY end
 function CloseGuildBankFrame() GSHUT=GSHUT+1 if GOPEN then GOPEN=false fire("GUILDBANKFRAME_CLOSED") end end function openGuild() GOPEN=true fire("GUILDBANKFRAME_OPENED") step(0.1) end
+
+-- kto kogo atakuje: UNITS[token].whom = token celu, THREAT[token] = 0-3
+THREAT={} RAIDSIZE=0 PARTYSIZE=0
+do local U,exists,guid=UNITS,UnitExists,UnitGUID
+ local function real(u) local base=u:match("^(.+)target$") if not U[u] and base and U[base] and U[base].whom then return U[base].whom end return u end
+ function UnitExists(u) return exists(real(u)) end function UnitGUID(u) return guid(real(u)) end
+ function UnitIsUnit(a,b) a,b=guid(real(a)),guid(real(b)) return a and a==b and 1 or nil end end
+function UnitThreatSituation(who,u) assert(who=="player") return THREAT[u] end
+function UnitCanAttack(a,b) assert(a=="player") return UNITS[b] and (UNITS[b].react or 2)<5 and 1 or nil end
+function GetNumRaidMembers() return RAIDSIZE end function GetNumPartyMembers() return PARTYSIZE end

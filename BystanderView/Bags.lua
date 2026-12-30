@@ -476,7 +476,7 @@ end
 local function newStrip(w, i)
     local s = CreateFrame("Button", nil, w.frame)
     s.owner = w
-    ns.Skin(s, 0.8)
+    ns.Flat(s, 0.8)
     s:SetWidth(32)
     s:SetHeight(36)
     s:RegisterForClicks("LeftButtonUp", "RightButtonUp")

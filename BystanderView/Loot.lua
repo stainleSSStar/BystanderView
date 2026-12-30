@@ -12,6 +12,7 @@ ns.defaults.loot = {
     width = 360, icon = 34, button = 24, scale = 1, grow = "up", gap = 6,
     font = 13, face = "arial", outline = "thin", info = true,
     result = "mine",                                                                -- all, mine, none
+    tipDelay = 2,                                                                   -- sekundy do podgladu przedmiotu, Shift otwiera od razu
     at = "cursor", lootWidth = 230, lootIcon = 30,                                  -- cursor, fixed
 }
 
@@ -305,19 +306,88 @@ local function colored(who)
     return c and ("|cff%02x%02x%02x%s|r"):format(c.r * 255, c.g * 255, c.b * 255, who) or who
 end
 
-local function buttonTip(self)
-    local d, kind = self:GetParent().d, self.kind
-    if not d then return end
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(title(kind), unpack(kind.color))
+-- Podpowiedz calego wiersza, takze nad przyciskami. Najpierw widac tylko opis przycisku, a po cfg.tipDelay
+-- sekundach albo od razu po wcisnieciu Shift caly przedmiot. Shift dodaje porownanie z zalozonym.
+local tip = CreateFrame("Frame")        -- row, d, button, at (kiedy otworzyc), open, shift, gone (mysz wyszla)
+tip:Hide()
+
+local function buttonLines(d, kind)
     if not d.can[kind.id] and not d.done then GameTooltip:AddLine(d.why[kind.id] or "Niedostepne dla ciebie.", 1, 0.3, 0.3, 1) end
     for _, who in ipairs(d.order) do
         if d.picks[who] == kind.id then
             GameTooltip:AddLine(colored(who) .. (d.dice[who] and "  " .. d.dice[who] or ""), 1, 1, 1)
         end
     end
-    GameTooltip:Show()
 end
+
+local function hideCompare()
+    for i = 1, 3 do
+        local f = _G["ShoppingTooltip" .. i]
+        if f then f:Hide() end
+    end
+end
+
+local function showTip()
+    local d, b = tip.d, tip.button
+    if tip.open then
+        -- obok wiersza, zeby nie zaslaniac pozostalych; po lewej tylko wtedy, gdy z prawej brakuje miejsca
+        local scale = tip.row:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        local room = UIParent:GetWidth() - (tip.row:GetRight() or 0) * scale
+        GameTooltip:SetOwner(tip.row, room > 320 and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
+        if d.id and not d.done then GameTooltip:SetLootRollItem(d.id)
+        elseif d.link then GameTooltip:SetHyperlink(d.link)
+        else GameTooltip:SetText(d.name, rarity(d.quality)) end
+        if b then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(title(b.kind), unpack(b.kind.color))
+        end
+    elseif b then
+        GameTooltip:SetOwner(b, "ANCHOR_TOP")
+        GameTooltip:SetText(title(b.kind), unpack(b.kind.color))
+    else
+        return
+    end
+    if b then buttonLines(d, b.kind) end
+    if tip.open and d.done then GameTooltip:AddLine("Prawy klik: zamknij wiersz", 0.6, 0.6, 0.6) end
+    GameTooltip:Show()
+    if tip.open and tip.shift and d.link then GameTooltip_ShowCompareItem(GameTooltip, 1) else hideCompare() end
+end
+
+local function closeTip()
+    if tip.row and (GameTooltip:IsOwned(tip.row) or tip.button and GameTooltip:IsOwned(tip.button)) then hideTip() end
+    tip.row, tip.d, tip.button, tip.open = nil, nil, nil, nil
+    tip:Hide()
+end
+
+local function checkTip()
+    local row = tip.row
+    -- wiersz zniknal albo dostal inny przedmiot: podglad nie moze zostac po poprzednim
+    if tip.gone or not row:IsVisible() or row.d ~= tip.d then closeTip() return end
+    local shift = IsShiftKeyDown() and true or false
+    local open = tip.open or shift or GetTime() >= tip.at
+    if open ~= tip.open or shift ~= tip.shift then
+        tip.open, tip.shift = open, shift
+        if open then showTip() end
+    end
+end
+
+local function enterTip(row, button)
+    if not row.d then return end
+    if tip.row ~= row or tip.d ~= row.d then
+        tip.row, tip.d, tip.open, tip.at = row, row.d, false, GetTime() + cfg.tipDelay
+    end
+    tip.button, tip.gone, tip.shift = button, nil, IsShiftKeyDown() and true or false
+    tip.open = tip.open or tip.shift or GetTime() >= tip.at
+    tip:Show()
+    showTip()
+end
+
+-- Przejscie z wiersza na przycisk to tez OnLeave, dlatego o koncu decyduje dopiero nastepna klatka.
+local function leaveTip()
+    tip.gone = true
+    hideTip()
+end
+tip:SetScript("OnUpdate", checkTip)
 
 local function onPick(self)
     local d = self:GetParent().d
@@ -332,17 +402,6 @@ local function onPick(self)
     end
 end
 
-local function rowTip(self)
-    local d = self.d
-    if not d then return end
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-    if d.id and not d.done then GameTooltip:SetLootRollItem(d.id)
-    elseif d.link then GameTooltip:SetHyperlink(d.link)
-    else GameTooltip:SetText(d.name, rarity(d.quality)) end
-    if d.done then GameTooltip:AddLine("Prawy klik: zamknij wiersz", 0.6, 0.6, 0.6) end
-    GameTooltip:Show()
-end
-
 local function onRow(self, click)
     local d = self.d
     if d and d.link and IsModifiedClick() then
@@ -354,8 +413,8 @@ end
 
 local function newRow(parent)
     local f = newItem(parent)
-    f:SetScript("OnEnter", rowTip)
-    f:SetScript("OnLeave", hideTip)
+    f:SetScript("OnEnter", function(self) enterTip(self) end)
+    f:SetScript("OnLeave", leaveTip)
     f:SetScript("OnClick", onRow)
     f.groove = f:CreateTexture(nil, "ARTWORK")
     f.groove:SetTexture(0, 0, 0, 0.7)
@@ -378,8 +437,8 @@ local function newRow(parent)
         b.lit:SetVertexColor(kind.color[1], kind.color[2], kind.color[3])
         b.n = ns.Text(b, 12, "RIGHT", true)
         b.n:SetPoint("BOTTOMRIGHT", 3, -3)
-        b:SetScript("OnEnter", function(self) self.over = true buttonTip(self) ns.DrawRolls() end)
-        b:SetScript("OnLeave", function(self) self.over = nil hideTip() ns.DrawRolls() end)
+        b:SetScript("OnEnter", function(self) self.over = true enterTip(f, self) ns.DrawRolls() end)
+        b:SetScript("OnLeave", function(self) self.over = nil leaveTip() ns.DrawRolls() end)
         b:SetScript("OnClick", onPick)
         f.buttons[i] = b
     end

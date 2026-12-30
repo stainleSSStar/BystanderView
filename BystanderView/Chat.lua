@@ -7,7 +7,7 @@ local ADDON, ns = ...
 
 local ipairs, pairs, type, floor, max, min = ipairs, pairs, type, math.floor, math.max, math.min
 
--- glow = swiatla w teksturze _g. Rysuja je tools/build_chat.py, build_hack.py, build_glitch.py i build_crash.py.
+-- glow = swiatla w teksturze _g. Rysuja je tools/build_chat.py, build_hack.py, build_glitch.py, build_crash.py i build_crimson.py.
 ns.chatStyles = {
     { key = "soft", name = "Cien" }, { key = "clean", name = "Czysty" }, { key = "glass", name = "Szklo" }, { key = "line", name = "Linia" },
     { key = "gold", name = "Zloto" }, { key = "royal", name = "Krolewski" }, { key = "steel", name = "Stal" }, { key = "stone", name = "Kamien" },
@@ -27,6 +27,9 @@ ns.chatStyles = {
     { key = "sliced", name = "Pociety obraz", glow = true }, { key = "nosignal", name = "Brak sygnalu", glow = true },
     { key = "bluescreen", name = "Niebieski ekran", glow = true }, { key = "cracked", name = "Peknieta matryca", glow = true }, { key = "waveform", name = "Zaklocona fala", glow = true },
     { key = "badsector", name = "Zly sektor", glow = true }, { key = "frozen", name = "Zawieszone okna", glow = true },
+    { key = "crimson", name = "Karmazynowa stal", glow = true }, { key = "vampire", name = "Wampir", glow = true }, { key = "magma", name = "Magma", glow = true }, { key = "ritual", name = "Krwawy rytual", glow = true },
+    { key = "reaper", name = "Kosiarz", glow = true }, { key = "rend", name = "Rozdarcie", glow = true }, { key = "raven", name = "Kruk", glow = true }, { key = "barbed", name = "Drut kolczasty", glow = true },
+    { key = "eclipse", name = "Zacmienie", glow = true }, { key = "gaze", name = "Slepia bestii", glow = true },
 }
 
 function ns.ChatStyle(key)

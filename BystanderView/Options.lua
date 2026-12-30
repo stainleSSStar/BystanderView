@@ -110,6 +110,7 @@ local PAGES = {
     { key = "platestyle", name = "Style nameplate'ow" },
     { key = "platelook", name = "Wyglad plate'ow" },
     { key = "plates", name = "Nameplate'y" },
+    { key = "attack", name = "Kto atakuje" },
     { key = "bars", name = "Paski akcji" },
     { key = "chatstyle", name = "Style czatu" },
     { key = "chat", name = "Czat" },
@@ -396,6 +397,35 @@ function build.plates()
     }
 end
 
+function build.attack()
+    local t, base, go = ns.db.attack, ns.defaults.attack, ns.ApplyAttack
+    local out = {
+        head("Kto mnie atakuje"),
+        check(t, "on", "Zaznaczaj tych, ktorzy cie atakuja", go),
+    }
+    local function add(...) for i = 1, select("#", ...) do out[#out + 1] = select(i, ...) end end
+    if not t.on then return out end
+    add(check(t, "plates", "Na nameplate'ach: pazury i czerwona poswiata", go),
+        check(t, "frames", "Na ramkach HUD-a: cel, cel celu, focus", go),
+        check(t, "list", "Lista atakujacych na ekranie", go),
+        check(t, "anim", "Animacja: pazury uderzaja przy kazdym ciosie", go),
+        color(t, "color", "Kolor", base, go),
+        number(t, "badge", "Wielkosc pazurow", 0.5, 2, 0.1, go, true))
+    if t.list then
+        add(head("Lista"),
+            button("Przesuwaj mysza", function() unlock() end),
+            axis("attack"),
+            axis("attack", true),
+            number(t, "rows", "Najwiecej wierszy", 1, 12, 1, go),
+            number(t, "width", "Szerokosc", 90, 320, 10, go),
+            number(t, "height", "Wysokosc paska", 5, 24, 1, go),
+            number(t, "scale", "Skala", 0.5, 2, 0.05, go, true))
+    end
+    add(note("Gra mowi wprost tylko o celu, focusie, bossach i celach grupy. Reszte dodatek"),
+        note("poznaje po ciosach. Kilku potworow o tej samej nazwie nie zawsze da sie odroznic."))
+    return out
+end
+
 function build.bars()
     local all = ns.db.bars
     if not ns.bars.main then return { note("Modul paskow jest wylaczony."), check(all, "on", "Wlacz paski akcji"), note(RELOAD), button("Przeladuj interfejs", ReloadUI) } end
@@ -511,6 +541,8 @@ function build.loot()
             button("Przesuwaj mysza", function() unlock() end),
             axis("rolls"),
             axis("rolls", true),
+            number(t, "tipDelay", "Podglad przedmiotu po ilu sekundach", 0, 5, 0.5, go, function(v) return v == 0 and "od razu" or ("%g s"):format(v) end),
+            note("Najedz na dowolne miejsce wiersza. Shift otwiera podglad od razu i porownuje z zalozonym."),
             pick(t, "grow", "Kolejne przedmioty", { { "up", "w gore" }, { "down", "w dol" } }, go),
             pick(t, "result", "Po wybraniu zostaw wynik", { { "mine", "gdy nie pasuje" }, { "all", "zawsze" }, { "none", "nigdy" } }, go),
             number(t, "width", "Szerokosc", 260, 600, 10, go),
@@ -710,7 +742,7 @@ local function drawRow(r, item)
     r.item = item
     local kind = item.kind
     if kind == "check" then
-        if item.value then r.box:SetTexture(1, 0.25, 0.25, 1) else r.box:SetTexture(0.28, 0.28, 0.3, 1) end
+        ns.Metal.Box(r.box, item.value)
         r.box:Show()
     else
         r.box:Hide()
@@ -755,7 +787,7 @@ local function createTile(i)
     b:SetWidth(108)
     b:SetHeight(76)
     b:SetPoint("TOPLEFT", LEFT + 12 + (i - 1) % COLS * 114, -TOP - floor((i - 1) / COLS) * 80)
-    ns.Skin(b, 0.6)
+    ns.Flat(b, 0.6)
     b.name = ns.Text(b, 12, "CENTER")
     b.name:SetPoint("BOTTOM", 0, 4)
     b.bars = {}
@@ -857,8 +889,9 @@ local FILTERS = {
     { "zlote", function(s) return s.family == "gold" end },
     { "stalowe", function(s) return s.family == "steel" end },
     { "cyberpunk", function(s) return s.family == "cyber" end },
+    { "czerwono-czarne", function(s) return s.family == "crimson" end },
 }
-local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end }, FILTERS[6], FILTERS[7], FILTERS[8] }
+local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end }, FILTERS[6], FILTERS[7], FILTERS[8], FILTERS[9] }
 local PARTS = { style = { { "style", "Calosc" }, { "power", "Moc" }, { "cast", "Rzucanie" } }, platestyle = { { "style", "Zycie" }, { "cast", "Rzucanie" } } }
 
 local function filters() return page == "platestyle" and PLATE_FILTERS or FILTERS end
@@ -870,7 +903,7 @@ local function drawChips()
         if p then
             b.key = p[1]
             b.label:SetText(p[2])
-            if p[1] == part then b.label:SetTextColor(1, 0.3, 0.3) else b.label:SetTextColor(0.8, 0.8, 0.8) end
+            ns.Metal.Lit(b, p[1] == part)
             b:Show()
         else
             b:Hide()
@@ -913,7 +946,7 @@ local function drawTiles()
         if s then
             local b = tiles[i] or createTile(i)
             if chat then drawChatTile(b, s) else drawTile(b, s, plate) end
-            if s.key == now then b:SetBackdropBorderColor(1, 0.25, 0.25, 1) else b:SetBackdropBorderColor(0.22, 0.22, 0.24, 1) end
+            if s.key == now then b:SetBackdropBorderColor(1, 0.25, 0.25, 1) else b:SetBackdropBorderColor(0.055, 0.045, 0.05, 1) end
             b:Show()
         elseif tiles[i] then
             tiles[i]:Hide()
@@ -927,7 +960,7 @@ local function drawTiles()
     win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
 end
 
-local ABOUT = { style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
+local ABOUT = { attack = "plates", style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
     if what and not ns[what] then what = nil end
@@ -963,7 +996,7 @@ end
 
 function draw()
     for _, t in ipairs(tabs) do
-        if t.key == page then t.label:SetTextColor(1, 0.3, 0.3) else t.label:SetTextColor(0.8, 0.8, 0.8) end
+        ns.Metal.Lit(t, t.key == page)
     end
     drawChips()
     local list = build[page] and build[page]() or {}
@@ -1031,11 +1064,10 @@ local function createWindow()
     bar:SetPoint("TOPLEFT", 1, -1)
     bar:SetPoint("TOPRIGHT", -1, -1)
     bar:SetHeight(21)
-    bar:SetTexture(ns.FLAT)
-    bar:SetGradientAlpha("VERTICAL", 0.05, 0.05, 0.06, 1, 0.19, 0.19, 0.21, 1)
+    ns.Metal.Head(bar, win)
     local title = ns.Text(win, 14)
     title:SetPoint("TOPLEFT", 8, -5)
-    title:SetText("Bystander|cffff3333View|r")
+    title:SetText("|cffff2a2aBystander|r|cffffb02eView|r")
     local close = CreateFrame("Button", nil, win)
     close:SetWidth(14)
     close:SetHeight(14)
@@ -1086,11 +1118,11 @@ local function createWindow()
     move:SetHeight(26)
 
     win.preview = CreateFrame("Frame", nil, win)
-    win.preview:SetPoint("TOPLEFT", win, "TOPRIGHT", 4, 0)
+    win.preview:SetPoint("TOPLEFT", win, "TOPRIGHT", 16, 0)
     win.preview:SetWidth(SIDE)
     win.preview:SetHeight(HEIGHT)
-    ns.Skin(win.preview, 1)
-    win.preview:SetBackdropColor(0.13, 0.14, 0.16, 0.96)            -- jasniejsze tlo, zeby bylo widac cien
+    ns.Metal.Window(win.preview)
+    win.preview:SetBackdropColor(0.23, 0.24, 0.27, 0.97)            -- jasniejsze tlo, zeby bylo widac cien
     win.preview:EnableMouse(true)
     local caption = ns.Text(win.preview, 12)
     caption:SetPoint("TOPLEFT", 8, -6)

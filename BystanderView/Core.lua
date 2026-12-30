@@ -46,7 +46,7 @@ for _, cfg in pairs(ns.defaults.bars) do
 end
 
 function ns.Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff3333BystanderView:|r " .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffff2a2aBystander|r|cffffb02eView|r: " .. msg)
 end
 
 function ns.Clamp(v, low, high)
@@ -167,11 +167,13 @@ function ns.SetIcon(t, file, spare)
     end
 end
 
-function ns.Skin(f, a)
+-- Plaskie pole: ikony i uchwyty w grze. Okna i przyciski dostaja stal z Metal.lua.
+ns.Skin = ns.Metal.Skin
+function ns.Flat(f, a)
     f:SetBackdrop({ bgFile = ns.FLAT, edgeFile = ns.FLAT, edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 } })
     f:SetBackdropColor(0, 0, 0, a)
-    f:SetBackdropBorderColor(0.22, 0.22, 0.24, 1)
+    f:SetBackdropBorderColor(0.055, 0.045, 0.05, 1)
 end
 
 function ns.Text(parent, size, justify, outline)
@@ -243,6 +245,7 @@ ns.On("PLAYER_LOGIN", function()
     if db.hud.on then ns.InitHud() end
     ns.InitRanks()
     if db.plates.on then ns.InitPlates() end
+    ns.InitAttack()
     if db.bars.on then ns.InitBars() end
     if db.chat.on then ns.InitChat() end
     if db.loot.on then ns.InitLoot() end

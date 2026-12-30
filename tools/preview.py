@@ -5,184 +5,23 @@
 
 Czcionka to Arial Narrow z systemu, a w miejscu ikon gry sa kolorowe pola.
 """
-from itertools import groupby
 import os
-import re
 import sys
-import zlib
 from concurrent.futures import ProcessPoolExecutor
-from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tests"))
+DOCS = ROOT / "docs"
+sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
+from draw import Shot, font, join  # noqa: E402
 from run import start  # noqa: E402
-
-MEDIA, DOCS = ROOT / "BystanderView" / "media", ROOT / "docs"
-STRATA = ["BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG"]
-LAYERS = {"BACKGROUND": 0, "BORDER": 1, "ARTWORK": 2, "OVERLAY": 3}
-FONTS = ["/System/Library/Fonts/Supplemental/Arial Narrow.ttf", "C:/Windows/Fonts/ARIALN.TTF", "DejaVuSansCondensed.ttf"]
-
-
-@lru_cache(None)
-def font(size):
-    for f in FONTS:
-        try: return ImageFont.truetype(f, size)
-        except OSError: pass
-    return ImageFont.load_default(size)
-
-
-def glyph(name):
-    """Kostka, moneta, krysztal i krzyzyk w miejscu przyciskow gry."""
-    im = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    if "Dice" in name:
-        d.rounded_rectangle((18, 18, 110, 110), 18, fill=(205, 60, 50), outline=(60, 10, 10), width=6)
-        for x, y in ((42, 42), (86, 42), (64, 64), (42, 86), (86, 86)): d.ellipse((x - 9, y - 9, x + 9, y + 9), fill=(255, 240, 225))
-    elif "Coin" in name:
-        d.ellipse((14, 14, 114, 114), fill=(235, 180, 50), outline=(95, 60, 5), width=7)
-        d.ellipse((34, 34, 94, 94), outline=(150, 100, 15), width=7)
-    elif "DE" in name:
-        d.polygon(((64, 8), (100, 52), (64, 120), (28, 52)), fill=(150, 95, 235), outline=(45, 15, 90))
-        d.polygon(((64, 8), (64, 120), (28, 52)), fill=(195, 150, 255))
-    else:
-        for w, c in ((30, (70, 10, 10)), (18, (225, 60, 50))):
-            d.line((28, 28, 100, 100), fill=c, width=w)
-            d.line((28, 100, 100, 28), fill=c, width=w)
-    return np.asarray(im, float) / 255
-
-
-@lru_cache(None)
-def texture(name):
-    if name == "Interface\\Buttons\\WHITE8X8": return np.ones((8, 8, 4))
-    if "BystanderView\\media\\" in name:
-        return np.asarray(Image.open(MEDIA / (name.split("\\")[-1] + ".tga")).convert("RGBA"), float) / 255
-    if "UI-GroupLoot-" in name: return glyph(name)
-    # ikona gry: kolorowe pole
-    h = zlib.crc32(name.encode())
-    a = np.ones((16, 16, 4))
-    a[..., :3] = np.array([0.3 + (h >> s & 255) / 420 for s in (0, 8, 16)]) * np.linspace(1.15, 0.7, 16)[:, None, None]
-    return a.clip(0, 1)
-
-
-class Shot:
-    def __init__(self, lua, rect, k=2, sky=((0.29, 0.34, 0.36), (0.34, 0.32, 0.25))):
-        self.lua, self.k, (self.l, self.b, self.r, self.t) = lua, k, rect
-        self.w, self.h = round((self.r - self.l) * k), round((self.t - self.b) * k)
-        way = np.linspace(0, 1, self.h)[:, None, None]
-        self.px = np.array(sky[0]) * (1 - way) + np.array(sky[1]) * way + np.zeros((self.h, self.w, 3))
-        self.rect = lua.eval("RECT")
-        self.frames = []
-        for root in ("WorldFrame", "UIParent"): self.walk(lua.globals()[root], 1.0, 1.0)
-        # jak w grze: ramki z tego samego poziomu rysuja sie warstwami na przemian, a nie jedna po drugiej
-        self.frames.sort(key=lambda v: v[:3])
-        for _, group in groupby(self.frames, key=lambda v: v[:2]):
-            group = [v[3:] for v in group]
-            for v in group: self.backdrop(*v)
-            parts = [(LAYERS[c.layer or "ARTWORK"], c.kind == "FontString", n, c, alpha, scale) for n, (f, alpha, scale) in enumerate(group)
-                     for c in f.kids.values() if c.kind in ("Texture", "FontString") and c.shown]
-            for _, words, _, c, alpha, scale in sorted(parts, key=lambda v: v[:3]):
-                if words: self.text(c, alpha * c.alpha, scale)
-                else: self.image(c, alpha * c.alpha)
-
-    def walk(self, f, alpha, scale):
-        if not f.shown: return
-        alpha, scale = alpha * (f.alpha or 1), scale * (f.scale or 1)
-        self.frames.append((STRATA.index(f.strata), f.level, len(self.frames), f, alpha, scale))
-        for c in f.kids.values():
-            if c.kids and c.kind not in ("Texture", "FontString"): self.walk(c, alpha, scale)
-
-    def backdrop(self, f, alpha, scale):
-        if f.bd:
-            box = self.rect(f)
-            if f.bdc: self.fill(box, list(f.bdc.values()), alpha)
-            if f.bdb and f.bd.edgeFile:
-                l, b, r, t = box
-                for part in ((l, b, r, b + scale), (l, t - scale, r, t), (l, b, l + scale, t), (r - scale, b, r, t)):
-                    self.fill(part, list(f.bdb.values()), alpha)
-
-    def span(self, box):
-        l, b, r, t = box
-        return round((l - self.l) * self.k), round((self.t - t) * self.k), round((r - self.l) * self.k), round((self.t - b) * self.k)
-
-    def put(self, x0, y0, a, add=False):
-        h, w = a.shape[:2]
-        cx, cy = max(0, -x0), max(0, -y0)
-        a = a[cy:max(cy, min(h, self.h - y0)), cx:max(cx, min(w, self.w - x0))]
-        if not a.size: return
-        spot = self.px[y0 + cy:y0 + cy + a.shape[0], x0 + cx:x0 + cx + a.shape[1]]
-        spot[:] = spot + a[..., :3] * a[..., 3:] if add else spot * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]
-
-    def fill(self, box, color, alpha):
-        x0, y0, x1, y1 = self.span(box)
-        a = np.empty((max(1, y1 - y0), max(1, x1 - x0), 4))
-        a[:] = [*color[:3], (color[3] if len(color) > 3 else 1) * alpha]
-        self.put(x0, y0, a)
-
-    def image(self, t, alpha):
-        if t.rgba: return self.fill(self.rect(t), list(t.rgba.values()), alpha)
-        if not t.tex or t.mark: return
-        x0, y0, x1, y1 = self.span(self.rect(t))
-        if x1 <= x0 or y1 <= y0 or x1 - x0 > 4000: return
-        a = texture(t.tex)
-        l, r, top, low = t.tc.values() if t.tc else (0, 1, 0, 1)
-        H, W = a.shape[:2]
-        im = Image.fromarray((a * 255).astype("uint8"))
-        if l > r: im, l, r = im.transpose(Image.FLIP_LEFT_RIGHT), 1 - l, 1 - r
-        im = im.resize((x1 - x0, y1 - y0), Image.BILINEAR, box=(l * W, top * H, max(r * W, l * W + 0.01), max(low * H, top * H + 0.01)))
-        a = np.asarray(im, float) / 255
-        if t.grey: a[..., :3] = (a[..., :3] * [0.3, 0.59, 0.11]).sum(-1, keepdims=True)
-        if t.grad:
-            way, *c = t.grad.values()
-            c1, c2 = np.array(c[:4]), np.array(c[4:])
-            v = np.linspace(1, 0, a.shape[0])[:, None, None] if way == "VERTICAL" else np.linspace(0, 1, a.shape[1])[None, :, None]
-            a = a * (c1 * (1 - v) + c2 * v)
-        elif t.vc: a = a * np.array(list(t.vc.values()))
-        a[..., 3] *= alpha
-        self.put(x0, y0, a.clip(0, 1), t.blend == "ADD")
-
-    def text(self, t, alpha, scale):
-        if not t.text or not len(t.pts): return
-        base = tuple(t.tcol.values()) if t.tcol else (1, 1, 1)
-        runs, color = [], base
-        for piece in re.split(r"(\|c[0-9a-fA-F]{8}|\|r)", t.text):
-            if piece.startswith("|c"): color = tuple(int(piece[i:i + 2], 16) / 255 for i in (4, 6, 8))
-            elif piece == "|r": color = base
-            elif piece: runs.append((piece, color))
-        f = font(max(5, round(t.font * scale * self.k)))
-        width = sum(f.getlength(p) for p, _ in runs)
-        l, b, r, top = self.rect(t)
-        anchor = [p[1] for p in t.pts.values()][:1]
-        side = "L" if "LEFT" in anchor[0] else "R" if "RIGHT" in anchor[0] else "C"
-        if t.w and t.j: side = {"LEFT": "L", "RIGHT": "R"}.get(t.j, "C")
-        x = {"L": (l - self.l) * self.k, "R": (r - self.l) * self.k - width, "C": ((l + r) / 2 - self.l) * self.k - width / 2}[side]
-        y = (self.t - (b + top) / 2) * self.k
-        im = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        edge = max(1, round(0.8 * self.k * scale)) * (2 if t.outline == "THICKOUTLINE" else 1) if t.outline else 0
-        for p, c in runs:
-            d.text((x, y), p, font=f, anchor="lm", fill=tuple(int(v * 255) for v in c) + (255,), stroke_width=edge, stroke_fill=(0, 0, 0, 255))
-            x += f.getlength(p)
-        cut = im.getbbox()
-        if cut: self.put(cut[0], cut[1], np.asarray(im.crop(cut), float) / 255 * [1, 1, 1, alpha])
-
-    def save(self): return Image.fromarray((self.px.clip(0, 1) * 255).astype("uint8"))
 
 
 def crop(lua, name):
     l, b, r, t = lua.eval("RECT")(lua.eval(name))
     return l, b, r, t
-
-
-def join(images, cols, gap=6, back=(24, 25, 28)):
-    w, h = max(i.width for i in images), max(i.height for i in images)
-    rows = -(-len(images) // cols)
-    out = Image.new("RGB", (cols * (w + gap) - gap, rows * (h + gap) - gap), back)
-    for n, i in enumerate(images): out.paste(i, (n % cols * (w + gap), n // cols * (h + gap)))
-    return out
 
 
 NOCHAT = "for _,n in ipairs(CHAT_FRAMES) do _G[n].shown=false _G[n..'Tab'].shown=false end"
@@ -297,7 +136,7 @@ def bags():
     lua.execute(QUIET + "openBank()")
     def shot(name):
         l, b, r, t = crop(lua, name)
-        return Shot(lua, (l - 6, b - 6, r + 6, t + 6), 1.2).save()
+        return Shot(lua, (l - 12, b - 12, r + 12, t + 12), 1.2).save()
     lua.execute("click(NS.bags.inv.change) click(NS.bags.bank.change) step(0.1)")
     swap, bank = shot("BystanderViewInv"), shot("BystanderViewBank")
     lua.execute("local w=NS.bags.inv for _,s in ipairs(w.strip) do if s.bag==2 then s.scripts.OnEnter(s) end end")
@@ -320,7 +159,7 @@ def window(page, before="", after=""):
     lua = start()
     lua.execute(f'{NOCHAT} step(0.2) for _,b in pairs(NS.bars) do b.shown=false end NS.hud.shown=false {before} NS.OpenPage("{page}") {after} step(2.6)')
     l, b, r, t = crop(lua, "NS.options")
-    return Shot(lua, (l - 4, b - 4, r + 268, t + 4), 1.6).save()
+    return Shot(lua, (l - 12, b - 12, r + 288, t + 12), 1.6).save()
 
 
 def stack(a, b):

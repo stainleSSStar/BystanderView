@@ -15,7 +15,7 @@ TESTS = Path(__file__).resolve().parent
 ADDON = TESTS.parent / "BystanderView"
 ALLOWED = """BystanderViewDB SLASH_BYSTANDERVIEW1 SLASH_BYSTANDERVIEW2 BystanderViewHud BystanderViewMovePanel
 BystanderViewOptions BystanderViewMinimapButton BystanderView_player BystanderView_target BystanderView_pet
-BystanderView_tot BystanderView_focus BystanderViewLoot BystanderViewInv BystanderViewBank BystanderViewGuildBank BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone RUNE""".split() + [f"BystanderViewLoot{i}" for i in range(1, 20)] + [
+BystanderView_tot BystanderView_focus BystanderViewLoot BystanderViewInv BystanderViewBank BystanderViewGuildBank BystanderViewAttackers BystanderViewChatCopy CHAT_TIMESTAMP_FORMAT FOCUS NS MultiBarButtonNone RUNE""".split() + [f"BystanderViewLoot{i}" for i in range(1, 20)] + [
     f"BystanderViewBar_{k}" for k in "main left right side1 side2 pet stance totem vehicle micro bags xp".split()]
 
 
@@ -68,7 +68,7 @@ if __name__ == "__main__":
         assert ("glow = " in rest) == (key + "_g" in media), f"swiatla {key}"
     chat = (ADDON / "Chat.lua").read_text()
     styles = re.findall(r'\{ key = "(\w+)", name = "[^"]+"(, glow = true)? \}', chat)
-    assert len(styles) == 57 and {k for k, _ in styles} == {m[5:-2] for m in media if m.startswith("chat_")}
+    assert len(styles) == 67 and {k for k, _ in styles} == {m[5:-2] for m in media if m.startswith("chat_")}
     for key, glow in styles:
         assert {f"chat_{key}_b", f"chat_{key}_r"} <= media and bool(glow) == (f"chat_{key}_g" in media), f"czat {key}"
     assert {"rank_elite", "rank_rare", "rank_rareelite", "rank_boss"} <= media

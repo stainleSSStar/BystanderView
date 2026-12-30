@@ -374,7 +374,7 @@ end
 
 local function newAura()
     local a = CreateFrame("Frame", nil, hud)
-    ns.Skin(a, 1)
+    ns.Flat(a, 1)
     a.icon = a:CreateTexture(nil, "ARTWORK")
     a.icon:SetPoint("TOPLEFT", 1, -1)
     a.icon:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -571,6 +571,7 @@ local function drawMini(b)
     b.health:Value(d.hpmax > 0 and d.hp / d.hpmax or 0)
     b.health:Tint(healthColor(d))
     b.name:SetText(d.name)
+    if not d.fake and ns.UnitFoe(b.unit) then b.health:Halo(ns.FoeGlow()) else b.health:Halo() end
     b.hp:SetText(d.state or d.hpmax > 0 and floor(d.hp / d.hpmax * 100 + 0.5) .. "%" or "")
     if b.power then
         b.power:Value(d.pwmax > 0 and d.pw / d.pwmax or 0)
@@ -594,6 +595,9 @@ local function setSideShown(s, on)
         for _, t in ipairs({ s.name, s.hp, s.pw, s.castText }) do t:SetText("") end
         s.raid:Hide()
         s.rank:Hide()
+        ns.ShowFoeBadge(s.claws)
+        s.foe = nil
+        s.health:Halo()
     end
 end
 
@@ -629,6 +633,27 @@ local function drawSide(unit, s, k, d)
     else
         s.rank:Hide()
     end
+    -- podglad i dane testowe pokazuja, jak wyglada cel, ktory atakuje
+    local foe
+    if unit == "target" then
+        local a = ns.db.attack
+        if d.fake then foe = a.on and a.frames else foe = ns.UnitFoe("target") end
+    end
+    if foe then
+        s.health:Halo(ns.FoeGlow())
+        if not s.foe then ns.FoeBadge(s.claws, cfg.font * 1.5) end
+        s.claws:ClearAllPoints()
+        s.claws:SetPoint("CENTER", s.name, "CENTER", s.name:GetStringWidth() / 2 + 6 + s.claws.size / 2, 1)
+        ns.ShowFoeBadge(s.claws, true)
+        s.name:SetTextColor(1, 0.6, 0.5)
+    else
+        if s.foe then
+            s.health:Halo()
+            s.name:SetTextColor(1, 1, 1)
+        end
+        ns.ShowFoeBadge(s.claws)
+    end
+    s.foe = foe
     s.hp:SetText(d.state or number(d.hp, d.hpmax))
     s.pw:SetText(number(d.pw, d.pwmax))
     s.pw:SetTextColor(r * 0.5 + 0.5, g * 0.5 + 0.5, b * 0.5 + 0.5)
@@ -665,6 +690,7 @@ end
 local acc, slow = 0, 0
 local function onUpdate(_, elapsed)
     animate(sides, elapsed)
+    if sides.target.foe then ns.AnimateFoe(sides.target.claws, GetTime(), UnitGUID("target")) end
     acc = acc + elapsed
     if acc < TICK then return end
     local k = min(1, acc * 9)
@@ -734,6 +760,7 @@ local function newSide(parent, unit)
     s.castIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     s.rank = top:CreateTexture(nil, "OVERLAY")          -- smok elite albo rare przed nazwa
     s.rank:Hide()
+    s.claws = ns.NewFoeBadge(top)                       -- cel bije ciebie
     s.raid = top:CreateTexture(nil, "OVERLAY")
     s.raid:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
     s.raid:SetWidth(18)
@@ -758,6 +785,7 @@ end
 
 local function stageUpdate(self, elapsed)
     animate(self.sides, elapsed)
+    if self.sides.target.foe then ns.AnimateFoe(self.sides.target.claws, GetTime()) end
     self.acc = (self.acc or 0) + elapsed
     if self.acc < TICK then return end
     local k, now = min(1, self.acc * 9), GetTime()

@@ -286,6 +286,37 @@ ns.styles = {
     { key = "orbwaveform",    name = "Kule zaklocona fala",  kind = "orb", deep = true, trim = true, glow = "glitch" },
     { key = "orbbadsector",   name = "Kule zly sektor",      kind = "orb", deep = true, trim = true, glow = "glitch" },
     { key = "orbfrozen",      name = "Kule zawieszone okna", kind = "orb", deep = true, trim = true, glow = "glitch" },
+    -- 1.13.0: czerwono-czarne, tools/build_crimson.py
+    { key = "crimson",        name = "Karmazynowa stal",      kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "vampire",        name = "Wampir",                kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "magma",          name = "Magma",                 kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "ritual",         name = "Krwawy rytual",         kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "reaper",         name = "Kosiarz",               kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "rend",           name = "Rozdarcie",             kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "raven",          name = "Kruk",                  kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "barbed",         name = "Drut kolczasty",        kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "eclipse",        name = "Zacmienie",             kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "gaze",           name = "Slepia bestii",         kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "sidecrimson",    name = "Luk karmazynowa stal",  kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sidevampire",    name = "Luk wampir",            kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sidemagma",      name = "Luk magma",             kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "sideritual",     name = "Luk krwawy rytual",     kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sidereaper",     name = "Luk kosiarz",           kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "siderend",       name = "Luk rozdarcie",         kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "sideraven",      name = "Luk kruk",              kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sidebarbed",     name = "Luk drut kolczasty",    kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sideeclipse",    name = "Luk zacmienie",         kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "sidegaze",       name = "Luk slepia bestii",     kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "orbcrimson",     name = "Kule karmazynowa stal", kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbvampire",     name = "Kule wampir",           kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbmagma",       name = "Kule magma",            kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbritual",      name = "Kule krwawy rytual",    kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbreaper",      name = "Kule kosiarz",          kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbrend",        name = "Kule rozdarcie",        kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "orbraven",       name = "Kule kruk",             kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbbarbed",      name = "Kule drut kolczasty",   kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbeclipse",     name = "Kule zacmienie",        kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "orbgaze",        name = "Kule slepia bestii",    kind = "orb", deep = true, trim = true, glow = "flicker" },
 }
 
 -- Do filtra na stronach stylow.
@@ -306,6 +337,9 @@ local FAMILY = {
         .. "orbcritical orbdatamosh orbvhs orbsliced orbnosignal "
         .. "bluescreen cracked waveform badsector frozen sidebluescreen sidecracked sidewaveform sidebadsector sidefrozen "
         .. "orbbluescreen orbcracked orbwaveform orbbadsector orbfrozen",
+    crimson = "crimson vampire magma ritual reaper rend raven barbed eclipse gaze "
+        .. "sidecrimson sidevampire sidemagma sideritual sidereaper siderend sideraven sidebarbed sideeclipse sidegaze "
+        .. "orbcrimson orbvampire orbmagma orbritual orbreaper orbrend orbraven orbbarbed orbeclipse orbgaze",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do

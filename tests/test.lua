@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 272)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 302)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 272") eq(cfg.style, "orbfrozen") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 302") eq(cfg.style, "orbgaze") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -145,7 +145,7 @@ local b = newPlate("Lich", { boss = true, elite = true }) step(0.1) log("SPELL_C
 local q = ns.plates[b] eq(q.guid, "B1") assert(q.cast.shown and math.abs(q.cast.value - 0.2) < 0.05) eq(plain(q.name.text), "?? Lich") log("SPELL_INTERRUPT", "ME", "Ja", PLAYER, "B1", "Lich", NPC, 1, "x", 1, 9001) step(0.1) assert(not q.cast.shown)
 log("SPELL_CAST_START", "B1", "Lich", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(3) assert(not q.cast.shown)
 -- zagrozenie i kolory nastawienia, sojusznik bez ikon
-b.threat.shown = true b.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(q.health.mode == "glow") eq(q.health.halo.vc[2], 0)
+b.threat.shown = true b.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(q.health.mode == "glow" and q.claws.shown) eq(q.health.halo.vc[2], 0.12) NS.db.attack.plates = false step(0.1) assert(q.health.mode == "glow" and not q.claws.shown) eq(q.health.halo.vc[2], 0) NS.db.attack.plates = true
 local f = newPlate("Kolega", { color = { 0, 0, 1 } }) step(0.1) log("SPELL_AURA_APPLIED", "P3", "Kolega", PLAYER, "P3", "Kolega", PLAYER, 642, "Czar642", 1, "BUFF") step(0.1) eq(icons(ns.plates[f]), "") ns.db.plates.friendly = true step(0.1) eq(icons(ns.plates[f]), "642")
 -- limit ikon, style, walka
 for _, id in ipairs({ 871, 1719, 12292, 2565, 23920, 55694, 853, 408 }) do log("SPELL_AURA_APPLIED", "P3", "Kolega", PLAYER, "P3", "Kolega", PLAYER, id, "Czar" .. id, 1, "BUFF") end
@@ -312,6 +312,44 @@ for _, f in ipairs({ a, b }) do
     for _, r in ipairs(q.blizzard) do eq(r.alpha, 0) end assert(not q.oldName.shown and not q.oldLevel.shown and q.oldName.w < 1) assert(q.name.text:find(q.label) and #q.label > 3)
 end
 
+--== Kto atakuje
+local ns = NS
+local function eq(a, b, m) if a ~= b then error((m or "") .. " oczekiwano " .. tostring(b) .. ", jest " .. tostring(a), 2) end end
+local ME, NPC, MATE = 0x511, 0xa48, 0x512
+local list, cfg = ns.attackers, ns.db.attack
+local function names() local t = {} for _, r in ipairs(list.rows) do if r.shown then t[#t + 1] = r.name.text end end return table.concat(t, ",") end
+local function hit(guid, name, event, dst) log(event or "SWING_DAMAGE", guid, name, NPC, dst or "ME", "Ja", ME, 100) step(0.2) end
+eq(names(), "") eq(list.head.text, "")
+-- ciosy z dziennika; lista gasnie po kilku sekundach, trucizny, sojusznicy i cudze ciosy sie nie licza
+hit("G1", "Ghul") eq(names(), "Ghul") assert(list.head.text:find("1")) eq(list.rows[1].hp.text, "") hit("G2", "Wilk", "SPELL_MISSED") eq(names(), "Ghul,Wilk")
+hit("G3", "Pajak", "SPELL_PERIODIC_DAMAGE") hit("G4", "Orzel", "SWING_DAMAGE", "INNY") log("SPELL_DAMAGE", "P9", "Kolega", MATE, "ME", "Ja", ME, 1) log("SPELL_DAMAGE", "ME", "Ja", ME, "ME", "Ja", ME, 1) step(0.2) eq(names(), "Ghul,Wilk")
+log("UNIT_DIED", nil, nil, 0, "G2", "Wilk", NPC) step(0.2) eq(names(), "Ghul") step(5) eq(names(), "")
+-- cel: ramka HUD-a, znak przy nazwie, lista z zyciem; gdy cel bije kogos innego, znika od razu
+local t = ns.sides.target
+UNITS.target = { guid = "B1", name = "Boss", hp = 30, max = 100, level = 80, react = 2, combat = true, whom = "player" } fire("PLAYER_TARGET_CHANGED") step(0.3)
+assert(t.claws.shown and t.health.mode == "glow") eq(names(), "Boss") eq(list.rows[1].hp.text, "30%") eq(list.rows[1].bar.mode, "glow") assert(ns.minis.tot.health.mode == "glow", "cel celu to ja")
+UNITS.party1 = { guid = "P1", name = "Mruk", class = "DRUID", player = true, hp = 5, max = 10, react = 5 } UNITS.target.whom = "party1" hit("B1", "Boss", "SPELL_DAMAGE") step(0.2) eq(names(), "", "czar obszarowy bossa, ktory bije kogos innego") assert(not t.claws.shown and t.health.mode ~= "glow")
+THREAT.target = 3 step(0.2) eq(names(), "Boss") THREAT.target = 1 step(0.7) eq(names(), "") cfg.frames = false THREAT.target = 3 step(0.3) eq(names(), "Boss") assert(not t.claws.shown) cfg.frames = true THREAT = {}
+UNITS.target.dead = true UNITS.target.whom = "player" step(0.7) eq(names(), "") UNITS.target = nil fire("PLAYER_TARGET_CHANGED")
+-- cel druzyny i gracz, ktory ma mnie za cel
+PARTYSIZE = 1 UNITS.party1target = { guid = "B2", name = "Lord", hp = 50, max = 100, react = 2, combat = true, whom = "player" } step(0.3) eq(names(), "Lord") UNITS.party1target = nil step(0.8) eq(names(), "") PARTYSIZE = 0
+UNITS.focus = { guid = "P7", name = "Lotr", class = "ROGUE", player = true, hp = 50, max = 100, react = 2, whom = "player" } step(0.3) eq(names(), "Lotr") assert(math.abs(list.rows[1].bar.r - 1) < 0.01 and ns.minis.focus.health.mode == "glow") UNITS.focus = nil step(0.8)
+-- nameplate: poswiata gry, znany guid, ta sama nazwa
+local a, b = newPlate("Ghul", { x = -200 }), newPlate("Ghul", { x = 200 }) step(0.2) local pa, pb = ns.plates[a], ns.plates[b]
+a.threat.shown = true a.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(pa.claws.shown and pa.health.mode == "glow" and not pb.claws.shown) a.threat.vc = { 1, 1, 0.47, 1 } step(0.1) assert(not pa.claws.shown, "zolty: jeszcze nie atakuje") a.threat.shown = false step(0.1)
+hit("G5", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "nie wiadomo, ktory z dwoch") hit("G6", "Ghul") assert(pa.claws.shown and pb.claws.shown, "atakuja obaj")
+step(5) assert(not pa.claws.shown) UNITS.mouseover = { guid = "G5", name = "Ghul", hp = 1, max = 1, react = 2 } b.light.shown = true step(0.1) UNITS.mouseover = nil b.light.shown = false b.health.val = 40 hit("G5", "Ghul") assert(pb.claws.shown and not pa.claws.shown) step(0.1) eq(list.rows[1].hp.text, "40%", "zycie z nameplate'a")
+log("SPELL_CAST_START", "G5", "Ghul", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(0.2) do local _, _, r = RECT(pb.claws) assert(pb.cast.shown and r <= (RECT(pb.spellBox)) + 4, "pazury na ikonie czaru") end
+-- animacja: zamach przy ciosie, fala, a po wylaczeniu stala wielkosc
+do local c, low, high = pb.claws, 99, 0 for _ = 1, 30 do step(0.05) low, high = math.min(low, c.w), math.max(high, c.w) end assert(low >= c.size and high > low * 1.08 and high < low * 1.25, low .. " " .. high) assert(c.ping.shown and c.ping.w > c.size)
+    hit("G5", "Ghul") log("SWING_DAMAGE", "G5", "Ghul", NPC, "ME", "Ja", ME, 1) step(0.05) assert(c.w > c.size * 1.3, "cios") cfg.anim = false step(0.1) eq(c.w, c.size) assert(not c.ping.shown) cfg.anim = true step(0.05) end
+cfg.plates = false step(0.1) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(5) assert(not pb.claws.shown)
+local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") assert(not ns.plates[f].claws.shown, "sojusznik")
+-- koniec walki czysci liste; limit wierszy, wylacznik, tryb przesuwania
+for i = 1, 8 do log("SWING_DAMAGE", "M" .. i, "Mob" .. i, NPC, "ME", "Ja", ME, 1) end step(0.2) local n = 0 for i, r in ipairs(list.rows) do if r.shown then n = n + 1 local _, d, _, u = RECT(r) assert(d >= (select(2, RECT(list))) - 1 and u <= (select(4, RECT(list))) + 1, "wiersz poza lista") if i > 1 then assert(u <= (select(2, RECT(list.rows[i - 1])))) end end end eq(n, 5) assert(list.head.text:find("9")) fire("PLAYER_REGEN_ENABLED") step(0.2) eq(names(), "")
+cfg.on = false ns.ApplyAttack() hit("G9", "Ghul") eq(names(), "") cfg.on = true ns.ApplyAttack() combat(true) hit("G9", "Ghul") eq(names(), "Ghul") combat(false)
+ns.SetUnlocked(true) step(0.2) eq(names(), "Ghul,Lodowy olbrzym,Lotr") ns.SetUnlocked(false) step(0.2) eq(names(), "")
+
 --== Opcje: kazdy przelacznik na kazdej stronie
 -- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11, look = { rankSize = 1.5 } }, chat = { time = "none" } } } }
 local ns = NS
@@ -319,15 +357,15 @@ assert(ns.db.chat.time == "%H:%M" and ns.db.plates.look.rankSize == 1, "nowe ust
 assert(ns.db.plates.style == "soft" and ns.db.plates.width == 130, "ustawienia z 1.0.0")
 step(4)
 local function sweep()
-    for _, page in ipairs({ "place", "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "bars", "chat", "general" }) do
+    for _, page in ipairs({ "place", "style", "platestyle", "sets", "hudlook", "platelook", "hud", "plates", "attack", "bars", "chat", "general" }) do
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 68 do
+            for _ = 0, 80 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 272 or 120), page .. n)
+            assert(n == (page == "style" and 302 or 130), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
@@ -421,7 +459,7 @@ click(find("Przywroc domyslny")) eq(hud.look.gloss, 1) eq(hud.style, "wing")
 -- strona stylow: osobny styl mocy, ponowny klik, filtr
 ns.OpenPage("style") click(ns.chips[2]) for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.kind, "side") end end click(ns.tiles[2]) eq(hud.look.power, ns.tiles[2].style.key) eq(hud.style, "wing") click(ns.tiles[2]) eq(hud.look.power, "same")
 click(ns.chips[1]) for _ = 1, 3 do click(ns.filter) end local n = 0 for _, t in ipairs(ns.tiles) do if t.shown then n = n + 1 eq(t.style.kind, "orb") end end eq(n, 20)
-for _, w in ipairs({ { 2, "gold" }, { 1, "steel" }, { 1, "cyber" } }) do for _ = 1, w[1] do click(ns.filter) end for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.family, w[2]) end end end
+for _, w in ipairs({ { 2, "gold" }, { 1, "steel" }, { 1, "cyber" }, { 1, "crimson" } }) do for _ = 1, w[1] do click(ns.filter) end for _, t in ipairs(ns.tiles) do if t.shown then eq(t.style.family, w[2]) end end end
 -- podglad: wlasciwy dla strony, gasnie razem z oknem, miesci sie w panelu
 local function fits(f) local a, b, c, d = RECT(f) local e, g, h, i = RECT(ns.options.preview) assert(a >= e - 1 and b >= g - 1 and c <= h + 1 and d <= i + 1, "podglad wystaje") end
 for _, s in ipairs(ns.styles) do hud.style = s.key ns.ApplyHud() step(0.05) for _, u in pairs(ns.hudPreview.sides) do fits(u.health) fits(u.power) fits(u.cast) end end
@@ -568,7 +606,12 @@ eq(B(rows[1], 1).n.text, "1") eq(B(rows[1], 2).n.text, "1") eq(B(rows[1], 0).n.t
 -- klik wysyla wybor; wiersz czeka na gre (BoP pyta o zgode), potem pokazuje wynik
 click(B(rows[1], 1)) eq(ROLLED[1], "1:1") assert(not rolls[1].done) click(B(rows[2], 2)) eq(ROLLED[2], "2:2") click(B(rows[3], 0)) eq(ROLLED[3], "3:0")
 say("You have selected Need for: " .. a) stop(1) assert(rolls[1].done and rows[1].d == rolls[1]) eq(HIDDEN[#HIDDEN], "CONFIRM_LOOT_ROLL") eq(B(rows[1], 1).n.text, "2") eq(B(rows[1], 1).alpha, 1) click(B(rows[1], 2)) eq(#ROLLED, 3)
-rows[1].scripts.OnEnter(rows[1]) rows[1].scripts.OnLeave(rows[1])
+-- podglad przedmiotu: caly wiersz razem z przyciskami, po dwoch sekundach albo od razu z Shiftem, ktory dodaje porownanie
+do local f, g = rows[1], rows[2] local need, pass = B(g, 1), B(g, 0) local function to(from, x) if from then from.scripts.OnLeave(from) end if x then x.scripts.OnEnter(x) end step(0.05) end
+    to(nil, f) eq(TIPFRAME, false) step(1.8) eq(TIPFRAME, false) step(0.2) eq(TIPFRAME, f) assert(not ShoppingTooltip1.shown) to(f) eq(TIPFRAME, false)
+    to(nil, g) step(1) to(g, need) eq(TIPFRAME, need) step(0.8) eq(TIPFRAME, need, "licznik nie moze zaczynac sie od nowa na przycisku") step(0.3) eq(TIPFRAME, g) to(need, pass) eq(TIPFRAME, g, "raz otwarty zostaje na calym wierszu") to(pass, f) eq(TIPFRAME, false, "inny wiersz liczy od nowa") to(f)
+    SHIFT = true to(nil, pass) eq(TIPFRAME, g) assert(ShoppingTooltip1.shown) SHIFT = false step(0.05) eq(TIPFRAME, g) assert(not ShoppingTooltip1.shown) SHIFT = true step(0.05) assert(ShoppingTooltip1.shown) SHIFT = false to(pass) eq(TIPFRAME, false)
+    to(nil, f) step(1) SHIFT = true step(0.05) eq(TIPFRAME, f) SHIFT = false to(f) cfg.tipDelay = 0 to(nil, f) eq(TIPFRAME, f) to(f) cfg.tipDelay = 2 end
 -- pass znika od razu, wynik zostaje na chwile
 stop(3) eq(#rolls, 2) say("Need Roll - 87 for " .. a .. " by Mruk") say("Need Roll - 12 for " .. a .. " by Ja") say("Mruk won: " .. a) eq(rolls[1].winner, "Mruk") assert(rows[1].info.text:find("Mruk") and rows[1].info.text:find("87")) step(7) eq(#rolls, 1) eq(rows[1].d.name, "Miecz")
 -- krotkie teksty zwyciezcy, wlasna wygrana, wszyscy pass, prawy klik zamyka
@@ -580,6 +623,7 @@ b = start(7, "Kula", 4) ROLLS[8] = { name = "Kula", q = 4, need = 1, greed = 1, 
 -- czas mija bez wiadomosci od gry, link na czat
 MODIFIED = true click(rows[1]) eq(HANDLED[1], b) MODIFIED = false step(62) eq(#rolls, 0) ROLLS = {}
 -- przedmiot dziedziczony (7) nie ma koloru w tabeli gry; duzo naraz miesci sie na ekranie
+start(18, "Pierwszy", 4) start(19, "Drugi", 4) step(0.1) rows[1].scripts.OnEnter(rows[1]) step(2.1) eq(TIPFRAME, rows[1]) stop(18) eq(rows[1].d.name, "Drugi") eq(TIPFRAME, false, "podglad po poprzednim przedmiocie") rows[1].scripts.OnLeave(rows[1]) stop(19) ROLLS = {}
 start(20, "Dziedzic", 7) eq(rows[1].label.tcol[1], 0.9) for i = 21, 40 do start(i, "P" .. i, 2) end step(0.1) local seen = 0 for i, f in ipairs(rows) do if f.shown then seen = seen + 1 local _, d, _, t = RECT(f) assert(d >= 0 and t <= 768, "poza ekranem " .. i) end end assert(seen >= 14) step(62) eq(#rolls, 0) ROLLS = {}
 -- wiersz po innym przedmiocie nie moze zostawic jego ikony: zly plik daje ikone z danych przedmiotu, a bez nich znak zapytania
 start(60, "Topor", 4, { tex = "topor" }) start(61, "Kamien", 3, { tex = "BRAK" }) ROLLS[62] = { name = "Nic", q = 2, need = 1, greed = 1, tex = "BRAK2", link = "x" } fire("START_LOOT_ROLL", 62, 60000) step(0.1) eq(rows[1].icon.tex, "topor") eq(rows[2].icon.tex, "i61") stop(60) eq(rows[1].d.name, "Kamien") eq(rows[1].icon.tex, "i61") stop(61) eq(rows[1].d.name, "Nic") assert(rows[1].icon.tex:find("QuestionMark")) stop(62) eq(#rolls, 0) ROLLS = {}

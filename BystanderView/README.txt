@@ -1,4 +1,4 @@
-BystanderView 1.12.1 - WoW 3.3.5a
+BystanderView 1.13.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -12,7 +12,7 @@ KOMENDY
 /bview          opcje (takze lewy klik na przycisku przy minimapie)
 /bview ruch     przesuwanie paskow, HUD-a i ramek (prawy klik przy minimapie)
 /bview czesci   przesuwanie osobno kazdej czesci HUD-a
-/bview styl 4   styl HUD-a po numerze, od 1 do 272
+/bview styl 4   styl HUD-a po numerze, od 1 do 302
 /bview test     przykladowe dane na HUD-zie
 /bview kopiuj   tekst z czatu do skopiowania
 /bview loot     probne losowanie lootu na ekranie
@@ -40,7 +40,7 @@ Zycie, mana, rzucanie, aury celu, punkty kombinacji, runy, totemy oraz ramki
 peta, celu celu i focusa. Lewy klik na napisach pod paskiem: wybierz jednostke,
 prawy: menu. W stylach poziomych i kulach klika sie sam pasek zycia.
 Przezroczystosc w walce, z celem i w spoczynku ustawia sie osobno.
-Styl wybiera sie z podgladu na stronie "Style HUD-a" (272 do wyboru).
+Styl wybiera sie z podgladu na stronie "Style HUD-a" (302 do wyboru).
 Przycisk "Pokaz" nad stylami wybiera tylko kule, zlote, stalowe, cyberpunk itd.
 
 NAMEPLATE'Y
@@ -51,7 +51,7 @@ Ikony nad nameplate'em pokazuja uzyte umiejetnosci i pozostaly czas:
   szara            cooldown gracza (trinket, kick, blink; domyslnie wylaczone)
 
 Ikona ciemnieje od gory, gdy czas sie konczy, a w ostatnich 3 sekundach miga.
-Styl wybiera sie na stronie "Style nameplate'ow" (120 do wyboru).
+Styl wybiera sie na stronie "Style nameplate'ow" (130 do wyboru).
 
 Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - graczy dodatek rozpoznaje po nazwie, a potwory o tej samej nazwie dopiero,
@@ -59,6 +59,15 @@ Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - czasy sa liczone z dziennika walki i listy czasow. Dokladne sa dla celu,
   focusa i jednostki pod mysza,
 - umiejetnosc uzyta poza zasiegiem dziennika walki sie nie pojawi.
+
+KTO MNIE ATAKUJE
+Przeciwnik, ktory bije ciebie, dostaje czerwone pazury na nameplacie: wbijaja
+sie, gdy zaczyna, pulsuja i uderzaja przy kazdym jego ciosie. Podswietla sie tez
+jego ramka (cel, focus, boss) i twoja, a lista na ekranie pokazuje do pieciu
+atakujacych z ich zyciem. Dziala tez na graczy.
+Gra nie mowi, ktory z potworow o tej samej nazwie cie bije. Dodatek ustala to po
+celach grupy, dzienniku walki i czerwonej poswiacie zagrozenia samej gry.
+Strona "Kto atakuje": kazdy znak osobno, animacja, kolor, wielkosc i polozenie.
 
 ELITE I RARE
 Obok nameplate'a stoi smok, tak jak na oryginalnej ramce celu:
@@ -95,6 +104,8 @@ Losowanie w grupie i raidzie: kazdy przedmiot ma wlasny wiersz z ikona, nazwa,
 czasem i przyciskami need, greed, disenchant i pass. Ramka, nazwa i pasek czasu
 maja kolor rzadkosci (zielony, niebieski, fioletowy, pomaranczowy).
 Liczba przy przycisku mowi, ile osob to wybralo, a kursor pokazuje kto.
+Kursor na dowolnym miejscu wiersza przez 2 sekundy otwiera podglad przedmiotu.
+Shift otwiera go od razu i porownuje z tym, co masz na sobie.
 Po wybraniu wiersz zostaje, az bedzie znany zwyciezca. Prawy klik go zamyka.
 Szary przycisk jest niedostepny, kursor podaje powod.
 Liczniki i wynik biora sie z wiadomosci na czacie. Wymagaja wlaczonej opcji gry
