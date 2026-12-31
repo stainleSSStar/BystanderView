@@ -54,7 +54,7 @@ def draw(key):
     w, h = size
     sil = np.maximum.reduce([alpha_of(p, size) for p in paths])
     mask = sil > 0.30
-    spread = max(4, int(round(min(w, h) * 0.30)))
+    spread = max(3, int(round(min(w, h) * 0.16)))
     alpha = np.where(mask, 1.0, 0.0).astype(np.float32)
     cur = mask.copy()
     dirs = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -63,7 +63,7 @@ def draw(key):
         for dy, dx in dirs:
             dil |= shift(cur, dy, dx)
         new = dil & ~cur
-        alpha[new] = (1 - step / (spread + 1)) ** 1.15
+        alpha[new] = (1 - step / (spread + 1)) ** 1.35
         cur = dil
     # wygaszenie przy krawedzi tekstury, zeby poswiata nie byla ucieta
     fade = max(2, int(round(min(w, h) * 0.08)))

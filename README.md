@@ -28,6 +28,10 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.20.6
+
+- Naprawione: poswiata przy maksymalnej grubosci (20) nie jest juz kwadratowa. Tekstury _s maja ciasna sylwetke (spread 0.16, krzywa 1.35), wiec zachowuja skosne i trojkatne konce (np. Hex, Miecz) oraz ozdoby, a rozciaganie pola poswiaty wg suwaka to 0.8 * (grubosc - 8) - przy 20 poswiata nadal idzie za ksztaltem zamiast wypelniac prostokat.
+
 ## Zmiany w 1.20.5
 
 - Naprawione: poswiata stylow z ozdobami jest teraz wyraznie widoczna (takze czerwona i na HUD). Tekstury _s maja szersze, mocniejsze wygaszanie (spread 0.30 wysokosci, lagodniejsza krzywa) i wygaszenie przy krawedzi, a suwak grubosci poswiaty dziala dla nich: przy 20 px poswiata jest wyraznie grubsza niz przy 8 px, bo jej pole rosciaga sie rowno wokol paska i ozdob (bez szpary i bez kwadratu).

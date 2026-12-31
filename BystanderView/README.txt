@@ -1,4 +1,4 @@
-BystanderView 1.20.5 - WoW 3.3.5a
+BystanderView 1.20.6 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.

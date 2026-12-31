@@ -719,7 +719,7 @@ function Bar:Halo(r, g, b, a)
     -- Style z ozdobami maja waska teksture _s; grubosc poswiaty z suwaka zwiekszamy rozciagajac jej pole
     -- wokol paska (sylwetka _s idzie wtedy rowno za ksztaltem, bez szpary).
     local size = ns.db and ns.db.attack and ns.db.attack.glowSize or 8
-    local grow = mode == "glow" and self.style and self.style.trim and max(0, size - 8) or 0
+    local grow = mode == "glow" and self.style and self.style.trim and max(0, size - 8) * 0.8 or 0
     if mode ~= self.mode or grow ~= self.grow then
         self.mode, self.grow = mode, grow
         self:Sink()
