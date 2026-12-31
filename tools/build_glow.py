@@ -54,7 +54,7 @@ def draw(key):
     w, h = size
     sil = np.maximum.reduce([alpha_of(p, size) for p in paths])
     mask = sil > 0.30
-    spread = max(3, int(round(min(w, h) * 0.15)))
+    spread = max(4, int(round(min(w, h) * 0.30)))
     alpha = np.where(mask, 1.0, 0.0).astype(np.float32)
     cur = mask.copy()
     dirs = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -63,10 +63,13 @@ def draw(key):
         for dy, dx in dirs:
             dil |= shift(cur, dy, dx)
         new = dil & ~cur
-        alpha[new] = (1 - step / (spread + 1)) ** 2.2
+        alpha[new] = (1 - step / (spread + 1)) ** 1.15
         cur = dil
-    # ostatni piksel przy krawedzi tekstury wygaszamy do zera, zeby nie bylo widocznego ciecia
-    alpha[0, :] = alpha[-1, :] = alpha[:, 0] = alpha[:, -1] = 0
+    # wygaszenie przy krawedzi tekstury, zeby poswiata nie byla ucieta
+    fade = max(2, int(round(min(w, h) * 0.08)))
+    yy = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
+    xx = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
+    alpha *= np.clip((np.minimum(yy, xx) + 0.5) / fade, 0, 1)
     rgba = np.zeros((h, w, 4), dtype=np.uint8)
     rgba[..., :3] = 255
     rgba[..., 3] = (np.clip(alpha, 0, 1) * 255).astype(np.uint8)

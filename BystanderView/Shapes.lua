@@ -716,13 +716,17 @@ function Bar:Halo(r, g, b, a)
     local how = self.look.halo
     local aura = how == "glow" or how == "style" and self.style and self.style.aura
     local mode = r and "glow" or aura and "aura" or "shade"
-    if mode ~= self.mode then
-        self.mode = mode
+    -- Style z ozdobami maja waska teksture _s; grubosc poswiaty z suwaka zwiekszamy rozciagajac jej pole
+    -- wokol paska (sylwetka _s idzie wtedy rowno za ksztaltem, bez szpary).
+    local size = ns.db and ns.db.attack and ns.db.attack.glowSize or 8
+    local grow = mode == "glow" and self.style and self.style.trim and max(0, size - 8) or 0
+    if mode ~= self.mode or grow ~= self.grow then
+        self.mode, self.grow = mode, grow
         self:Sink()
         local drop = mode ~= "shade" and 0 or self.up and 2 or max(1, self.h * 0.1)
         self.halo:ClearAllPoints()
-        self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -self.hx, self.hy - drop)
-        self.halo:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", self.hx, -self.hy - drop)
+        self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -(self.hx + grow), self.hy + grow - drop)
+        self.halo:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", self.hx + grow, -(self.hy + grow) - drop)
         if mode == "aura" then self.halo:SetVertexColor(self.r or 1, self.g or 1, self.b or 1, 0.85 * self.shade)
         elseif mode == "shade" then self.halo:SetVertexColor(0, 0, 0, self.shade) end
     end
