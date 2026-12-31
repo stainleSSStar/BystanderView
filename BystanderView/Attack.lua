@@ -158,36 +158,23 @@ end
 function ns.NewFoeAura(p)
     local f = CreateFrame("Frame", nil, p)
     f:SetFrameLevel(p:GetFrameLevel())                      -- pod paskiem, ktory jest o poziom wyzej
-    f.tex = f:CreateTexture(nil, "BACKGROUND")              -- miekka poswiata stylow z ozdobami
-    f.tex:SetAllPoints(f)
-    f.tex:Hide()
     f:Hide()
     return f
 end
 
 function ns.ShapeFoeAura(f, bar, height)
     local c, size = cfg.glowColor, cfg.glowSize
+    local under = min(3, height * 0.25)                     -- wchodzi pod pasek, zeby przy ozdobnych ksztaltach nie bylo szpary
     local style = bar.style
+    -- Style z ozdobami (trim) rysuja sie na pudelku wiekszym od samego paska o bar.px/bar.py.
+    -- Ramka aura jak w main musi objac CALY rysunek stylu, inaczej przecinalaby ozdoby i zostawiala szpare.
+    local px = style and style.trim and (bar.px or 0) or 0
+    local py = style and style.trim and (bar.py or 0) or 0
     f:ClearAllPoints()
-    if style and style.trim then
-        -- Style z ozdobami poza paskiem: zamiast prostokatnej ramki (przecinala ozdoby i wygladala jak
-        -- rozmazany prostokat) swieci powiekszona tekstura _s tego stylu, wiec poswiata idzie za ksztaltem.
-        local px, py = bar.px or 0, bar.py or 0
-        f:SetPoint("TOPLEFT", bar, "TOPLEFT", -(px + size), py + size)
-        f:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", px + size, -(py + size))
-        f:SetBackdrop(nil)
-        f.tex:SetTexture(ns.MEDIA .. style.key .. "_s")
-        f.tex:SetBlendMode("ADD")
-        f.tex:Show()
-    else
-        local under = min(3, height * 0.25)                 -- wchodzi pod pasek, zeby przy ozdobnych ksztaltach nie bylo szpary
-        f:SetPoint("TOPLEFT", bar, "TOPLEFT", -size, size)
-        f:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", size, -size)
-        f:SetBackdrop({ edgeFile = ns.MEDIA .. "aura", edgeSize = size + under })
-        f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-        if f.tex then f.tex:Hide() end
-    end
-    if f.tex then f.tex:SetVertexColor(c[1], c[2], c[3], 0.6) end
+    f:SetPoint("TOPLEFT", bar, "TOPLEFT", -size - px, size + py)
+    f:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", size + px, -size - py)
+    f:SetBackdrop({ edgeFile = ns.MEDIA .. "aura", edgeSize = size + under })
+    f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
 end
 
 function ns.ShowFoeAura(f, on, style)

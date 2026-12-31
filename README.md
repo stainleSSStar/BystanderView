@@ -28,9 +28,13 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.20.2
+
+- Naprawione: poswiata nameplate'ow w stylach z ozdobami wraca do rozwiazania z main: ramka aura (dziewieciopolowa tekstura aura) jest teraz rozciagnieta na caly rysunek stylu (bar.px/bar.py), wiec obejmuje ozdoby, nie zostawia szpar i nie wyglada jak kwadrat takze przy maksymalnej grubosci 20 px. Przywrocone zostaly tez oryginalne tekstury _s (poswiata HUD, celu, rangi i paskow) zamiast rozmytych sylwetek z 1.20.1.
+
 ## Zmiany w 1.20.1
 
-- Naprawione: poswiata paskow z ozdobami (HUD i nameplate'y, takze cel, ranga i atak) nie jest juz kwadratowa. Tekstury _s tych stylow sa teraz rozmyta sylwetka paska razem z ozdobami, wiec poswiata jest miekka, wygasa przy krawedziach i idzie za ksztaltem danego stylu.
+- Wycofane w 1.20.2 (rozmyte sylwetki _s wygladaly jak kwadrat przy maksymalnej poswiacie).
 
 ## Zmiany w 1.20.0
 
@@ -93,4 +97,4 @@ pip install lupa
 python tests/run.py
 ```
 
-Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_pack20.py`, `tools/build_indygo.py`, `tools/build_glow.py`, `tools/build_attack.py`, `tools/build_metal.py`, `tools/build_metal_themes.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.
+Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_pack20.py`, `tools/build_indygo.py`, `tools/build_attack.py`, `tools/build_metal.py`, `tools/build_metal_themes.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.
