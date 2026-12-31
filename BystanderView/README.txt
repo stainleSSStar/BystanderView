@@ -1,4 +1,4 @@
-BystanderView 1.17.0 - WoW 3.3.5a
+BystanderView 1.18.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -12,7 +12,7 @@ KOMENDY
 /bview          opcje (takze lewy klik na przycisku przy minimapie)
 /bview ruch     przesuwanie paskow, HUD-a i ramek (prawy klik przy minimapie)
 /bview czesci   przesuwanie osobno kazdej czesci HUD-a
-/bview styl 4   styl HUD-a po numerze, od 1 do 332
+/bview styl 4   styl HUD-a po numerze, od 1 do 352
 /bview test     przykladowe dane na HUD-zie
 /bview kopiuj   tekst z czatu do skopiowania
 /bview loot     probne losowanie lootu na ekranie
@@ -40,7 +40,7 @@ Zycie, mana, rzucanie, aury celu, punkty kombinacji, runy, totemy oraz ramki
 peta, celu celu i focusa. Lewy klik na napisach pod paskiem: wybierz jednostke,
 prawy: menu. W stylach poziomych i kulach klika sie sam pasek zycia.
 Przezroczystosc w walce, z celem i w spoczynku ustawia sie osobno.
-Styl wybiera sie z podgladu na stronie "Style HUD-a" (332 do wyboru).
+Styl wybiera sie z podgladu na stronie "Style HUD-a" (352 do wyboru).
 Przycisk "Pokaz" nad stylami wybiera tylko kule, zlote, stalowe, cyberpunk itd.
 
 NAMEPLATE'Y
@@ -51,7 +51,7 @@ Ikony nad nameplate'em pokazuja uzyte umiejetnosci i pozostaly czas:
   szara            cooldown gracza (trinket, kick, blink; domyslnie wylaczone)
 
 Ikona ciemnieje od gory, gdy czas sie konczy, a w ostatnich 3 sekundach miga.
-Styl wybiera sie na stronie "Style nameplate'ow" (140 do wyboru).
+Styl wybiera sie na stronie "Style nameplate'ow" (160 do wyboru).
 
 Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - graczy dodatek rozpoznaje po nazwie, a potwory o tej samej nazwie dopiero,

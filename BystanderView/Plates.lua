@@ -630,7 +630,7 @@ end
 local function setFoe(p, on)
     p.foe = on
     ns.ShowFoeBadge(p.claws, on and ns.db.attack.claws)
-    ns.ShowFoeAura(p.aura, on)
+    ns.ShowFoeAura(p.aura, on, p.health.style)
     if not on then return end
     local x = p.side + (p.cast:IsShown() and cfg.height * 2.1 + 3 or 0)
     if x ~= p.clawsAt then

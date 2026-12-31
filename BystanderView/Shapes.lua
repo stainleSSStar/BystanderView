@@ -348,6 +348,27 @@ ns.styles = {
     { key = "quasar", name = "Neon: Kwazar", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
     { key = "sidequasar", name = "Luk neon: Kwazar", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker", lit = true },
     { key = "orbquasar", name = "Kule neon: Kwazar", kind = "orb", deep = true, trim = true, glow = "flicker", lit = true },
+    -- 1.18.0: 10 neonowych i 10 cyberowych stylow paskow (HUD i nameplate), tools/build_pack20.py
+    { key = "neonarc", name = "Neon: Luk", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "neondots", name = "Neon: Kropki", kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "neonchev", name = "Neon: Szewrony", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "neonnova", name = "Neon: Nova", kind = "bar", deep = true, trim = true, glow = "spark" },
+    { key = "neonorbit", name = "Neon: Orbita", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "neontri", name = "Neon: Trojkaty", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "neonribbon", name = "Neon: Wstega", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "neoncrystal", name = "Neon: Krysztal", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "neontower", name = "Neon: Wieza", kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "neoncomet", name = "Neon: Kometa", kind = "bar", deep = true, trim = true, glow = "spark", lit = true },
+    { key = "cybercode", name = "Cyber: Kod", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "cybergrid", name = "Cyber: Siatka", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "cybertrace", name = "Cyber: Sciezka", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "cyberchip", name = "Cyber: Uklad", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "cyberlaser", name = "Cyber: Laser", kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "cyberhex", name = "Cyber: Szesciokat", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "cyberarrow", name = "Cyber: Strzalka", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "cybercross", name = "Cyber: Krzyz", kind = "bar", deep = true, trim = true, glow = "spark" },
+    { key = "cyberdata", name = "Cyber: Dane", kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "cyberpulse", name = "Cyber: Puls", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
 }
 
 -- Do filtra na stronach stylow.
@@ -367,11 +388,13 @@ local FAMILY = {
         .. "critical datamosh vhs sliced nosignal sidecritical sidedatamosh sidevhs sidesliced sidenosignal "
         .. "orbcritical orbdatamosh orbvhs orbsliced orbnosignal "
         .. "bluescreen cracked waveform badsector frozen sidebluescreen sidecracked sidewaveform sidebadsector sidefrozen "
-        .. "orbbluescreen orbcracked orbwaveform orbbadsector orbfrozen",
+        .. "orbbluescreen orbcracked orbwaveform orbbadsector orbfrozen "
+        .. "cybercode cybergrid cybertrace cyberchip cyberlaser cyberhex cyberarrow cybercross cyberdata cyberpulse",
     crimson = "crimson vampire magma ritual reaper rend raven barbed eclipse gaze "
         .. "sidecrimson sidevampire sidemagma sideritual sidereaper siderend sideraven sidebarbed sideeclipse sidegaze "
         .. "orbcrimson orbvampire orbmagma orbritual orbreaper orbrend orbraven orbbarbed orbeclipse orbgaze",
-    neon = "voltaic sidevoltaic orbvoltaic pulsar sidepulsar orbpulsar spectra sidespectra orbspectra iontrail sideiontrail orbiontrail blitzen sideblitzen orbblitzen lumen sidelumen orblumen chroma sidechroma orbchroma radiance sideradiance orbradiance surge sidesurge orbsurge quasar sidequasar orbquasar",
+    neon = "voltaic sidevoltaic orbvoltaic pulsar sidepulsar orbpulsar spectra sidespectra orbspectra iontrail sideiontrail orbiontrail blitzen sideblitzen orbblitzen lumen sidelumen orblumen chroma sidechroma orbchroma radiance sideradiance orbradiance surge sidesurge orbsurge quasar sidequasar orbquasar "
+        .. "neonarc neondots neonchev neonnova neonorbit neontri neonribbon neoncrystal neontower neoncomet",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do

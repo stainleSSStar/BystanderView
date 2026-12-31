@@ -1,6 +1,6 @@
 # BystanderView
 
-Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 332 stylach, 140 stylow nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu z godzina wiadomosci w 77 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 81 gotowych zestawow, zaznaczanie przeciwnikow, ktorzy cie atakuja, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
+Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 352 stylach, 160 stylow nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu z godzina wiadomosci w 77 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 81 gotowych zestawow, zaznaczanie przeciwnikow, ktorzy cie atakuja, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
 
 **[Pobierz dodatek z najnowszego wydania](https://github.com/stainleSSStar/BystanderView/releases/latest)** / [Instrukcja](BystanderView/README.txt) / [Kod Lua](BystanderView)
 
@@ -27,6 +27,11 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 > **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu), style z 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.13.0, 1.14.0, 1.14.1, 1.15.0 i 1.16.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
+
+## Zmiany w 1.18.0
+
+- 20 nowych stylow paskow (HUD i nameplate): 10 neonowych (Neon: Luk, Kropki, Szewrony, Nova, Orbita, Trojkaty, Wstega, Krysztal, Wieza, Kometa) i 10 cyberowych (Cyber: Kod, Siatka, Sciezka, Uklad, Laser, Szesciokat, Strzalka, Krzyz, Dane, Puls). Sa w filtrach "neonowe" i "cyberpunk". HUD ma 352 style, nameplate'y 160.
+- Naprawione: poswiata ataku na nameplate'ach w nowych stylach z ozdobami poza paskiem (trim) juz nie jest wielka, poszarpana ramka przecinajaca krazki i rozmazana po nameplate. Takie style swieca teraz wlasna poswiata paska idaca za ksztaltem; zwykle paski maja jak dawniej ramke aura.
 
 ## Zmiany w 1.17.0
 
@@ -75,4 +80,4 @@ pip install lupa
 python tests/run.py
 ```
 
-Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_attack.py`, `tools/build_metal.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.
+Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_pack20.py`, `tools/build_attack.py`, `tools/build_metal.py`, `tools/build_metal_themes.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.
