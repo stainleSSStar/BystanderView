@@ -371,6 +371,8 @@ do hit("G5", "Ghul") local a, h = pb.aura, pb.health assert(a.shown) assert(a:Ge
 -- style z ozdobami (trim): bez ramki aura (rozmazywala sie na ozdobach), swieci wlasna poswiata paska
 ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(not pb.aura.shown and pb.health.mode == "glow" and pb.health.halo.tex:find("pulsar_s"), "trim: poswiata stylu _s zamiast ramki aura")
 ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.aura.shown, "zwykly pasek z ramka aura")
+-- cel, ktory cie bije, tez ma poswiate ataku (wczesniej cel ja tracil)
+ns.db.plates.style = "pulsar" ns.ApplyPlates() UNITS.target = { guid = "G5", name = "Ghul" } step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.target and pb.health.mode == "glow" and pb.health.halo.tex:find("pulsar_s"), "cel z poswiata ataku") assert(math.abs(pb.health.halo.vc[1] - NS.db.attack.glowColor[1]) < 0.01 and math.abs(pb.health.halo.vc[2] - NS.db.attack.glowColor[2]) < 0.01, "kolor poswiaty na celu") UNITS.target = nil ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1)
 cfg.plates = false step(0.1) assert(not pb.aura.shown) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(6) assert(not pb.claws.shown and not pb.aura.shown)
 local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") assert(not ns.plates[f].claws.shown, "sojusznik")
 -- koniec walki czysci liste; limit wierszy, wylacznik, tryb przesuwania

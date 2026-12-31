@@ -28,6 +28,10 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.20.4
+
+- Naprawione: nameplate'y celu tez maja poswiate ataku. Wczesniej cel, ktorego bijesz, dostawal tylko kolor znacznika celu zamiast poswiaty ataku (a przy stylach z ozdobami nie mial dodatkowej ramki aura), wiec potwor, ktory cie atakuje i jest twoim celem, w ogole nie swiecil. Teraz cel-wrog swieci poswiata ataku tak samo jak pozostale wrogie nameplate'y.
+
 ## Zmiany w 1.20.3
 
 - Naprawione: poswiata stylow z ozdobami (trim) idzie teraz za prawdziwym ksztaltem rysunku - takze za trojkatnymi koncami, skrzydlami i kolami - i nie ma juz kwadratowego obrysu ani odstepu od paska. Tekstury _s sa liczone jak w main/tools/build_deep.py (clip(1 - odleglosc/spread)^2.2 z sylwetki _b, _f i _r) przez tools/build_glow.py. HUD i nameplate'y swieca ta poswiata w kolorze poswiaty; ramka aura zostaje tylko przy zwyklych paskach bez ozdob, jak w main.

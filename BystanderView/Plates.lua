@@ -656,6 +656,7 @@ local function update(p, now)
     setTarget(p, now, p.target, UnitExists("target"))
     local foe = ns.PlateFoe(p, v)
     if p.target then
+        if foe then p.health:Halo(ns.PlateGlow()) end       -- cel, ktory cie bije, tez ma poswiate ataku
         strata(p, "LOW")
     else
         if foe then
@@ -719,7 +720,7 @@ local function animate(p, now, elapsed)
 end
 
 local function animateFoe(p, now)
-    if not p.target then p.health:Halo(ns.PlateGlow()) end
+    p.health:Halo(ns.PlateGlow())
     ns.AnimateFoe(p.claws, now, p.guid)
     ns.AnimateFoeAura(p.aura, now)
 end
