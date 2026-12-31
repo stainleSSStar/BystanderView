@@ -28,11 +28,14 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.20.0
+
+- Usuniete style indygo z 1.19.0 (bylo to przemalowanie istniejacych motywow) i zastapione 20 nowymi, oryginalnymi motywami indygo: Indygo: Ksiezyc, Sen, Lilia, Gwiazda, Kropla, Wir, Pawie oko, Dzwonek, Pajeczyna, Zaslona, Wachlarz, Plyw, Platki, Runa, Lustro, Maska, Pioro, Spirala, Glif, Mgla. Kazdy ma wlasny rysunek (ksiezyc, spirala, kwiat, krople, pajeczyna, wachlarz, pioro, maska, mgla itd.), wlasna palete indygo i animacje swiatel (puls, bieg, migotanie, iskry, zaklocenie, blysk); dzialaja dla HUD, nameplate'ow, lootu i czatu.
+
 ## Zmiany w 1.19.0
 
 - Naprawione: poswiata wokol nameplate'a w stylach z ozdobami (trim) jest znow widoczna. Zamiast ramki aura (ktora znikala pod ozdobami albo wygladala jak poszarpany prostokat) rysuje sie powiekszona tekstura poswiaty _s danego stylu, dodawana swiatlem pod calym paskiem i pulsujaca z ustawiona moca. Zwykle paski maja nadal ramke aura.
-- 20 nowych stylow indygo dla HUD, nameplate'ow, lootu i czatu: Indygo: Luk, Gwiezdny pyl, Szewrony, Nova, Orbita, Trojkaty, Wstega, Krysztal, Wieza, Kometa, Kod, Siatka, Sciezka, Uklad, Laser, Szesciokat, Strzalka, Krzyz, Dane, Puls. Kazdy ma inny odcien indygo, ozdobe i animacje swiatel (puls, migotanie, bieg, iskry, zaklocenie, blysk). Style czatu (i lootu) korzystaja z tych samych nazw i sa w filtrze "indygo" na stronie stylow HUD/nameplate.
-- Liczniki: 372 style HUD, 180 stylow nameplate'ow, 97 stylow czatu.
+- Liczniki: 372 style HUD, 180 stylow nameplate'ow, 97 stylow czatu (style indygo opisane w 1.20.0).
 
 ## Zmiany w 1.18.0
 

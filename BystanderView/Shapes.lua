@@ -369,27 +369,27 @@ ns.styles = {
     { key = "cybercross", name = "Cyber: Krzyz", kind = "bar", deep = true, trim = true, glow = "spark" },
     { key = "cyberdata", name = "Cyber: Dane", kind = "bar", deep = true, trim = true, glow = "glitch" },
     { key = "cyberpulse", name = "Cyber: Puls", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
-    -- 1.18.0: 20 stylow indygo (HUD i nameplate), tools/build_indygo.py
-    { key = "indarc", name = "Indygo: Luk", kind = "bar", deep = true, trim = true, glow = "pulse" },
-    { key = "inddots", name = "Indygo: Gwiezdny pyl", kind = "bar", deep = true, trim = true, glow = "flicker" },
-    { key = "indchev", name = "Indygo: Szewrony", kind = "bar", deep = true, trim = true, glow = "run" },
-    { key = "indnova", name = "Indygo: Nova", kind = "bar", deep = true, trim = true, glow = "spark", lit = true },
-    { key = "indorbit", name = "Indygo: Orbita", kind = "bar", deep = true, trim = true, glow = "pulse" },
-    { key = "indtri", name = "Indygo: Trojkaty", kind = "bar", deep = true, trim = true, glow = "run" },
-    { key = "indribbon", name = "Indygo: Wstega", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
-    { key = "indcrystal", name = "Indygo: Krysztal", kind = "bar", deep = true, trim = true, glow = "flicker" },
-    { key = "indtower", name = "Indygo: Wieza", kind = "bar", deep = true, trim = true, glow = "glitch" },
-    { key = "indcomet", name = "Indygo: Kometa", kind = "bar", deep = true, trim = true, glow = "spark", lit = true },
-    { key = "indcode", name = "Indygo: Kod", kind = "bar", deep = true, trim = true, glow = "pulse" },
-    { key = "indgrid", name = "Indygo: Siatka", kind = "bar", deep = true, trim = true, glow = "run" },
-    { key = "indtrace", name = "Indygo: Sciezka", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
-    { key = "indchip", name = "Indygo: Uklad", kind = "bar", deep = true, trim = true, glow = "pulse" },
-    { key = "indlaser", name = "Indygo: Laser", kind = "bar", deep = true, trim = true, glow = "strobe" },
-    { key = "indhex", name = "Indygo: Szesciokat", kind = "bar", deep = true, trim = true, glow = "glitch" },
-    { key = "indarrow", name = "Indygo: Strzalka", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
-    { key = "indcross", name = "Indygo: Krzyz", kind = "bar", deep = true, trim = true, glow = "spark" },
-    { key = "inddata", name = "Indygo: Dane", kind = "bar", deep = true, trim = true, glow = "glitch" },
-    { key = "indpulse", name = "Indygo: Puls", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
+    -- 1.20.0: 20 oryginalnych stylow indygo (HUD, nameplate), tools/build_indygo.py
+    { key = "indmoon", name = "Indygo: Ksiezyc", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "inddream", name = "Indygo: Sen", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "indlily", name = "Indygo: Lilia", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "indstar", name = "Indygo: Gwiazda", kind = "bar", deep = true, trim = true, glow = "spark" },
+    { key = "inddrop", name = "Indygo: Kropla", kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "indvortex", name = "Indygo: Wir", kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "indpeacock", name = "Indygo: Pawie oko", kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "indbell", name = "Indygo: Dzwonek", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "indweb", name = "Indygo: Pajeczyna", kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "indveil", name = "Indygo: Zaslona", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "indfan", name = "Indygo: Wachlarz", kind = "bar", deep = true, trim = true, glow = "spark", lit = true },
+    { key = "indtide", name = "Indygo: Plyw", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "indpetal", name = "Indygo: Platki", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "indrune", name = "Indygo: Runa", kind = "bar", deep = true, trim = true, glow = "strobe" },
+    { key = "indmirror", name = "Indygo: Lustro", kind = "bar", deep = true, trim = true, glow = "glitch" },
+    { key = "indmask", name = "Indygo: Maska", kind = "bar", deep = true, trim = true, glow = "spark", lit = true },
+    { key = "indplume", name = "Indygo: Pioro", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "indspiral", name = "Indygo: Spirala", kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "indglyph", name = "Indygo: Glif", kind = "bar", deep = true, trim = true, glow = "strobe" },
+    { key = "indmist", name = "Indygo: Mgla", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
 }
 
 -- Do filtra na stronach stylow.
@@ -416,8 +416,7 @@ local FAMILY = {
         .. "orbcrimson orbvampire orbmagma orbritual orbreaper orbrend orbraven orbbarbed orbeclipse orbgaze",
     neon = "voltaic sidevoltaic orbvoltaic pulsar sidepulsar orbpulsar spectra sidespectra orbspectra iontrail sideiontrail orbiontrail blitzen sideblitzen orbblitzen lumen sidelumen orblumen chroma sidechroma orbchroma radiance sideradiance orbradiance surge sidesurge orbsurge quasar sidequasar orbquasar "
         .. "neonarc neondots neonchev neonnova neonorbit neontri neonribbon neoncrystal neontower neoncomet",
-    indigo = "indarc inddots indchev indnova indorbit indtri indribbon indcrystal indtower indcomet "
-        .. "indcode indgrid indtrace indchip indlaser indhex indarrow indcross inddata indpulse",
+    indigo = "indmoon inddream indlily indstar inddrop indvortex indpeacock indbell indweb indveil indfan indtide indpetal indrune indmirror indmask indplume indspiral indglyph indmist ",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do
