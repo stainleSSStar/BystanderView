@@ -931,8 +931,9 @@ local FILTERS = {
     { "cyberpunk", function(s) return s.family == "cyber" end },
     { "czerwono-czarne", function(s) return s.family == "crimson" end },
     { "neonowe", function(s) return s.family == "neon" end },
+    { "indygo", function(s) return s.family == "indigo" end },
 }
-local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end }, FILTERS[6], FILTERS[7], FILTERS[8], FILTERS[9] }
+local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end }, FILTERS[6], FILTERS[7], FILTERS[8], FILTERS[9], FILTERS[11] }
 local PARTS = { style = { { "style", "Calosc" }, { "power", "Moc" }, { "cast", "Rzucanie" } }, platestyle = { { "style", "Zycie" }, { "cast", "Rzucanie" } } }
 
 local function filters() return page == "platestyle" and PLATE_FILTERS or FILTERS end

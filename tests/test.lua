@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 352)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 372)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 352") eq(cfg.style, "cyberpulse") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 372") eq(cfg.style, "indpulse") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -369,7 +369,7 @@ do hit("G5", "Ghul") local a, h = pb.aura, pb.health assert(a.shown) assert(a:Ge
     local low, high = 9, 0 for _ = 1, 20 do step(0.05) if not a.shown then hit("G5", "Ghul") end low, high = math.min(low, a.alpha), math.max(high, a.alpha) end assert(high <= 0.5 and low >= 0.3 and high > low + 0.1, low .. " " .. high) cfg.glowBeat = false step(0.05) eq(a.alpha, 0.5)
     cfg.claws = false hit("G5", "Ghul") step(0.1) assert(a.shown and not pb.claws.shown and not pb.claws.ping.shown) cfg.glow, cfg.claws = false, true step(0.1) assert(not a.shown and pb.claws.shown) cfg.glow, cfg.glowBeat, cfg.glowPower, cfg.glowSize = true, true, 1, 8 ns.ApplyAttack() step(0.1) end
 -- style z ozdobami (trim): bez ramki aura (rozmazywala sie na ozdobach), swieci wlasna poswiata paska
-ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(not pb.aura.shown and pb.health.mode == "glow", "trim bez ramki aura")
+ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(pb.aura.shown and pb.aura.tex:IsShown() and not (pb.aura.bdb and pb.aura.bdb.edgeFile), "trim: poswiata z tekstury stylu, nie prostokatna ramka")
 ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.aura.shown, "zwykly pasek z ramka aura")
 cfg.plates = false step(0.1) assert(not pb.aura.shown) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(6) assert(not pb.claws.shown and not pb.aura.shown)
 local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") assert(not ns.plates[f].claws.shown, "sojusznik")
@@ -436,11 +436,11 @@ local function sweep()
         ns.OpenPage(page) step(0.1)
         if page:find("style") then
             local used, n = {}, 0
-            for _ = 0, 140 do
+            for _ = 0, 160 do
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 352 or 160), page .. n)
+            assert(n == (page == "style" and 372 or 180), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
