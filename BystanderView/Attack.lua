@@ -23,7 +23,7 @@ local SEEN = 0.5                -- jednostka, ktora wlasnie widac, jest sprawdza
 local PLAYER, FRIEND = 0x400, 0x10          -- flagi dziennika walki
 local ROW, HEAD = 17, 16        -- miejsce na nazwe nad paskiem, naglowek
 
-local cfg, list, combo
+local cfg, list
 local foes = {}                 -- guid -> { name, class, unit, hp (0-1), since, ends }
 ns.foes = foes
 
@@ -299,6 +299,90 @@ local function before(a, b)
     return a.name < b.name
 end
 
+---------------------------------------------------------------------------
+-- Punkty kombinacji na wierszu wroga: swiecacy napis "Combo 1x", "Combo 2x"...
+-- Napis jest na wierszu celu (tego, ktorego punkty dotyczą). Oryginalne punkty
+-- kombinacji Blizzarda (ComboFrame) sa ukryte, a kulki HUD-a zostaja bez zmian.
+---------------------------------------------------------------------------
+local COMBO = "Combo %dx"
+local POP, FLASH = 0.34, 0.5       -- czas skoku wielkosci i przeblysku po zmianie liczby punktow
+
+local function newComboText(parent, bar)
+    local c = CreateFrame("Frame", nil, parent)
+    c:SetWidth(150)
+    c:SetHeight(24)
+    c:SetPoint("CENTER", bar, "CENTER", 0, 0)      -- na pasku wiersza wroga
+    c.glow = c:CreateTexture(nil, "ARTWORK")        -- miekka poswiata pod napisem
+    c.glow:SetTexture(ns.MEDIA .. "mist")
+    c.glow:SetBlendMode("ADD")
+    c.glow:SetPoint("CENTER")
+    c.text = ns.Text(c, 14, "CENTER", true)         -- kolor i jasnosc ida za liczba punktow i blyskiem
+    c.text:SetPoint("CENTER")
+    c.shine = ns.Text(c, 14, "CENTER", true)        -- bialy przeblysk na wierzchu
+    c.shine:SetPoint("CENTER")
+    c.shine:SetTextColor(1, 0.97, 0.8)
+    c.shine:SetAlpha(0)
+    c.n, c.at = 0, -10
+    c:Hide()
+    return c
+end
+
+-- Czcionka i obrys z wygladu HUD-a, kolor z kolorow punktow kombinacji.
+local function sizeCombo(c)
+    local w = max(40, c.text:GetStringWidth() * 1.5)
+    c.gw, c.gh = w, (c.size or 14) * 1.7
+    c.glow:SetWidth(c.gw)
+    c.glow:SetHeight(c.gh)
+end
+
+local function dressCombo(c)
+    local hlook = ns.db.hud.look
+    local size = max(11, cfg.height + 1)
+    ns.SetFont(c.text, hlook, size)
+    ns.SetFont(c.shine, hlook, size)
+    c.size = size
+    c.glow:SetVertexColor(unpack(c.n == 5 and hlook.colors.comboFull or hlook.colors.combo))
+    sizeCombo(c)
+end
+
+local function hideCombo(c)
+    if c:IsShown() then c:Hide() end
+    c.n = 0
+end
+
+local function setCombo(c, n, now)
+    if n <= 0 then hideCombo(c) return end
+    if c.n ~= n then
+        c.up = n > (c.n or 0)
+        c.n, c.at = n, now
+        local text = COMBO:format(n)
+        c.text:SetText(text)
+        c.shine:SetText(text)
+        sizeCombo(c)
+        if not c:IsShown() then c:Show() end
+    end
+end
+
+-- Co klatke: skok wielkosci (w gore wiekszy, w dol mniejszy), bialy przeblysk i pulsujaca poswiata.
+local function animateCombo(c, now)
+    if not c or not c:IsShown() then return end
+    local hlook = ns.db.hud.look
+    local t = now - (c.at or 0)
+    local k = max(0, 1 - t / POP)
+    c:SetScale(c.up and 1 + 0.42 * k * k or 1 - 0.16 * sin(k * math.pi))
+    local f = max(0, 1 - t / FLASH)
+    local flash = f * f
+    local col = c.n == 5 and hlook.colors.comboFull or hlook.colors.combo
+    local r, g, b = col[1], col[2], col[3]
+    c.text:SetTextColor(r + (1 - r) * flash * 0.85, g + (1 - g) * flash * 0.85, b + (1 - b) * flash * 0.85)
+    c.shine:SetAlpha(flash * 0.9)
+    local pulse = 0.72 + 0.28 * sin(now * 4.2)
+    c.glow:SetVertexColor(r, g, b)
+    c.glow:SetAlpha(min(1, 0.5 * pulse + 0.62 * flash))
+    c.glow:SetWidth((c.gw or 60) * (1 + 0.18 * flash))
+    c.glow:SetHeight((c.gh or 28) * (1 + 0.3 * flash))
+end
+
 local function newRow()
     local r = CreateFrame("Frame", nil, list)
     r.bar = ns.NewBar(r)
@@ -309,6 +393,7 @@ local function newRow()
     r.badge = ns.NewFoeBadge(top)
     r.name = ns.Text(top, 12, "LEFT", true)
     r.hp = ns.Text(top, 11, "RIGHT", true)
+    r.combo = newComboText(top, r.bar)              -- napis punktow kombinacji na wierszu celu
     return r
 end
 
@@ -325,6 +410,7 @@ local function shapeRow(r, i)
     r.badge:SetPoint("CENTER", r, "TOPLEFT", 8, -8)
     ns.SetFont(r.name, look, 12)
     ns.SetFont(r.hp, look, 11)
+    dressCombo(r.combo)
     r.name:SetHeight(13)
     r.name:SetWidth(w - 62)
     r.name:ClearAllPoints()
@@ -340,6 +426,7 @@ local function drawRow(r, f)
         r.who = f
         r.bar:Value(f.hp or 1)
         r.bar:Settle()
+        hideCombo(r.combo)                          -- napis startuje od nowa dla nowego wroga
     end
     r.bar:Value(f.hp or 1)
     r.bar:SetAlpha(f.hp and 1 or 0.55)              -- zycie nieznane
@@ -366,112 +453,39 @@ local function draw()
     end
     local n = #sorted
     local shown = min(n, cfg.rows)
+    local targetRow
     for i = 1, shown do
         if not list.rows[i] then
             list.rows[i] = newRow()
             shapeRow(list.rows[i], i)
         end
         drawRow(list.rows[i], sorted[i])
+        if sorted[i].target then targetRow = list.rows[i] end      -- wiersz, na ktorym pokazuja sie punkty kombinacji
     end
     for i = shown + 1, #list.rows do list.rows[i]:Hide() end
+    list.targetRow = targetRow
     list.head:SetText(n > 0 and "Atakuja cie: |cffffffff" .. n .. "|r" or "")
 end
 
----------------------------------------------------------------------------
--- Punkty kombinacji przy liscie: swiecacy napis "Combo 1x", "Combo 2x"...
--- Oryginalne punkty Blizzarda (ComboFrame) sa ukryte, a kulki HUD-a zostaja bez zmian.
----------------------------------------------------------------------------
-local COMBO = "Combo %dx"
-local POP, FLASH = 0.34, 0.5       -- czas skoku wielkosci i przeblysku po zmianie liczby punktow
-
-local function newComboText()
-    local c = CreateFrame("Frame", nil, list)
-    c:SetWidth(150)
-    c:SetHeight(24)
-    c:SetPoint("BOTTOM", list, "TOP", 0, 2)
-    c.glow = c:CreateTexture(nil, "ARTWORK")        -- miekka poswiata pod napisem
-    c.glow:SetTexture(ns.MEDIA .. "mist")
-    c.glow:SetBlendMode("ADD")
-    c.glow:SetPoint("CENTER")
-    c.text = ns.Text(c, 16, "CENTER", true)         -- kolor i jasnosc ida za liczba punktow i blyskiem
-    c.text:SetPoint("CENTER")
-    c.shine = ns.Text(c, 16, "CENTER", true)        -- bialy przeblysk na wierzchu
-    c.shine:SetPoint("CENTER")
-    c.shine:SetTextColor(1, 0.97, 0.8)
-    c.shine:SetAlpha(0)
-    c.n, c.at = 0, -10
-    c:Hide()
-    return c
-end
-
--- Czcionka i obrys z wygladu HUD-a, kolor z kolorow punktow kombinacji.
-local function sizeCombo(c)
-    local w = max(46, c.text:GetStringWidth() * 1.6)
-    c.gw, c.gh = w, (c.size or 16) * 1.9
-    c.glow:SetWidth(c.gw)
-    c.glow:SetHeight(c.gh)
-end
-
-local function dressCombo()
-    local hlook = ns.db.hud.look
-    local c = combo
-    local size = max(14, cfg.height + 2)
-    ns.SetFont(c.text, hlook, size)
-    ns.SetFont(c.shine, hlook, size)
-    c.size = size
-    c.glow:SetVertexColor(unpack(c.n == 5 and hlook.colors.comboFull or hlook.colors.combo))
-    sizeCombo(c)
-end
-
-local function hideCombo()
-    if combo:IsShown() then combo:Hide() end
-    combo.n = 0
-end
-
-local function setCombo(n, now)
-    local c = combo
-    if n <= 0 then hideCombo() return end
-    if c.n ~= n then
-        c.up = n > (c.n or 0)
-        c.n, c.at = n, now
-        local text = COMBO:format(n)
-        c.text:SetText(text)
-        c.shine:SetText(text)
-        sizeCombo(c)
-        if not c:IsShown() then c:Show() end
-    end
-end
-
--- Co klatke: skok wielkosci (w gore wiekszy, w dol mniejszy), bialy przeblysk i pulsujaca poswiata.
-local function animateCombo(now)
-    local c = combo
-    if not c or not c:IsShown() then return end
-    local hlook = ns.db.hud.look
-    local t = now - (c.at or 0)
-    local k = max(0, 1 - t / POP)
-    c:SetScale(c.up and 1 + 0.42 * k * k or 1 - 0.16 * sin(k * math.pi))
-    local f = max(0, 1 - t / FLASH)
-    local flash = f * f
-    local col = c.n == 5 and hlook.colors.comboFull or hlook.colors.combo
-    local r, g, b = col[1], col[2], col[3]
-    c.text:SetTextColor(r + (1 - r) * flash * 0.85, g + (1 - g) * flash * 0.85, b + (1 - b) * flash * 0.85)
-    c.shine:SetAlpha(flash * 0.9)
-    local pulse = 0.72 + 0.28 * sin(now * 4.2)
-    c.glow:SetVertexColor(r, g, b)
-    c.glow:SetAlpha(min(1, 0.5 * pulse + 0.62 * flash))
-    c.glow:SetWidth((c.gw or 60) * (1 + 0.18 * flash))
-    c.glow:SetHeight((c.gh or 28) * (1 + 0.3 * flash))
-end
-
+local comboRow                     -- wiersz, ktory teraz pokazuje napis punktow kombinacji
 local function drawCombo(now)
     local n = fake() and 3 or GetComboPoints(UnitHasVehicleUI("player") and "vehicle" or "player", "target") or 0
-    setCombo(n, now)
+    local row = list.targetRow
+    if n <= 0 or not row or not row:IsShown() then
+        if comboRow then hideCombo(comboRow.combo) comboRow = nil end
+        return
+    end
+    if comboRow ~= row then
+        if comboRow then hideCombo(comboRow.combo) end
+        comboRow = row
+    end
+    setCombo(row.combo, n, now)
 end
 
 local acc = 0
 local function onUpdate(_, elapsed)
     local now = GetTime()
-    animateCombo(now)
+    animateCombo(comboRow and comboRow.combo, now)
     if ns.db.hud.fx then
         for _, r in ipairs(list.rows) do
             if r:IsShown() then r.bar:Animate(now, elapsed) end
@@ -498,7 +512,6 @@ function ns.ApplyAttack()
     ns.SetFont(list.head, ns.db.hud.look, 12)
     list.head:SetTextColor(unpack(cfg.color))
     for i, r in ipairs(list.rows) do shapeRow(r, i) end
-    if combo then dressCombo() end
     draw()
     ns.ApplyPlates()
     ns.ApplyHud()
@@ -518,9 +531,7 @@ function ns.InitAttack()
     list.head = ns.Text(list, 12, "LEFT", true)
     list.head:SetPoint("TOPLEFT", 2, -1)
     ns.attackers = list
-    combo = newComboText()
-    list.combo = combo
-    -- oryginalne punkty kombinacji Blizzarda znikaja; ich miejsce zajmuje napis przy liscie
+    -- oryginalne punkty kombinacji Blizzarda znikaja; napis "Combo Nx" jest na wierszu celu na liscie
     if ComboFrame then ns.Secure("blizzardcombo", function() ns.Banish(ComboFrame, true) end) end
     ns.On("COMBAT_LOG_EVENT_UNFILTERED", function(...) if cfg.on then onLog(...) end end)
     ns.On("PLAYER_ENTERING_WORLD PLAYER_REGEN_ENABLED", function() wipe(foes) end)

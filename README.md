@@ -31,7 +31,7 @@ Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.t
 ## Zmiany w 1.15.0
 
 - Naprawione: lista "Kto mnie atakuje" gubila czesc atakujacych (np. rzucajacych czary albo trafiajacych efektami w czasie) i potrafila zniknac w calosci. Teraz atakujacy zostaje 6 s od ostatniego trafienia, czar w drodze przedluza ten czas, obrazenia okresowe i debuffy sie licza, a czerwona poswiata nameplate'a dopisuje znanego potwora od razu.
-- Nad lista atakujacych jest animowany napis "Combo 1x", "Combo 2x"... "Combo 5x" (piec punktow na czerwono) zamiast oryginalnych punktow kombinacji Blizzarda, ktore sa ukryte. Kulki punktow kombinacji na HUD-zie zostaja bez zmian.
+- Na wierszu celu na liscie atakujacych jest animowany napis "Combo 1x", "Combo 2x"... "Combo 5x" (piec punktow na czerwono) zamiast oryginalnych punktow kombinacji Blizzarda, ktore sa ukryte. Kulki punktow kombinacji na HUD-zie zostaja bez zmian.
 
 ## Zmiany w 1.14.1
 

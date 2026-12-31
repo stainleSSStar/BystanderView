@@ -320,29 +320,8 @@ local list, cfg = ns.attackers, ns.db.attack
 local function names() local t = {} for _, r in ipairs(list.rows) do if r.shown then t[#t + 1] = r.name.text end end return table.concat(t, ",") end
 local function hit(guid, name, event, dst) log(event or "SWING_DAMAGE", guid, name, NPC, dst or "ME", "Ja", ME, 100) step(0.2) end
 eq(names(), "") eq(list.head.text, "")
--- oryginalne punkty kombinacji Blizzarda sa ukryte, a kulki HUD-a zostaja nietkniete
+-- oryginalne punkty kombinacji Blizzarda sa ukryte (kulki HUD-a zostaja nietkniete)
 eq(ComboFrame.parent, ns.hidden)
-local cb = list.combo
-assert(cb and not cb.shown)
-local function close(a, b, m) if math.abs(a - b) > 0.02 then error((m or "") .. " oczekiwano ~" .. b .. ", jest " .. a, 2) end end
-COMBO = 3 step(0.1) eq(cb.n, 3) eq(cb.text.text, "Combo 3x") eq(cb.shine.text, "Combo 3x") assert(cb.shown)
-assert(ns.points.pips[1].shown and ns.points.count == 5, "kulki HUD-a zostaja")
--- wzrost: napis rosnie, blyszczy i swieci, potem wraca do swojej wielkosci i koloru
-COMBO = 4 local high, flash, glow = 1, 0, 0
-for _ = 1, 12 do step(0.05) high = math.max(high, cb.scale or 1) flash = math.max(flash, cb.shine.alpha or 0) glow = math.max(glow, cb.glow.alpha or 0) end
-eq(cb.text.text, "Combo 4x") assert(high > 1.2, "skok w gore") assert(flash > 0.5, "przeblysk") assert(glow > 0.7, "poswiata")
-close(cb.scale or 1, 1) close(cb.shine.alpha or 0, 0)
-close(cb.text.tcol[1], 1) close(cb.text.tcol[2], 0.75) close(cb.text.tcol[3], 0.15)
--- piec punktow: czerwony kolor i szersza poswiata
-COMBO = 5 step(0.1) eq(cb.text.text, "Combo 5x") step(0.6) close(cb.text.tcol[2], 0.2) close(cb.glow.vc[1], 1) assert(cb.gw > 60)
--- spadek: napis kurczy sie i zmienia, potem wraca
-COMBO = 2 local low = 9 for _ = 1, 12 do step(0.05) low = math.min(low, cb.scale or 1) end eq(cb.text.text, "Combo 2x") assert(low < 0.95, "skok w dol")
-close(cb.scale or 1, 1)
--- czcionka i obrys z ustawien HUD-u
-ns.db.hud.look.face, ns.db.hud.look.outline = "friz", "thick" ns.ApplyAttack() eq(cb.text.face, "Fonts\\FRIZQT__.TTF") eq(cb.text.outline, "THICKOUTLINE")
-ns.db.hud.look.face, ns.db.hud.look.outline = "arial", "thin" ns.ApplyAttack()
--- zero: napis znika
-COMBO = 0 step(0.1) assert(not cb.shown) eq(cb.n, 0)
 -- ciosy, czary i efekty w czasie z dziennika; sojusznicy, buffy i cudze ciosy sie nie licza
 hit("G1", "Ghul") eq(names(), "Ghul") assert(list.head.text:find("1")) eq(list.rows[1].hp.text, "") hit("G2", "Wilk", "SPELL_MISSED") eq(names(), "Ghul,Wilk")
 hit("G3", "Pajak", "SPELL_PERIODIC_DAMAGE") eq(names(), "Ghul,Wilk,Pajak")
@@ -390,7 +369,7 @@ local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") as
 -- koniec walki czysci liste; limit wierszy, wylacznik, tryb przesuwania
 for i = 1, 8 do log("SWING_DAMAGE", "M" .. i, "Mob" .. i, NPC, "ME", "Ja", ME, 1) end step(0.2) local n = 0 for i, r in ipairs(list.rows) do if r.shown then n = n + 1 local _, d, _, u = RECT(r) assert(d >= (select(2, RECT(list))) - 1 and u <= (select(4, RECT(list))) + 1, "wiersz poza lista") if i > 1 then assert(u <= (select(2, RECT(list.rows[i - 1])))) end end end eq(n, 5) assert(list.head.text:find("9")) fire("PLAYER_REGEN_ENABLED") step(0.2) eq(names(), "")
 cfg.on = false ns.ApplyAttack() hit("G9", "Ghul") eq(names(), "") cfg.on = true ns.ApplyAttack() combat(true) hit("G9", "Ghul") eq(names(), "Ghul") combat(false)
-ns.SetUnlocked(true) step(0.2) eq(names(), "Ghul,Lodowy olbrzym,Lotr") assert(list.combo.shown and list.combo.text.text == "Combo 3x") ns.SetUnlocked(false) step(0.2) eq(names(), "")
+ns.SetUnlocked(true) step(0.2) eq(names(), "Ghul,Lodowy olbrzym,Lotr") assert(list.rows[1].combo.shown and list.rows[1].combo.text.text == "Combo 3x") ns.SetUnlocked(false) step(0.2) eq(names(), "")
 -- nameplate z czerwona poswiata zagrozenia sam dopisuje atakujacego, gdy dodatek zna jego GUID (bez ciosu w dzienniku)
 local g = newPlate("Zwiadowca", { x = -150, hp = 50 }) step(0.1) local pg = ns.plates[g]
 UNITS.mouseover = { guid = "GZ", name = "Zwiadowca", hp = 50, max = 100, react = 2 } g.light.shown = true step(0.1)
@@ -399,6 +378,42 @@ eq(names(), "Zwiadowca") eq(list.rows[1].hp.text, "50%") assert(pg.claws.shown)
 g.threat.vc = { 1, 1, 0.47, 1 } step(0.8) eq(names(), "") assert(not pg.claws.shown)
 -- znow czerwony nameplate znow dopisuje go do listy
 g.threat.vc = { 1, 0, 0, 1 } step(0.2) eq(names(), "Zwiadowca")
+-- napis "Combo Nx" jest na wierszu wroga (celu), ktorego punkty dotyczą, a nie nad lista
+g.threat.shown = false step(0.2)
+fire("PLAYER_REGEN_ENABLED") step(0.2) UNITS.target = nil fire("PLAYER_TARGET_CHANGED") COMBO = 0 step(0.1)
+local function close(a, b, m) if math.abs(a - b) > 0.02 then error((m or "") .. " oczekiwano ~" .. b .. ", jest " .. a, 2) end end
+log("SWING_DAMAGE", "K1", "Ghul", NPC, "ME", "Ja", ME, 100) log("SWING_DAMAGE", "K2", "Wilk", NPC, "ME", "Ja", ME, 100) step(0.2)
+UNITS.target = { guid = "K1", name = "Ghul", hp = 50, max = 100, react = 2, combat = true, whom = "player" } fire("PLAYER_TARGET_CHANGED") step(0.2)
+local row1, row2 = list.rows[1], list.rows[2]
+assert(row1 and row2 and row1.who.name == "Ghul" and row1.who.target and not row2.who.target)
+COMBO = 3 step(0.1) local cb = row1.combo
+eq(cb.n, 3) eq(cb.text.text, "Combo 3x") eq(cb.shine.text, "Combo 3x") assert(cb.shown) assert(not row2.combo.shown, "tylko wiersz celu")
+assert(ns.points.pips[1].shown and ns.points.count == 5, "kulki HUD-a zostaja")
+do local _, b, _, t = RECT(row1) local _, tb, _, tt = RECT(cb.text) assert(tb >= b - 1 and tt <= t + 1, "napis poza wierszem wroga") eq(cb:GetParent():GetParent(), row1) end
+-- wzrost: napis rosnie, blyszczy i swieci, potem wraca do swojej wielkosci i koloru
+COMBO = 4 local high, flash, glow = 1, 0, 0
+for _ = 1, 12 do step(0.05) high = math.max(high, cb.scale or 1) flash = math.max(flash, cb.shine.alpha or 0) glow = math.max(glow, cb.glow.alpha or 0) end
+eq(cb.text.text, "Combo 4x") assert(high > 1.2, "skok w gore") assert(flash > 0.5, "przeblysk") assert(glow > 0.7, "poswiata")
+close(cb.scale or 1, 1) close(cb.shine.alpha or 0, 0)
+close(cb.text.tcol[1], 1) close(cb.text.tcol[2], 0.75) close(cb.text.tcol[3], 0.15)
+-- piec punktow: czerwony kolor i szersza poswiata
+COMBO = 5 step(0.1) eq(cb.text.text, "Combo 5x") step(0.5) close(cb.text.tcol[2], 0.2) close(cb.glow.vc[1], 1) assert(cb.gw > 40)
+-- spadek: napis kurczy sie i zmienia, potem wraca
+COMBO = 2 local low = 9 for _ = 1, 12 do step(0.05) low = math.min(low, cb.scale or 1) end eq(cb.text.text, "Combo 2x") assert(low < 0.95, "skok w dol")
+close(cb.scale or 1, 1)
+-- czcionka i obrys z ustawien HUD-u
+ns.db.hud.look.face, ns.db.hud.look.outline = "friz", "thick" ns.ApplyAttack() eq(cb.text.face, "Fonts\\FRIZQT__.TTF") eq(cb.text.outline, "THICKOUTLINE")
+ns.db.hud.look.face, ns.db.hud.look.outline = "arial", "thin" ns.ApplyAttack()
+-- zmiana celu: napis przeskakuje na wiersz nowego celu, stary wiersz go traci
+UNITS.target.guid, UNITS.target.name = "K2", "Wilk" fire("PLAYER_TARGET_CHANGED") step(0.3)
+assert(row1.who.name == "Ghul" and row2.who.name == "Wilk" and row2.who.target)
+assert(not cb.shown and row2.combo.shown and row2.combo.text.text == "Combo 2x", "napis na wierszu nowego celu")
+-- bez celu na liscie napisu nie ma, mimo punktow
+UNITS.target = nil fire("PLAYER_TARGET_CHANGED") COMBO = 3 step(0.3)
+assert(not row1.combo.shown and not row2.combo.shown)
+-- zero punktow gasi napis
+UNITS.target = { guid = "K1", name = "Ghul", hp = 50, max = 100, react = 2, combat = true, whom = "player" } fire("PLAYER_TARGET_CHANGED") step(0.2)
+COMBO = 3 step(0.1) assert(row1.combo.shown) COMBO = 0 step(0.1) assert(not row1.combo.shown) eq(row1.combo.n, 0)
 
 --== Opcje: kazdy przelacznik na kazdej stronie
 -- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11, look = { rankSize = 1.5 } }, chat = { time = "none" } } } }
