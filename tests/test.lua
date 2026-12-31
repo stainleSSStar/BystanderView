@@ -145,7 +145,7 @@ local b = newPlate("Lich", { boss = true, elite = true }) step(0.1) log("SPELL_C
 local q = ns.plates[b] eq(q.guid, "B1") assert(q.cast.shown and math.abs(q.cast.value - 0.2) < 0.05) eq(plain(q.name.text), "?? Lich") log("SPELL_INTERRUPT", "ME", "Ja", PLAYER, "B1", "Lich", NPC, 1, "x", 1, 9001) step(0.1) assert(not q.cast.shown)
 log("SPELL_CAST_START", "B1", "Lich", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(3) assert(not q.cast.shown)
 -- zagrozenie i kolory nastawienia, sojusznik bez ikon
-b.threat.shown = true b.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(q.health.mode == "glow" and q.claws.shown and q.aura.shown) eq(q.health.halo.vc[2], 0.14, "cien paska w kolorze poswiaty") NS.db.attack.glow = false step(0.1) assert(q.health.mode == "glow" and q.claws.shown and not q.aura.shown) eq(q.health.halo.vc[2], 0.12) NS.db.attack.glow = true NS.db.attack.plates = false step(0.1) assert(q.health.mode == "glow" and not q.claws.shown) eq(q.health.halo.vc[2], 0) NS.db.attack.plates = true
+b.threat.shown = true b.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(not q.claws.shown, "poza walka stara poswiata nie swieci") combat(true) step(0.1) assert(q.health.mode == "glow" and q.claws.shown and q.aura.shown) eq(q.health.halo.vc[2], 0.14, "cien paska w kolorze poswiaty") NS.db.attack.glow = false step(0.1) assert(q.health.mode == "glow" and q.claws.shown and not q.aura.shown) eq(q.health.halo.vc[2], 0.12) NS.db.attack.glow = true NS.db.attack.plates = false step(0.1) assert(q.health.mode == "glow" and not q.claws.shown) eq(q.health.halo.vc[2], 0) NS.db.attack.plates = true combat(false) b.threat.shown = false step(0.1)
 local f = newPlate("Kolega", { color = { 0, 0, 1 } }) step(0.1) log("SPELL_AURA_APPLIED", "P3", "Kolega", PLAYER, "P3", "Kolega", PLAYER, 642, "Czar642", 1, "BUFF") step(0.1) eq(icons(ns.plates[f]), "") ns.db.plates.friendly = true step(0.1) eq(icons(ns.plates[f]), "642")
 -- limit ikon, style, walka
 for _, id in ipairs({ 871, 1719, 12292, 2565, 23920, 55694, 853, 408 }) do log("SPELL_AURA_APPLIED", "P3", "Kolega", PLAYER, "P3", "Kolega", PLAYER, id, "Czar" .. id, 1, "BUFF") end
@@ -352,8 +352,12 @@ PARTYSIZE = 1 UNITS.party1target = { guid = "B2", name = "Lord", hp = 50, max = 
 UNITS.focus = { guid = "P7", name = "Lotr", class = "ROGUE", player = true, hp = 50, max = 100, react = 2, whom = "player" } step(0.3) eq(names(), "Lotr") assert(math.abs(list.rows[1].bar.r - 1) < 0.01 and ns.minis.focus.health.mode == "glow") UNITS.focus = nil step(0.8)
 -- nameplate: poswiata gry, znany guid, ta sama nazwa
 local a, b = newPlate("Ghul", { x = -200 }), newPlate("Ghul", { x = 200 }) step(0.2) local pa, pb = ns.plates[a], ns.plates[b]
-a.threat.shown = true a.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(pa.claws.shown and pa.aura.shown and not pb.claws.shown and not pb.aura.shown) a.threat.vc = { 1, 1, 0.47, 1 } step(0.1) assert(not pa.claws.shown, "zolty: jeszcze nie atakuje") a.threat.shown = false step(0.1)
-hit("G5", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "nie wiadomo, ktory z dwoch") hit("G6", "Ghul") assert(pa.claws.shown and pb.claws.shown, "atakuja obaj")
+a.threat.shown = true a.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(not pa.claws.shown, "poza walka czerwona poswiata nic nie znaczy")
+combat(true) step(0.1) assert(pa.claws.shown and pa.aura.shown and not pb.claws.shown and not pb.aura.shown)
+a.threat.vc = { 1, 0.5, 0.1, 1 } step(0.1) assert(not pa.claws.shown, "pomaranczowy: wysokie zagrozenie, jeszcze nie atakuje ciebie")
+a.threat.vc = { 1, 1, 0.47, 1 } step(0.1) assert(not pa.claws.shown, "zolty: jeszcze nie atakuje") a.threat.shown = false step(0.1)
+hit("G5", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "nie wiadomo, ktory z dwoch") hit("G6", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "bez GUID-u nie zgadujemy")
+combat(false)
 step(6) assert(not pa.claws.shown) UNITS.mouseover = { guid = "G5", name = "Ghul", hp = 1, max = 1, react = 2 } b.light.shown = true step(0.1) UNITS.mouseover = nil b.light.shown = false b.health.val = 40 hit("G5", "Ghul") assert(pb.claws.shown and not pa.claws.shown) step(0.1) eq(list.rows[1].hp.text, "40%", "zycie z nameplate'a")
 log("SPELL_CAST_START", "G5", "Ghul", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(0.2) do local _, _, r = RECT(pb.claws) assert(pb.cast.shown and r <= (RECT(pb.spellBox)) + 4, "pazury na ikonie czaru") end
 -- animacja: zamach przy ciosie, fala, a po wylaczeniu stala wielkosc
@@ -374,10 +378,13 @@ ns.SetUnlocked(true) step(0.2) eq(names(), "Ghul,Lodowy olbrzym,Lotr") assert(li
 local g = newPlate("Zwiadowca", { x = -150, hp = 50 }) step(0.1) local pg = ns.plates[g]
 UNITS.mouseover = { guid = "GZ", name = "Zwiadowca", hp = 50, max = 100, react = 2 } g.light.shown = true step(0.1)
 UNITS.mouseover = nil g.light.shown = false g.threat.shown = true g.threat.vc = { 1, 0, 0, 1 } step(0.2)
+assert(not pg.claws.shown, "poza walka nameplate nie swieci jak atakujacy") assert(names() == "", "poza walka nie trafia na liste")
+combat(true) step(0.2)
 eq(names(), "Zwiadowca") eq(list.rows[1].hp.text, "50%") assert(pg.claws.shown)
 g.threat.vc = { 1, 1, 0.47, 1 } step(0.8) eq(names(), "") assert(not pg.claws.shown)
 -- znow czerwony nameplate znow dopisuje go do listy
 g.threat.vc = { 1, 0, 0, 1 } step(0.2) eq(names(), "Zwiadowca")
+combat(false)
 -- napis "Combo Nx" jest na wierszu wroga (celu), ktorego punkty dotyczą, a nie nad lista
 g.threat.shown = false step(0.2)
 fire("PLAYER_REGEN_ENABLED") step(0.2) UNITS.target = nil fire("PLAYER_TARGET_CHANGED") COMBO = 0 step(0.1)

@@ -660,7 +660,7 @@ local function update(p, now)
     else
         if foe then
             p.health:Halo(ns.PlateGlow())
-        elseif cfg.threat and p.threat:IsShown() then
+        elseif cfg.threat and UnitAffectingCombat("player") and p.threat:IsShown() then
             local r, g, b = p.threat:GetVertexColor()
             p.health:Halo(r, g, b, cfg.fx and 0.8 + 0.2 * math.sin(now * 6) or 1)
         else
@@ -731,6 +731,11 @@ local function onUpdate(_, elapsed)
     if n ~= count then
         count = n
         scan(WorldFrame:GetChildren())
+    end
+    -- Kazda klatka: gra przywraca wlasne elementy nameplate'a (m.in. czerwona poswiate zagrozenia) przy
+    -- najechaniu, zmianie celu i starcie walki. Ukrycie tylko co 0,05 s pozwalalo jej mignac.
+    for plate, p in pairs(plates) do
+        if plate:IsShown() then hideBlizzard(p) end
     end
     local now = GetTime()
     if cfg.fx then

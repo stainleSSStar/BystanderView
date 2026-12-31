@@ -11,7 +11,7 @@ ns.FLAT = "Interface\\Buttons\\WHITE8X8"
 ns.FONT = "Fonts\\ARIALN.TTF"
 
 ns.defaults = {
-    grid = true, minimap = true, minimapAngle = 150,
+    grid = true, minimap = true, minimapAngle = 150, theme = "classic",
     hud = {
         on = true, style = "arc", size = 230, gap = 0, scale = 1,
         combat = 1, target = 0.85, idle = 0.35,
@@ -46,7 +46,7 @@ for _, cfg in pairs(ns.defaults.bars) do
 end
 
 function ns.Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff2a2aBystander|r|cffffb02eView|r: " .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff" .. ns.Metal.Hex() .. "Bystander|r|cff" .. ns.Metal.Hex(true) .. "View|r: " .. msg)
 end
 
 function ns.Clamp(v, low, high)
@@ -261,6 +261,7 @@ ns.On("PLAYER_LOGIN", function()
     valid(db, ns.defaults)
     fill(db, ns.defaults)
     ns.db = db
+    ns.Metal.UseTheme(db)
     ns.CheckStyles()
     ns.InitMove()
     if db.hud.on then ns.InitHud() end

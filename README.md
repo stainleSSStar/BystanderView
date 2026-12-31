@@ -28,6 +28,13 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.17.0
+
+- Panel opcji BystanderView ma teraz motywy okien jak pozostale dodatki Bystander: w opcjach na stronie "Ogolne" pozycja "Motyw okna" (klik przelacza nastepny). Do wyboru: klasyczna stal z czerwienia, 25 motywow neonowych i 20 cyberowych (m.in. Matrix, Terminal, Glitch, Hologram, VHS, Laser, Chrom, Neon Noir, Firewall, Darknet, Binarny, Arcade). Motyw zmienia okno opcji, menu, przyciski, pola wyboru, kafle stylow, suwaki, belke i kolor prefiksu czatu; wybor zapisuje sie w ustawieniach.
+- Wspolny wyglad okien wszystkich dodatkow BystanderX rozszerzony do 46 motywow (stal i ogien + 25 neonowych + 20 cyberowych) i pozbawiony osobnych tekstur dla kazdego motywu: wystarcza jedna neutralna tekstura barwiona kolorem motywu.
+- Naprawione: poswiata nameplate'ow przy starcie walki juz nie mruga (gra przywraca wlasne elementy nameplate'a co klatke i sa one ukrywane na biezaco, a nie co 0,05 s).
+- Naprawione: potwory, ktore nie atakuja gracza, nie swieca juz jak atakujace: poswiata zagrozenia liczy sie tylko w walce i tylko czysta czerwien (pomaranczowa = wysokie zagrozenie, zolta = walka z kims innym), a bez znanego GUID-u dodatek nie zgaduje po nazwie.
+
 ## Zmiany w 1.16.0
 
 - 10 neonowych motywow (Blyskawica, Pulsar, Pryzmat, Smuga jonowa, Iskry, Szesciokaty, Fale, Korona, Wir, Kwazar), kazdy jako pasek HUD/nameplate, luk, kula i ramka czatu: 30 nowych stylow HUD-a i nameplate'ow, 10 stylow czatu oraz 10 gotowych zestawow. Filtr "neonowe" na stronie stylow.

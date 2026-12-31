@@ -3,9 +3,10 @@
     pip install pillow numpy
     python tools/build_metal_themes.py
 
-Z bazowych metal_*.tga (stal + czerwony zar) robi piec wersji kolorystycznych:
-cyan, pink, lime, violet, amber. Pliki metal_<motyw>_*.tga trafiaja do kazdego dodatku
-BystanderX (jesli lezy obok w katalogu projektow). Motywy obsluguje Metal.lua.
+Z bazowych metal_*.tga (stal + czerwony zar) robi neutralne, biale tekstury metal_w_*.tga:
+head, edge, heat, on, off. Metal.lua barwi je kolorem wybranego motywu (46 palet: klasyczna,
+25 neonowych, 20 cyberowych), wiec nie trzeba osobnych plikow dla kazdego motywu.
+Pliki trafiaja do BystanderView oraz do kazdego dodatku BystanderX lezacego obok.
 """
 from pathlib import Path
 
@@ -14,14 +15,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 FAMILY = ["BystanderRec", "BystanderScore", "BystanderSpy", "BystanderMisc", "BystanderAuction", "BystanderAtlas", "BystanderQuest"]
-THEMES = {
-    "cyan": (0.20, 0.95, 1.00),
-    "pink": (1.00, 0.25, 0.78),
-    "lime": (0.55, 1.00, 0.25),
-    "violet": (0.68, 0.38, 1.00),
-    "amber": (1.00, 0.70, 0.20),
-}
-PARTS = ["plate", "face", "head", "edge", "heat", "on", "off"]
+PARTS = ["head", "edge", "heat", "on", "off"]
 
 
 def recolour(path, accent):
@@ -37,20 +31,17 @@ def recolour(path, accent):
 
 def main():
     src = ROOT / "BystanderView" / "media"
-    for key, accent in THEMES.items():
-        files = {}
-        for part in PARTS:
-            base = src / f"metal_{part}.tga"
-            files[part] = recolour(base, accent)
-            files[part].save(src / f"metal_{key}_{part}.tga")
-        for name in FAMILY:
-            addon = ROOT.parent / name / name
-            if not addon.is_dir():
-                continue
-            (addon / "media").mkdir(exist_ok=True)
-            for part, im in files.items():
-                im.save(addon / "media" / f"metal_{key}_{part}.tga")
-        print("motyw:", key)
+    files = {part: recolour(src / f"metal_{part}.tga", (1, 1, 1)) for part in PARTS}
+    for part, im in files.items():
+        im.save(src / f"metal_w_{part}.tga")
+    for name in ["BystanderView"] + FAMILY:
+        addon = ROOT / name / name if name == "BystanderView" else ROOT.parent / name / name
+        if not addon.is_dir():
+            continue
+        (addon / "media").mkdir(exist_ok=True)
+        for part, im in files.items():
+            im.save(addon / "media" / f"metal_w_{part}.tga")
+        print("motyw neutralny:", name)
 
 
 if __name__ == "__main__":

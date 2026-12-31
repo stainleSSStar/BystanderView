@@ -653,6 +653,11 @@ function build.general()
         check(db.bags, "on", "Torby, bank i bank gildii w jednym oknie"),
         note(RELOAD),
         button("Przeladuj interfejs", ReloadUI),
+        head("Wyglad okna"),
+        button("Motyw okna: " .. ns.Metal.ThemeName() .. "  (klik = nastepny)", function()
+            ns.Metal.NextTheme(db)
+            ns.OpenPage("general")
+        end),
         head("Uklad"),
         button("Polozenie elementow: mysza albo X i Y", function() ns.OpenPage("place") end),
         check(db, "minimap", "Przycisk przy minimapie", ns.UpdateMinimap),
@@ -723,7 +728,7 @@ local function createRow(i)
     s.bar = s:CreateTexture(nil, "BORDER")
     s.bar:SetPoint("TOPLEFT")
     s.bar:SetHeight(17)
-    s.bar:SetTexture(0.62, 0.13, 0.13, 0.9)
+    s.bar:SetTexture(ns.Metal.LIT[1] + 0.15, ns.Metal.LIT[2] + 0.1, ns.Metal.LIT[3] + 0.1, 0.9)
     s:SetScript("OnMouseDown", function(self, click)
         if click == "RightButton" then
             typing = self:GetParent().item
@@ -820,8 +825,8 @@ local function createTile(i)
     b.name:SetPoint("BOTTOM", 0, 4)
     b.bars = {}
     for n = 1, 4 do b.bars[n] = ns.NewBar(b) end
-    b:SetScript("OnEnter", function(self) self:SetBackdropColor(0.25, 0.05, 0.05, 0.8) end)
-    b:SetScript("OnLeave", function(self) self:SetBackdropColor(0.13, 0.14, 0.16, 1) end)
+    b:SetScript("OnEnter", function(self) self:SetBackdropColor(ns.Metal.LIT[1], ns.Metal.LIT[2], ns.Metal.LIT[3], 0.7) end)
+    b:SetScript("OnLeave", function(self) self:SetBackdropColor(ns.Metal.FACE[1] * 0.6, ns.Metal.FACE[2] * 0.6, ns.Metal.FACE[3] * 0.6, 1) end)
     b:SetScript("OnClick", function(self)
         local plate, key = page == "platestyle", self.style.key
         if page == "chatstyle" then
@@ -846,7 +851,7 @@ local function createTile(i)
         if plate then ns.ApplyPlates() else ns.ApplyHud() end
         draw()
     end)
-    b:SetBackdropColor(0.13, 0.14, 0.16, 1)             -- jasniejsze tlo, zeby bylo widac cien
+    b:SetBackdropColor(ns.Metal.FACE[1] * 0.6, ns.Metal.FACE[2] * 0.6, ns.Metal.FACE[3] * 0.6, 1)   -- jasniejsze tlo, zeby bylo widac cien
     tiles[i] = b
     return b
 end
@@ -982,7 +987,7 @@ local function drawTiles()
         if s then
             local b = tiles[i] or createTile(i)
             if chat then drawChatTile(b, s) else drawTile(b, s, plate) end
-            if s.key == now then b:SetBackdropBorderColor(1, 0.25, 0.25, 1) else b:SetBackdropBorderColor(0.055, 0.045, 0.05, 1) end
+            if s.key == now then b:SetBackdropBorderColor(ns.Metal.HOVER[1], ns.Metal.HOVER[2], ns.Metal.HOVER[3], 1) else b:SetBackdropBorderColor(ns.Metal.LINE[1], ns.Metal.LINE[2], ns.Metal.LINE[3], 1) end
             b:Show()
         elseif tiles[i] then
             tiles[i]:Hide()
@@ -1112,7 +1117,7 @@ local function createWindow()
     ns.Metal.Head(bar, win)
     local title = ns.Text(win, 14)
     title:SetPoint("TOPLEFT", 8, -5)
-    title:SetText("|cffff2a2aBystander|r|cffffb02eView|r")
+    title:SetText("|cff" .. ns.Metal.Hex() .. "Bystander|r|cff" .. ns.Metal.Hex(true) .. "View|r")
     local close = CreateFrame("Button", nil, win)
     close:SetWidth(14)
     close:SetHeight(14)
@@ -1167,13 +1172,22 @@ local function createWindow()
     win.preview:SetWidth(SIDE)
     win.preview:SetHeight(HEIGHT)
     ns.Metal.Window(win.preview)
-    win.preview:SetBackdropColor(0.23, 0.24, 0.27, 0.97)            -- jasniejsze tlo, zeby bylo widac cien
+    local function previewColor()
+        local p = ns.Metal.PLATE
+        local f = 1.45
+        win.preview:SetBackdropColor(math.min(1, p[1] * f + 0.05), math.min(1, p[2] * f + 0.05), math.min(1, p[3] * f + 0.05), 0.97)
+    end
+    previewColor()
     win.preview:EnableMouse(true)
     local caption = ns.Text(win.preview, 12)
     caption:SetPoint("TOPLEFT", 8, -6)
     caption:SetTextColor(0.6, 0.6, 0.6)
     caption:SetText("Podglad")
     win.preview:Hide()
+    ns.Metal.OnTheme(function()
+        previewColor()
+        title:SetText("|cff" .. ns.Metal.Hex() .. "Bystander|r|cff" .. ns.Metal.Hex(true) .. "View|r")
+    end)
     win.flip = ns.Button(win.preview, 130, "", function()
         peek = peek == "hud" and "plates" or peek == "plates" and "chat" or "hud"
         draw()

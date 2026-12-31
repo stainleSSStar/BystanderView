@@ -1,4 +1,4 @@
-BystanderView 1.16.0 - WoW 3.3.5a
+BystanderView 1.17.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -191,3 +191,7 @@ Przy pierwszym uruchomieniu paski wylaczone w opcjach gry zostaja ukryte.
 W walce gra blokuje ruszanie paskow. Zmiany wejda zaraz po niej.
 
 Ustawienia sa osobne dla kazdej postaci. Mozna je skopiowac na stronie Ogolne.
+
+MOTYW OKNA
+W opcjach na stronie Ogolne pozycja "Motyw okna" przelacza wyglad okien dodatku:
+klasyczna stal z czerwienia, 25 motywow neonowych i 20 cyberowych.

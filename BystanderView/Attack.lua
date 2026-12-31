@@ -274,11 +274,13 @@ end
 
 function ns.PlateFoe(p, hp)
     if not on("plates") or p.friend then return end
-    -- 3.3.5a: zolty = za chwile, pomaranczowy i czerwony = atakuje ciebie
+    -- 3.3.5a: czerwona poswiata = masz aggro (potwor cie atakuje), pomaranczowa = wysokie zagrozenie,
+    -- zolta = walka z kims innym. Poza walka gra potrafi zostawic stara poswiate na nameplacie,
+    -- dlatego kolor liczymy tylko w walce i tylko czysta czerwien.
     local red
-    if p.threat:IsShown() then
-        local r, g = p.threat:GetVertexColor()
-        red = r > 0.9 and g < 0.8
+    if p.threat:IsShown() and UnitAffectingCombat("player") then
+        local r, g, b = p.threat:GetVertexColor()
+        red = r > 0.9 and g < 0.35 and b < 0.35
     end
     local f = p.guid and foes[p.guid]
     if red and p.guid and p.label then
@@ -289,7 +291,7 @@ function ns.PlateFoe(p, hp)
         return true
     end
     if red then return true end             -- nameplate bez znanego GUID-u: znaczymy go, ale nie da sie go dopisac do listy
-    return not p.guid and (loose[p.label] or -1) >= 0 or nil
+    return nil                              -- bez GUID-u i bez czerwonej poswiaty nie zgadujemy (obce potwory nie swieca)
 end
 
 ---------------------------------------------------------------------------
