@@ -23,6 +23,7 @@ end
 -- Zapamietuje tylko to, czego nameplate sam nie pokaze, i poprawki do listy.
 local function learn(unit)
     if not UnitExists(unit) or UnitIsPlayer(unit) then return end
+    if UnitPlayerControlled and UnitPlayerControlled(unit) then return end   -- oswojony pet nie jest potworem z listy
     local name, rank = UnitName(unit), ns.UnitRank(unit) or "normal"
     if not name then return end
     if rank == "rare" or rank == "rareelite" or rank == "boss" or learned[name] or ns.rares[name] then
@@ -41,6 +42,7 @@ end
 
 function ns.RankText(rank)
     local r = ns.RANKS[rank]
+    if not r then return "" end
     return ("|cff%02x%02x%02x"):format(r.color[1] * 255, r.color[2] * 255, r.color[3] * 255) .. r.name .. "|r"
 end
 

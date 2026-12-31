@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: |cffff2a2aBystander|r|cffffb02eView|r
-## Notes: HUD z 302 stylami, 130 stylow nameplate'ow ze smokiem elite i rare, znak przy tym, kto cie atakuje, okno czatu z godzina, losowanie lootu, jedno okno na torby, bank i bank gildii oraz paski akcji.
-## Version: 1.15.0
+## Notes: HUD z 332 stylami, 140 stylow nameplate'ow ze smokiem elite i rare, znak przy tym, kto cie atakuje, okno czatu z godzina, losowanie lootu, jedno okno na torby, bank i bank gildii oraz paski akcji.
+## Version: 1.16.0
 ## SavedVariables: BystanderViewDB
 
 Metal.lua

@@ -4,6 +4,8 @@ BINDS={}; OVERRIDE={}; HOVER={}; CLASS="WARRIOR"; COMBO=0; RUNEUSED={}; TOTEMS={
 RELOADS=0; LEVEL=80; WATCHED=false; XP={0,1000}; REST=false; HAPPYNESS=3; NAMES={}; PLAYERS={}; POPUPS={}; MARK=false; TIPOWNER=false; TIP={}; ROLLS={}; RANKS=false; OWNICON=false
 bit={band=function(a,b) local r,p=0,1 while a>0 and b>0 do if a%2==1 and b%2==1 then r=r+p end a=math.floor(a/2) b=math.floor(b/2) p=p*2 end return r end}
 function wipe(t) for k in pairs(t) do t[k]=nil end return t end
+function geterrorhandler() return function(e) error(e, 0) end end
+FOREIGN_SERVER_LABEL = " (*)"
 function GetTime() return NOW end
 function InCombatLockdown() return LOCK end
 SHIFT=false function IsShiftKeyDown() return SHIFT end
@@ -193,6 +195,7 @@ function UnitIsDead(u) return U(u) and U(u).dead end
 function UnitName(u) return U(u) and U(u).name end
 function UnitClass(u) if not U(u) then for _,v in pairs(UNITS) do if v.name==u then return v.class,v.class end end end if U(u) then return U(u).class,U(u).class end end
 function UnitIsPlayer(u) return U(u) and U(u).player and 1 or nil end
+function UnitPlayerControlled(u) local x = U(u) return x and (x.player or x.pet) or nil end
 function UnitHealth(u) return U(u) and U(u).hp or 0 end
 function UnitHealthMax(u) return U(u) and U(u).max or 0 end
 function UnitPower(u) return U(u) and U(u).pw or 0 end
@@ -260,6 +263,7 @@ function ActionButton_UpdateHotkeys(b,t) local k=GetBindingKey((t or "ACTIONBUTT
 function ActionButton_UpdateUsable(b) _G[b.name.."Icon"]:SetVertexColor(1,1,1) end
 function ActionButton_OnUpdate(b,e) b.rangeTimer=b.rangeTimer-e if b.rangeTimer<=0 then b.rangeTimer=TOOLTIP_UPDATE_TIME end end
 function ShapeshiftBar_Update() for i=1,10 do if i<=FORMS then _G["ShapeshiftButton"..i]:Show() else _G["ShapeshiftButton"..i]:Hide() end end end
+function PetActionButton_SetHotkeys() end
 function VehicleMenuBar_MoveMicroButtons() CharacterMicroButton:SetParent(MainMenuBar) CharacterMicroButton:ClearAllPoints() CharacterMicroButton:SetPoint("BOTTOMLEFT",552,2) end
 function ShowMultiCastActionBar() end
 function CanExitVehicle() return CANEXIT end function VehicleExit() EXITED=true end function IsVehicleAimAngleAdjustable() return AIM end

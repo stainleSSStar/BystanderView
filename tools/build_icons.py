@@ -89,6 +89,11 @@ for i in sorted(better, reverse=True):
 total = sum(map(len, groups.values()))
 with open(OUT, "w", newline="\n") as f:
     f.write("-- Wygenerowane przez tools/build_icons.py z danych klienta 3.3.5a: ikona = \"id czarow\"\nlocal ADDON, ns = ...\n\nns.icons = {\n")
-    for new in sorted(groups, key=str.lower): f.write(f'    ["{new}"] = "{" ".join(map(str, groups[new]))}",\n')
+    merged = {}
+    for new in sorted(groups, key=str.lower):           # nazwy rozniace sie tylko wielkoscia liter to ta sama ikona
+        canon = merged.setdefault(new.lower(), [new, []])
+        canon[1].extend(groups[new])
+    for canon, ids in sorted(merged.values(), key=lambda v: v[0].lower()):
+        f.write(f'    ["{canon}"] = "{" ".join(map(str, sorted(set(ids))))}",\n')
     f.write("}\n")
 print(f"przepisy: {crafts}, razem poprawionych: {total}, ikon: {len(groups)}, bajtow: {OUT.stat().st_size}")

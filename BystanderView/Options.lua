@@ -47,7 +47,10 @@ local function number(t, key, label, low, high, step, after, fmt)
     local item = { label = label, kind = "number", at = (v - low) / (high - low), low = low, high = high,
         text = type(fmt) == "function" and fmt(v) or fmt and ("%d%%"):format(v * 100 + 0.5) or ("%g"):format(v) }
     function item.set(to)
+        to = tonumber(to)
+        if not to or to ~= to or to == math.huge or to == -math.huge then return end
         to = ns.Clamp(floor(to / step + 0.5) * step, low, high)
+        to = floor(to * 1000 + 0.5) / 1000                  -- bez ogonkow zmiennoprzecinkowych w zapisie
         if to == t[key] then return end
         t[key] = to
         if after then after() end
@@ -84,7 +87,16 @@ local function color(t, key, label, base, after)
         if win:IsShown() then draw() end
     end
     return { label = label, kind = "color", color = c, func = function(delta)
-        if delta < 0 then set(unpack(base[key])) return end
+        if delta < 0 then
+            local f = ColorPickerFrame                     -- zamknij otwarty probnik, zeby Cancel nie cofnal resetu
+            if f then
+                f:Hide()
+                f.func = function() end
+                f.cancelFunc = nil
+            end
+            set(unpack(base[key]))
+            return
+        end
         local f, r, g, b = ColorPickerFrame, c[1], c[2], c[3]
         f:Hide()
         f.func = function() end                 -- ustawienie koloru startowego tez wywoluje func
@@ -146,7 +158,10 @@ function build.place()
     for _, g in ipairs(names) do
         if lists[g[1]] then groups[#groups + 1] = g end
     end
-    if #groups == 0 then return { note("Wszystkie moduly sa wylaczone, patrz strona Ogolne.") } end
+    if #groups == 0 then
+        add(note("Wszystkie moduly sa wylaczone, patrz strona Ogolne."))
+        return out
+    end
     if not lists[group] then group = groups[1][1] end
     local list, found = lists[group], nil
     for _, v in ipairs(list) do found = found or v[1] == spot end
@@ -162,7 +177,7 @@ function build.place()
                 add(button("Wieksze", function() e.scale(1) end))
                 add(button("Mniejsze", function() e.scale(-1) end))
             end
-            if e.off and e.off() then add(note(e.why or "Ten element jest teraz wylaczony na stronie HUD.")) end
+            if e.off and e.off() then add(note(e.why or "Ten element jest teraz wylaczony.")) end
         end
     end
     add(button("Cofnij polozenie tego elementu", function() ns.ResetPosition(spot) end))
@@ -184,7 +199,7 @@ function build.sets()
     local choice = { which = setFor, own = setAt }
     add(pick(choice, "which", "Wczytuj do", { { "both", "wszystkiego" }, { "hud", "HUD-a" }, { "plates", "nameplate'ow" }, { "chat", "czatu" } }, function()
         setFor = choice.which
-        if setFor ~= "both" then peek = setFor end
+        if setFor ~= "both" and ns[setFor] then peek = setFor end     -- wylaczony modul nie blokuje podgladu
     end))
     if ns.undo then add(button("Cofnij ostatnia zmiane zestawu", ns.Undo)) end
     add(head("Moje zestawy"))
@@ -306,8 +321,10 @@ function build.platelook()
     if t.name == "top" then
         add(number(t, "nameSize", "Wielkosc nazwy", 7, 24, 1, go), number(t, "nameY", "Odstep nazwy od paska", -6, 24, 1, go))
     end
-    add(pick(t, "value", "Liczba na pasku", { { "percent", "procent" }, { "value", "wartosc" }, { "both", "wartosc i procent" } }, go))
-    if t.name ~= "inside" then add(pick(t, "valueAt", "Polozenie liczby", { { "CENTER", "srodek" }, { "LEFT", "lewa" }, { "RIGHT", "prawa" } }, go)) end
+    if ns.db.plates.percent then
+        add(pick(t, "value", "Liczba na pasku", { { "percent", "procent" }, { "value", "wartosc" }, { "both", "wartosc i procent" } }, go))
+        if t.name ~= "inside" then add(pick(t, "valueAt", "Polozenie liczby", { { "CENTER", "srodek" }, { "LEFT", "lewa" }, { "RIGHT", "prawa" } }, go)) end
+    end
     local dragon = t.rank == "dragon" or t.rank == "both"
     add(head("Elite, rare i bossy"),
         pick(t, "rank", "Oznaczenie", { { "dragon", "smok (jak w grze)" }, { "text", "napis" }, { "both", "smok i napis" }, { "none", "brak" } }, go))
@@ -460,7 +477,7 @@ function build.bars()
     }
     out[#out + 1] = axis(current)
     out[#out + 1] = axis(current, true)
-    if t.count then out[#out + 1] = number(t, "count", "Liczba przyciskow", 1, e.n, 1, go) end
+    if t.count and e.n then out[#out + 1] = number(t, "count", "Liczba przyciskow", 1, e.n, 1, go) end
     if t.perRow then out[#out + 1] = number(t, "perRow", "Przyciskow w rzedzie", 1, e.n or current == "micro" and 10 or 6, 1, go) end
     if t.perRow then out[#out + 1] = number(t, "gap", "Odstep", 0, 20, 1, go) end
     if current == "xp" then
@@ -739,7 +756,8 @@ local function createRow(i)
     r:SetScript("OnLeave", function(self) self.hover:Hide() end)
     r:SetScript("OnClick", function(self, click)
         local item = self.item
-        if not item or not item.func or item.kind == "number" then return end
+        if not item or not item.func or item.kind == "number" or item.kind == "head" or item.kind == "note" then return end
+        if click == "RightButton" and item.kind ~= "pick" and item.kind ~= "color" then return end
         item.func(click == "RightButton" and -1 or 1)
         ns.RefreshHandles()
         if win:IsShown() then draw() end
@@ -815,6 +833,13 @@ local function createTile(i)
         local cfg = plate and ns.db.plates or ns.db.hud
         if part == "style" then
             cfg.style = key
+            if not plate then                       -- styl mocy/rzucania, ktory nie pasuje do nowego glownego, wraca do "same"
+                local main = ns.StyleOf(cfg.style)
+                for _, p in ipairs({ "power", "cast" }) do
+                    local s = ns.StyleOf(cfg.look[p])
+                    if s and not ns.Fits(main, s, p) then cfg.look[p] = "same" end
+                end
+            end
         else
             cfg.look[part] = cfg.look[part] ~= key and key or "same"       -- drugi klik: znow jak zycie
         end
@@ -900,6 +925,7 @@ local FILTERS = {
     { "stalowe", function(s) return s.family == "steel" end },
     { "cyberpunk", function(s) return s.family == "cyber" end },
     { "czerwono-czarne", function(s) return s.family == "crimson" end },
+    { "neonowe", function(s) return s.family == "neon" end },
 }
 local PLATE_FILTERS = { FILTERS[1], FILTERS[5], { "bez ramki", function(s) return not s.trim end }, FILTERS[6], FILTERS[7], FILTERS[8], FILTERS[9] }
 local PARTS = { style = { { "style", "Calosc" }, { "power", "Moc" }, { "cast", "Rzucanie" } }, platestyle = { { "style", "Zycie" }, { "cast", "Rzucanie" } } }
@@ -973,7 +999,15 @@ end
 local ABOUT = { attack = "plates", style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
-    if what and not ns[what] then what = nil end
+    if what and not ns[what] then
+        if page == "sets" then                     -- wybrany modul wylaczony: pokaz pierwszy dostepny
+            peek = ns.hud and "hud" or ns.plates and "plates" or ns.chat and "chat" or peek
+            what = peek and ns[peek] and peek or nil
+        else
+            what = nil
+        end
+    end
+    if what == "loot" and not ns.db.loot.roll then what = nil end     -- bez wlasnych wierszy losowania nie ma podgladu
     if what then win.preview:Show() else win.preview:Hide() end
     if page == "sets" then win.flip:Show() else win.flip:Hide() end
     win.flip.label:SetText(peek == "hud" and "Pokaz nameplate'y" or peek == "plates" and "Pokaz czat" or "Pokaz HUD")
@@ -1216,12 +1250,20 @@ local function slash(msg)
     if cmd == "" or cmd == "opcje" then
         if win:IsShown() then win:Hide() else ns.OpenPage(page) end
     elseif cmd == "ruch" then
-        ns.SetUnlocked(not ns.unlocked)
+        ns.SetUnlocked(not ns.unlocked, "main")
     elseif cmd == "czesci" then
-        ns.SetUnlocked(not ns.unlocked, "parts")
+        if not ns.hud then
+            ns.Print("HUD jest wylaczony (strona Ogolne), nie ma czesci do przesuwania.")
+        elseif ns.unlocked and ns.unlockedLayer == "parts" then
+            ns.SetUnlocked(false)
+        else
+            ns.SetUnlocked(true, "parts")
+        end
     elseif cmd == "styl" then
         local s = ns.styles[tonumber(arg) or 0]
-        if s and ns.hud then
+        if not ns.hud then
+            ns.Print("HUD jest wylaczony (strona Ogolne).")
+        elseif s then
             ns.db.hud.style = s.key
             ns.ApplyHud()
             ns.Print("styl: " .. s.name)

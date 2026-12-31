@@ -7,6 +7,7 @@
 local ADDON, ns = ...
 
 local GetTime, pairs, ipairs, wipe, max, min, sin = GetTime, pairs, ipairs, wipe, math.max, math.min, math.sin
+local floor = math.floor
 local UnitExists, UnitGUID, UnitIsUnit, UnitName, UnitIsPlayer = UnitExists, UnitGUID, UnitIsUnit, UnitName, UnitIsPlayer
 local band = bit.band
 
@@ -72,7 +73,7 @@ local function check(unit, whom)
     if not UnitCanAttack("player", unit) and not recent then foes[guid] = nil return end
     local player = UnitIsPlayer(unit)
     if (UnitThreatSituation("player", unit) or 0) >= 2 or whom and isMe(whom) and (player or UnitAffectingCombat(unit)) then
-        f = add(guid, UnitName(unit), SEEN)
+        f = add(guid, UnitName(unit) or "?", SEEN)
     elseif f and not player and whom and UnitExists(whom) and not recent then
         foes[guid] = nil                    -- bije juz kogos innego i od dawna cie nie trafil; gracz moze bic takze tego, kogo nie ma za cel
         return
@@ -124,9 +125,10 @@ local function onLog(_, event, src, sname, sflags, dst, _, _, _, _, _, auraType)
     if event == "UNIT_DIED" or event == "UNIT_DESTROYED" then
         if src then foes[src] = nil end
         if dst then foes[dst] = nil end
-    elseif BUSY[event] and src then
+    elseif BUSY[event] and src and band(sflags or 0, FRIEND) == 0 then
         local f = foes[src]
-        if f then f.ends = max(f.ends, GetTime() + KEEP) end      -- znany atakujacy rzuca czar: trzymaj go, az czar dojdzie
+        -- czar w drodze trzyma znanego atakujacego; SPELL_CAST_SUCCESS liczy sie tylko, gdy czar leci w ciebie
+        if f and (event == "SPELL_CAST_START" or onMe(dst)) then f.ends = max(f.ends, GetTime() + KEEP) end
     elseif src and sname and src ~= dst and band(sflags or 0, FRIEND) == 0 and onMe(dst) then
         if HITS[event] or AURAS[event] and auraType == "DEBUFF" then
             struck(src, sname, sflags)
@@ -296,7 +298,7 @@ end
 local sorted = {}
 local function before(a, b)
     if a.since ~= b.since then return a.since < b.since end
-    return a.name < b.name
+    return (a.name or "") < (b.name or "")
 end
 
 ---------------------------------------------------------------------------
@@ -348,6 +350,9 @@ end
 local function hideCombo(c)
     if c:IsShown() then c:Hide() end
     c.n = 0
+    c:SetScale(1)                       -- bez resztek animacji poprzedniego wroga w tym wierszu
+    c.shine:SetAlpha(0)
+    c.glow:SetAlpha(0)
 end
 
 local function setCombo(c, n, now)
@@ -453,6 +458,14 @@ local function draw()
     end
     local n = #sorted
     local shown = min(n, cfg.rows)
+    if shown > 0 then
+        for i = 1, n do
+            if sorted[i].target and i > shown then    -- cel zawsze widoczny, nawet przy dlugiej liscie
+                sorted[shown] = sorted[i]
+                break
+            end
+        end
+    end
     local targetRow
     for i = 1, shown do
         if not list.rows[i] then
@@ -501,8 +514,34 @@ end
 
 local function size() return cfg.width * cfg.scale, (HEAD + cfg.rows * (cfg.height + ROW + 4)) * cfg.scale end
 
+local function num(v, d, low, high)
+    v = tonumber(v)
+    if not v or v ~= v or v == math.huge or v == -math.huge then return d end
+    return ns.Clamp(v, low, high)
+end
+
+-- Czcionka, kolory i uklad wierszy ida za wygladem HUD-u (wolane z ns.ApplyHud).
+function ns.RefreshAttackLook()
+    if not list then return end
+    for i, r in ipairs(list.rows) do shapeRow(r, i) end
+    if comboRow and comboRow.combo then dressCombo(comboRow.combo) end
+end
+
+-- Blizzardowe punkty kombinacji sa ukryte tylko wtedy, gdy mamy czym je zastapic:
+-- kulkami HUD-u albo napisem na wierszu celu na liscie.
+function ns.SyncComboFrame()
+    if not ComboFrame then return end
+    local hud, a = ns.db.hud, ns.db.attack or cfg
+    local hide = hud.on and hud.points or a.on and a.list
+    ns.Secure("blizzardcombo", function() if ComboFrame then ns.Banish(ComboFrame, hide) end end)
+end
+
 function ns.ApplyAttack()
     cfg = ns.db.attack
+    cfg.rows = floor(num(cfg.rows, 5, 1, 12) + 0.5)         -- uszkodzony zapis nie wywala rysowania
+    cfg.width = floor(num(cfg.width, 170, 90, 320) + 0.5)
+    cfg.height = floor(num(cfg.height, 13, 5, 24) + 0.5)
+    cfg.scale = num(cfg.scale, 1, 0.5, 2)
     if not cfg.on then wipe(foes) end
     local w, h = size()
     list:SetWidth(w / cfg.scale)
@@ -513,6 +552,7 @@ function ns.ApplyAttack()
     list.head:SetTextColor(unpack(cfg.color))
     for i, r in ipairs(list.rows) do shapeRow(r, i) end
     draw()
+    ns.SyncComboFrame()
     ns.ApplyPlates()
     ns.ApplyHud()
 end
@@ -531,8 +571,6 @@ function ns.InitAttack()
     list.head = ns.Text(list, 12, "LEFT", true)
     list.head:SetPoint("TOPLEFT", 2, -1)
     ns.attackers = list
-    -- oryginalne punkty kombinacji Blizzarda znikaja; napis "Combo Nx" jest na wierszu celu na liscie
-    if ComboFrame then ns.Secure("blizzardcombo", function() ns.Banish(ComboFrame, true) end) end
     ns.On("COMBAT_LOG_EVENT_UNFILTERED", function(...) if cfg.on then onLog(...) end end)
     ns.On("PLAYER_ENTERING_WORLD PLAYER_REGEN_ENABLED", function() wipe(foes) end)
     list:SetScript("OnUpdate", onUpdate)

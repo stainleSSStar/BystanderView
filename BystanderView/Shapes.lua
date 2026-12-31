@@ -317,6 +317,37 @@ ns.styles = {
     { key = "orbbarbed",      name = "Kule drut kolczasty",   kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbeclipse",     name = "Kule zacmienie",        kind = "orb", deep = true, trim = true, glow = "pulse" },
     { key = "orbgaze",        name = "Kule slepia bestii",    kind = "orb", deep = true, trim = true, glow = "flicker" },
+    -- 1.16.0: neonowe, tools/build_neonpack.py
+    { key = "voltaic", name = "Neon: Blyskawica", kind = "bar", deep = true, trim = true, glow = "strobe" },
+    { key = "sidevoltaic", name = "Luk neon: Blyskawica", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "strobe" },
+    { key = "orbvoltaic", name = "Kule neon: Blyskawica", kind = "orb", deep = true, trim = true, glow = "strobe" },
+    { key = "pulsar", name = "Neon: Pulsar", kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "sidepulsar", name = "Luk neon: Pulsar", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse", lit = true },
+    { key = "orbpulsar", name = "Kule neon: Pulsar", kind = "orb", deep = true, trim = true, glow = "pulse", lit = true },
+    { key = "spectra", name = "Neon: Pryzmat", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "sidespectra", name = "Luk neon: Pryzmat", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "run" },
+    { key = "orbspectra", name = "Kule neon: Pryzmat", kind = "orb", deep = true, trim = true, glow = "run" },
+    { key = "iontrail", name = "Neon: Smuga jonowa", kind = "bar", deep = true, trim = true, glow = "run", lit = true },
+    { key = "sideiontrail", name = "Luk neon: Smuga jonowa", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "run", lit = true },
+    { key = "orbiontrail", name = "Kule neon: Smuga jonowa", kind = "orb", deep = true, trim = true, glow = "run", lit = true },
+    { key = "blitzen", name = "Neon: Iskry", kind = "bar", deep = true, trim = true, glow = "flicker" },
+    { key = "sideblitzen", name = "Luk neon: Iskry", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker" },
+    { key = "orbblitzen", name = "Kule neon: Iskry", kind = "orb", deep = true, trim = true, glow = "flicker" },
+    { key = "lumen", name = "Neon: Szesciokaty", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "sidelumen", name = "Luk neon: Szesciokaty", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "pulse" },
+    { key = "orblumen", name = "Kule neon: Szesciokaty", kind = "orb", deep = true, trim = true, glow = "pulse" },
+    { key = "chroma", name = "Neon: Fale", kind = "bar", deep = true, trim = true, glow = "glitch", lit = true },
+    { key = "sidechroma", name = "Luk neon: Fale", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "glitch", lit = true },
+    { key = "orbchroma", name = "Kule neon: Fale", kind = "orb", deep = true, trim = true, glow = "glitch", lit = true },
+    { key = "radiance", name = "Neon: Korona", kind = "bar", deep = true, trim = true, glow = "spark" },
+    { key = "sideradiance", name = "Luk neon: Korona", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "spark" },
+    { key = "orbradiance", name = "Kule neon: Korona", kind = "orb", deep = true, trim = true, glow = "spark" },
+    { key = "surge", name = "Neon: Wir", kind = "bar", deep = true, trim = true, glow = "spark", lit = true },
+    { key = "sidesurge", name = "Luk neon: Wir", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "spark", lit = true },
+    { key = "orbsurge", name = "Kule neon: Wir", kind = "orb", deep = true, trim = true, glow = "spark", lit = true },
+    { key = "quasar", name = "Neon: Kwazar", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
+    { key = "sidequasar", name = "Luk neon: Kwazar", kind = "side", deep = true, trim = true, inner = 72, step = 38, glow = "flicker", lit = true },
+    { key = "orbquasar", name = "Kule neon: Kwazar", kind = "orb", deep = true, trim = true, glow = "flicker", lit = true },
 }
 
 -- Do filtra na stronach stylow.
@@ -340,6 +371,7 @@ local FAMILY = {
     crimson = "crimson vampire magma ritual reaper rend raven barbed eclipse gaze "
         .. "sidecrimson sidevampire sidemagma sideritual sidereaper siderend sideraven sidebarbed sideeclipse sidegaze "
         .. "orbcrimson orbvampire orbmagma orbritual orbreaper orbrend orbraven orbbarbed orbeclipse orbgaze",
+    neon = "voltaic sidevoltaic orbvoltaic pulsar sidepulsar orbpulsar spectra sidespectra orbspectra iontrail sideiontrail orbiontrail blitzen sideblitzen orbblitzen lumen sidelumen orblumen chroma sidechroma orbchroma radiance sideradiance orbradiance surge sidesurge orbsurge quasar sidequasar orbquasar",
 }
 for family, keys in pairs(FAMILY) do
     for key in keys:gmatch("%S+") do
@@ -443,18 +475,20 @@ function Bar:Shape(tex, w, h, up, flip, mirror)
     local l, r = self.art and 1 or 0, self.art and 0 or 1
     for ending, t in pairs({ _b = self.back, _o = self.over, _r = self.trim }) do
         -- brakujacy plik zostawilby poprzednia teksture, stad jawne czyszczenie
-        t:SetTexture((ending ~= "_r" or style and style.trim) and ns.MEDIA .. tex .. ending or nil)
+        t:SetTexture(nil)
+        if ending ~= "_r" or style and style.trim then t:SetTexture(ns.MEDIA .. tex .. ending) end
         t:SetTexCoord(l, r, 0, 1)
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", -self.px, self.py)
         t:SetPoint("BOTTOMRIGHT", self.px, -self.py)
     end
+    for _, t in ipairs({ self.halo, self.fill, self.tone }) do t:SetTexture(nil) end
     self.halo:SetTexture(ns.MEDIA .. tex .. "_s")
     self.halo:SetTexCoord(l, r, 0, 1)
     self.fill:SetTexture(ns.MEDIA .. tex .. "_f")
     self.tone:SetTexture(ns.MEDIA .. tex .. "_f")
     if self.lights then
-        for _, t in ipairs(self.lights) do t:SetTexture(ns.MEDIA .. tex .. "_f") end
+        for _, t in ipairs(self.lights) do t:SetTexture(nil) t:SetTexture(ns.MEDIA .. tex .. "_f") end
     end
     self:Lamp(style and style.glow and ns.MEDIA .. tex .. "_g")
     self.mode, self.tint = nil, nil
@@ -514,7 +548,8 @@ function Bar:Lamp(file)
     self.lamp = file
     if not self.lamps then return end
     for _, t in ipairs(self.lamps) do
-        t:SetTexture(file or nil)
+        t:SetTexture(nil)                                   -- brak pliku nowego stylu nie zostawia starej poswiaty
+        if file then t:SetTexture(file) end
         t:Hide()
     end
     self:Lampshade()
@@ -542,7 +577,14 @@ function Bar:Shine(now)
     local a = 0.75
     if now and how == "pulse" then a = 0.65 + 0.35 * sin(now * 2.4)
     elseif now and how == "flicker" then a = sin(now * 23) + sin(now * 37.7) + sin(now * 5.1) > 1.9 and 0.25 or 0.9 + 0.1 * sin(now * 11)
-    elseif now and how == "run" then a = 0.4 end
+    elseif now and how == "run" then a = 0.4
+    elseif now and how == "strobe" then               -- szybkie blyski jak neon z uszkodzonym starterem
+        local beat = now % 1.6
+        a = beat < 0.14 and 0.2 or beat > 0.32 and beat < 0.44 and 0.45 or 0.86 + 0.14 * sin(now * 19)
+    elseif now and how == "spark" then                -- dluga przerwa i krotki, mocny rozblysk
+        local beat = now % 2.2
+        a = 0.24 + (beat < 0.55 and 0.72 * (1 - beat / 0.55) or 0)
+    end
     -- glitch: co kilka sekund swiatla na chwile rozjezdzaja sie na boki, bez gasniecia
     local beat = math.floor((now or 0) * 14)
     local jump = now and how == "glitch" and now % 2.7 < 0.4 and (beat * 3 % 5 - 2) * 1.3 or 0

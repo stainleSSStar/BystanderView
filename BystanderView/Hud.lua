@@ -59,6 +59,7 @@ local function read(unit)
     if unit == "player" and UnitHasVehicleUI("player") then unit = "vehicle" end
     if not UnitExists(unit) then return end
     d.unit = unit
+    d.guid = UnitGUID(unit)
     d.name = UnitName(unit)
     local _, class = UnitClass(unit)
     d.class = UnitIsPlayer(unit) and class or nil
@@ -110,30 +111,42 @@ end
 ---------------------------------------------------------------------------
 -- Gra daje przepisom ikone wspolna dla calego zawodu (bandaze i jedzenie: ciemna runa). Icons.lua zna wlasciwe.
 -- O rzucanym czarze klient mowi tylko nazwe i range, wiec szukamy po nich, a z dziennika walki po id.
-local byId, byName
-local function learnIcons()
-    byId, byName = {}, {}
+local byId, byName, namesReady
+local function learnById()
+    byId = {}
     for icon, ids in pairs(ns.icons) do
         icon = "Interface\\Icons\\" .. icon
-        for id in ids:gmatch("%d+") do
-            id = tonumber(id)
-            byId[id] = icon
-            local name, rank, own = GetSpellInfo(id)
-            if name then
-                local v = { icon, own }
-                byName[name] = byName[name] or v
-                if rank and rank ~= "" then byName[name .. "|" .. rank] = v end
-            end
+        for id in ids:gmatch("%d+") do byId[tonumber(id)] = icon end
+    end
+end
+
+-- Nazwy czarow dopiero przy pierwszym szukaniu po nazwie (przy logowaniu wystarczy byId).
+-- Id rosna, wiec przy powtorzonych nazwach wybor jest zawsze ten sam.
+local function learnNames()
+    namesReady = true
+    byName = {}
+    local ids = {}
+    for id in pairs(byId) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local name, rank, own = GetSpellInfo(id)
+        if name then
+            local v = { byId[id], own }
+            byName[name] = byName[name] or v
+            if rank and rank ~= "" then byName[name .. "|" .. rank] = byName[name .. "|" .. rank] or v end
         end
     end
 end
 
 -- craft: gra mowi, ze to rzemioslo. Inny czar o tej samej nazwie ma inna ikone i zostaje przy swojej.
 function ns.SpellIcon(icon, id, name, rank, craft)
-    if not byId then learnIcons() end
+    if not byId then learnById() end
     if id and byId[id] then return byId[id] end
-    local v = name and (byName[name .. "|" .. (rank or "")] or byName[name])
-    if v and (craft or v[2] == icon) then return v[1] end
+    if name then
+        if not namesReady then learnNames() end
+        local v = byName[name .. "|" .. (rank or "")] or byName[name]
+        if v and (craft or v[2] == icon) then return v[1] end
+    end
     return icon
 end
 
@@ -597,6 +610,7 @@ local function setSideShown(s, on)
         s.rank:Hide()
         ns.ShowFoeBadge(s.claws)
         s.foe = nil
+        s.name:SetTextColor(1, 1, 1)
         s.health:Halo()
     end
 end
@@ -609,8 +623,9 @@ end
 local function drawSide(unit, s, k, d)
     setSideShown(s, d and true or false)
     if not d then s.who = nil return end
-    if s.who ~= d.name then             -- nowy cel: bez animacji od poprzedniego
-        s.who = d.name
+    local who = d.guid or d.name
+    if s.who ~= who then                 -- nowy cel (takze inna jednostka o tej samej nazwie): bez animacji
+        s.who = who
         k = 1
     end
     local hp = d.hpmax > 0 and d.hp / d.hpmax or 0
@@ -727,6 +742,7 @@ local function applyBlizzard()
         for _, f in ipairs({ PlayerFrame, TargetFrame, FocusFrame }) do ns.Banish(f, cfg.hideBlizzard) end
         ns.Banish(CastingBarFrame, cfg.hideCastBar and cfg.cast)
     end)
+    if ns.SyncComboFrame then ns.SyncComboFrame() end
 end
 
 function ns.ApplyHud()
@@ -741,6 +757,7 @@ function ns.ApplyHud()
     applyBlizzard()
     sides.player.on, sides.target.on = nil, nil
     updateAuras()
+    if ns.RefreshAttackLook then ns.RefreshAttackLook() end        -- czcionka i kolory listy ida za wygladem HUD-u
     if ns.hudPreview and ns.hudPreview:IsShown() then ns.ShowHudPreview() end
 end
 

@@ -79,20 +79,32 @@ local function fill(t, from)
         if type(v) == "table" then
             if type(t[k]) ~= "table" then t[k] = {} end
             fill(t[k], v)
-        elseif t[k] == nil then
-            t[k] = v
+        elseif t[k] == nil or type(t[k]) ~= type(v) or type(v) == "number" and t[k] ~= t[k] then
+            t[k] = v                 -- brak, zly typ albo NaN z uszkodzonego zapisu
         end
     end
 end
+local function valid(db, defaults)
+    for k, v in pairs(defaults) do
+        if type(v) == "table" and type(db[k]) ~= "table" then db[k] = {} end
+    end
+end
 
----------------------------------------------------------------------------
+----------------------------------------------------------------------------
 -- Zdarzenia
 ---------------------------------------------------------------------------
 local handlers = {}
 local frame = CreateFrame("Frame")
+local function err(err)                    -- pokaz blad jak gra, ale nie przerywaj pozostalych handlerow
+    local show = geterrorhandler and geterrorhandler()
+    if show then show(err) else ns.Print(tostring(err)) end
+end
 frame:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
-    for i = 1, #list do list[i](...) end
+    for i = 1, #list do
+        local ok, e = pcall(list[i], ...)
+        if not ok then err(e) end
+    end
 end)
 
 function ns.On(events, func)
@@ -122,12 +134,14 @@ function ns.Secure(key, func)
 end
 
 ns.On("PLAYER_REGEN_ENABLED", function()
-    local list = order
-    order = {}
-    for _, key in ipairs(list) do
+    while #order > 0 do
+        local key = table.remove(order, 1)
         local func = waiting[key]
         waiting[key] = nil
-        if func then func() end
+        if func then
+            local ok, e = pcall(func)
+            if not ok then err(e) end             -- reszta kolejki i tak sie wykona
+        end
     end
 end)
 
@@ -156,13 +170,16 @@ end
 -- Ikona z gry. Gdy pliku nie ma, SetTexture zostawia poprzedni obrazek, a wiersze i pola sa uzywane
 -- na zmiane, wiec najpierw czyscimy. spare: druga proba, na koncu znak zapytania.
 function ns.SetIcon(t, file, spare)
-    if file and t.bvFile == file then return end
-    t.bvFile = file
+    local key = (file or "") .. "|" .. (spare or "")       -- wybor ikony zalezy tez od zapasowej
+    if t.bvFile == key then return end
     for _, v in ipairs({ file or false, spare or false, "Interface\\Icons\\INV_Misc_QuestionMark" }) do
         if v then
             t:SetTexture(nil)
             t:SetTexture(v)
-            if t:GetTexture() then return end
+            if t:GetTexture() then
+                t.bvFile = key
+                return
+            end
         end
     end
 end
@@ -215,15 +232,18 @@ function ns.ResetProfile()
 end
 
 ns.On("PLAYER_LOGIN", function()
-    BystanderViewDB = BystanderViewDB or {}
-    BystanderViewDB.profiles = BystanderViewDB.profiles or {}
-    BystanderViewDB.sets = BystanderViewDB.sets or {}       -- wlasne zestawy wygladu, patrz Looks.lua
-    ns.me = UnitName("player") .. " - " .. GetRealmName()
+    if type(BystanderViewDB) ~= "table" then BystanderViewDB = {} end
+    if type(BystanderViewDB.profiles) ~= "table" then BystanderViewDB.profiles = {} end
+    if type(BystanderViewDB.sets) ~= "table" then BystanderViewDB.sets = {} end
+    ns.me = tostring(UnitName("player")) .. " - " .. tostring(GetRealmName())
     local db = BystanderViewDB.profiles[ns.me]
-    if not db then
+    if type(db) ~= "table" then
         db = {}
         BystanderViewDB.profiles[ns.me] = db
         ns.first = true
+    end
+    for _, m in ipairs({ "hud", "plates", "chat", "attack", "bars", "loot", "bags" }) do
+        if db[m] ~= nil and type(db[m]) ~= "table" then db[m] = nil end
     end
     local old = db.plates
     if old and old.shadow == nil then           -- 1.0.0: plaskie style zastapily warstwowe
@@ -232,12 +252,13 @@ ns.On("PLAYER_LOGIN", function()
     end
     if not db.v17 then                          -- 1.7.0: godzina na czacie; zmieniamy tylko dawne ustawienie domyslne
         db.v17 = true
-        if db.chat and db.chat.time == "none" then db.chat.time = nil end
+        if type(db.chat) == "table" and db.chat.time == "none" then db.chat.time = nil end
     end
     if not db.v171 then                         -- 1.7.0 powiekszalo smoka na nameplate'ach, wraca dawna wielkosc
         db.v171 = true
-        if old and old.look and old.look.rankSize == 1.5 then old.look.rankSize = nil end
+        if old and type(old.look) == "table" and old.look.rankSize == 1.5 then old.look.rankSize = nil end
     end
+    valid(db, ns.defaults)
     fill(db, ns.defaults)
     ns.db = db
     ns.CheckStyles()

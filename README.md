@@ -1,6 +1,6 @@
 # BystanderView
 
-Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 302 stylach, 130 stylow nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu z godzina wiadomosci w 67 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 71 gotowych zestawow, zaznaczanie przeciwnikow, ktorzy cie atakuja, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
+Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 332 stylach, 140 stylow nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu z godzina wiadomosci w 77 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 81 gotowych zestawow, zaznaczanie przeciwnikow, ktorzy cie atakuja, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
 
 **[Pobierz dodatek z najnowszego wydania](https://github.com/stainleSSStar/BystanderView/releases/latest)** / [Instrukcja](BystanderView/README.txt) / [Kod Lua](BystanderView)
 
@@ -24,9 +24,21 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 *Podglad wygenerowany poza gra z danych testowych, z polami zamiast ikon.*
 
-> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu), style z 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.13.0, 1.14.0, 1.14.1 i 1.15.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
+> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu), style z 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.13.0, 1.14.0, 1.14.1, 1.15.0 i 1.16.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
+
+## Zmiany w 1.16.0
+
+- 10 neonowych motywow (Blyskawica, Pulsar, Pryzmat, Smuga jonowa, Iskry, Szesciokaty, Fale, Korona, Wir, Kwazar), kazdy jako pasek HUD/nameplate, luk, kula i ramka czatu: 30 nowych stylow HUD-a i nameplate'ow, 10 stylow czatu oraz 10 gotowych zestawow. Filtr "neonowe" na stronie stylow.
+- Nowe animacje swiatel: "strobe" (szybkie blyski) i "spark" (krotki mocny rozblysk po przerwie).
+- Naprawione: w banku gildii zawartosc pozostalych zakladek jest pobierana poprawnie (klient pyta tylko o biezaca zakladke); wczesne wiadomosci losowania lootu nie sa juz gubione; anulowane losowanie bez wyborow nie wisi do konca; po wygranej przyciski gasna od razu; anulowane pytanie o BoP nie zostaje jako wybor.
+- Naprawione: kolejka zmian w walce (`ns.Secure`) i zdarzenia nie gubia juz pozostalych zadan po bledzie jednego; uszkodzone Ustawienia dodatku (zly typ, NaN, zla liczba wierszy) sa naprawiane przy logowaniu zamiast wywalac dodatek; lista atakujacych zawsze pokazuje cel i napis combo (takze przy dlugiej liscie), a oryginalne punkty kombinacji Blizzarda wracaja, gdy nie ma czym ich zastapic.
+- Naprawione: nazwa celu na HUD-zie nie zostaje czerwona; HUD odswieza czcionke listy atakujacych i napisu combo; stan animacji nie przecieka miedzy wrogami w tym samym wierszu; czar leczacy/buffujacy wroga nie przedluza juz jego obecnosci na liscie; aury peta i pojazdu sa liczone jako twoje.
+- Naprawione: prawy klik w opcjach nie uruchamia przyciskow ani przelacznikow (poza wyborem opcji), reset koloru zamyka probnik; "Cofnij" cofa tylko moduly zmienione przez zestaw; zakres Undo i podgladu dziala poprawnie przy wylaczonych modulach; liczba na pasku nie pokazuje pickerow bez procentow; zmiana glownego stylu HUD czysci niepasujace style mocy/rzucania; `/bview czesci` poprawnie przelacza warstwy; `ruch`, `czesci` i `styl` maja jasne komunikaty.
+- Naprawione: nameplate'y nie gubia skina przy zmianie listy dzieci w tej samej liczbie, czyszcza martwe wpisy, usuwaja sufiks "(*)" z innych realmow, tlumia pasek rzucania po SPELL_CAST_FAILED, obsluguja SPELL_AURA_REMOVED_DOSE i pusta liste dzieci; znak rajdu idzie za alfa celu; `classColor=false` dziala z CVar; cache tekstow zmniejsza prace w OnUpdate; brakujace tekstury stylu nie zostawiaja starej.
+- Naprawione: sortowanie toreb konczy sie przy schowaniu okna, Alt+Z nie zamyka banku/banku gildii, okno toreb otwiera sie przy banku takze z wylaczonym oknem banku, bank gildii nie miesza zakladek, przeciagniecie okna dziala przy skali, zmiana zakladki w trakcie sortowania konczy je, klucze sortowania nie koliduja, cache nie rosnie bez konca.
+- Naprawione: skroty klawiszowe gasna takze na pasku peta, czerwone ikony poza zasiegiem wracaja po wylaczeniu opcji, bindy w walce nie zostaja stare po zmianie, czat czysci historie kopiowania po wyczyszczeniu okna i przy ponownym uzyciu, kolor REPLY idzie za WHISPER, przyciski kopiowania nie zaslaniaja linkow, ankieta/pet nie zapisze zlej rangi, nieznana ranga nie wywala błędu; dane czarow poprawione pod 3.3.5a (m.in. Stoneform, Invisibility, Elemental Mastery, Anti-Magic Zone), smieciowe nazwy rzadkich potworow i duplikaty ikon usuniete.
 
 ## Zmiany w 1.15.0
 
@@ -56,4 +68,4 @@ pip install lupa
 python tests/run.py
 ```
 
-Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_attack.py`, `tools/build_metal.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.
+Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_attack.py`, `tools/build_metal.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.

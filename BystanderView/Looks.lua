@@ -288,6 +288,37 @@ ns.themes = {
     { name = "Slepia bestii", hud = { style = "orbgaze", size = 260, look = { blend = 0.45, pip = "pipdrop", cast = "gaze", face = "morpheus", colors = { cast = { 0.9, 0.25, 0.1 }, combo = { 0.9, 0.06, 0.06 } } } },
       plates = { style = "gaze", look = { blend = 0.45, mark = "mark_blade", markColor = { 1, 0.12, 0.08 }, colors = { cast = { 0.9, 0.25, 0.1 } } } },
       chat = { style = "gaze", accent = { 1, 0.25, 0.2 } } },
+    -- 1.16.0: neonowe
+    { name = "Neon: Blyskawica", hud = { style = "sidevoltaic", look = { gradient = "color", color2 = {0.5, 0.55, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.25, 0.85, 1.0}, combo = {0.25, 0.85, 1.0} } } },
+      plates = { style = "voltaic", look = { gradient = "color", color2 = {0.5, 0.55, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.25, 0.85, 1.0}, colors = { cast = {0.25, 0.85, 1.0} } } },
+      chat = { style = "voltaic", accent = {0.3, 0.9, 1.0} } },
+    { name = "Neon: Pulsar", hud = { style = "sidepulsar", look = { gradient = "color", color2 = {0.55, 0.25, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {1.0, 0.22, 0.78}, combo = {1.0, 0.22, 0.78} } } },
+      plates = { style = "pulsar", look = { gradient = "color", color2 = {0.55, 0.25, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {1.0, 0.22, 0.78}, colors = { cast = {1.0, 0.22, 0.78} } } },
+      chat = { style = "pulsar", accent = {1.0, 0.3, 0.82} } },
+    { name = "Neon: Pryzmat", hud = { style = "sidespectra", look = { gradient = "color", color2 = {0.3, 0.88, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.88, 0.42, 1.0}, combo = {0.88, 0.42, 1.0} } } },
+      plates = { style = "spectra", look = { gradient = "color", color2 = {0.3, 0.88, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.88, 0.42, 1.0}, colors = { cast = {0.88, 0.42, 1.0} } } },
+      chat = { style = "spectra", accent = {1.0, 0.52, 0.88} } },
+    { name = "Neon: Smuga jonowa", hud = { style = "sideiontrail", look = { gradient = "color", color2 = {0.15, 0.6, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.2, 1.0, 0.8}, combo = {0.2, 1.0, 0.8} } } },
+      plates = { style = "iontrail", look = { gradient = "color", color2 = {0.15, 0.6, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.2, 1.0, 0.8}, colors = { cast = {0.2, 1.0, 0.8} } } },
+      chat = { style = "iontrail", accent = {0.25, 0.95, 0.85} } },
+    { name = "Neon: Iskry", hud = { style = "sideblitzen", look = { gradient = "color", color2 = {1.0, 0.45, 0.1}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {1.0, 0.82, 0.25}, combo = {1.0, 0.82, 0.25} } } },
+      plates = { style = "blitzen", look = { gradient = "color", color2 = {1.0, 0.45, 0.1}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {1.0, 0.82, 0.25}, colors = { cast = {1.0, 0.82, 0.25} } } },
+      chat = { style = "blitzen", accent = {1.0, 0.75, 0.3} } },
+    { name = "Neon: Szesciokaty", hud = { style = "sidelumen", look = { gradient = "color", color2 = {0.2, 0.9, 0.55}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.55, 1.0, 0.3}, combo = {0.55, 1.0, 0.3} } } },
+      plates = { style = "lumen", look = { gradient = "color", color2 = {0.2, 0.9, 0.55}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.55, 1.0, 0.3}, colors = { cast = {0.55, 1.0, 0.3} } } },
+      chat = { style = "lumen", accent = {0.6, 1.0, 0.35} } },
+    { name = "Neon: Fale", hud = { style = "sidechroma", look = { gradient = "color", color2 = {1.0, 0.3, 0.75}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.72, 0.35, 1.0}, combo = {0.72, 0.35, 1.0} } } },
+      plates = { style = "chroma", look = { gradient = "color", color2 = {1.0, 0.3, 0.75}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.72, 0.35, 1.0}, colors = { cast = {0.72, 0.35, 1.0} } } },
+      chat = { style = "chroma", accent = {0.8, 0.45, 1.0} } },
+    { name = "Neon: Korona", hud = { style = "sideradiance", look = { gradient = "color", color2 = {1.0, 0.45, 0.1}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {1.0, 0.78, 0.28}, combo = {1.0, 0.78, 0.28} } } },
+      plates = { style = "radiance", look = { gradient = "color", color2 = {1.0, 0.45, 0.1}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {1.0, 0.78, 0.28}, colors = { cast = {1.0, 0.78, 0.28} } } },
+      chat = { style = "radiance", accent = {1.0, 0.72, 0.3} } },
+    { name = "Neon: Wir", hud = { style = "sidesurge", look = { gradient = "color", color2 = {0.65, 0.3, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.25, 0.65, 1.0}, combo = {0.25, 0.65, 1.0} } } },
+      plates = { style = "surge", look = { gradient = "color", color2 = {0.65, 0.3, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.25, 0.65, 1.0}, colors = { cast = {0.25, 0.65, 1.0} } } },
+      chat = { style = "surge", accent = {0.35, 0.75, 1.0} } },
+    { name = "Neon: Kwazar", hud = { style = "sidequasar", look = { gradient = "color", color2 = {0.65, 0.35, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.72, 0.9, 1.0}, combo = {0.72, 0.9, 1.0} } } },
+      plates = { style = "quasar", look = { gradient = "color", color2 = {0.65, 0.35, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.72, 0.9, 1.0}, colors = { cast = {0.72, 0.9, 1.0} } } },
+      chat = { style = "quasar", accent = {0.8, 0.85, 1.0} } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.
@@ -320,16 +351,30 @@ local function merge(t, from)
     end
 end
 
+local function validValue(v, base)
+    if type(v) ~= type(base) then return false end
+    if type(base) == "table" then
+        if type(base[1]) == "number" then                 -- kolor: trzy skonczone liczby
+            for i = 1, 3 do
+                if type(v[i]) ~= "number" or v[i] ~= v[i] then return false end
+            end
+        end
+    elseif type(base) == "number" and v ~= v then
+        return false
+    end
+    return true
+end
+
 local function apply(module, set)
     local cfg, base = ns.db[module], ns.defaults[module]
     for _, k in ipairs(PARTS[module]) do
         local v = set[k]
-        if type(v) ~= type(base[k]) then v = base[k] end
+        if not validValue(v, base[k]) then v = base[k] end
         cfg[k] = ns.Copy(v)
     end
     if base.look then
         local look = ns.Copy(base.look)
-        merge(look, set.look or {})
+        merge(look, type(set.look) == "table" and set.look or {})
         cfg.look = look
     end
     ns.CheckStyles()
@@ -339,11 +384,22 @@ local function refresh()
     ns.ApplyHud()
     ns.ApplyPlates()
     ns.ApplyChat()
+    ns.RefreshHandles()
+end
+
+local function captureMany(which)
+    local out = {}
+    if which == "both" then
+        for _, m in ipairs(MODULES) do out[m] = capture(m) end
+    elseif PARTS[which] then
+        out[which] = capture(which)
+    end
+    return out
 end
 
 -- which: hud, plates, chat albo both (wszystko, co jest w zestawie)
 function ns.UseSet(set, which)
-    ns.undo = captureAll()
+    ns.undo = captureMany(which)
     for _, m in ipairs(MODULES) do
         if set[m] and (which == "both" or which == m) then apply(m, set[m]) end
     end
@@ -354,12 +410,14 @@ function ns.Undo()
     local last = ns.undo
     if not last then return end
     ns.undo = nil
-    for _, m in ipairs(MODULES) do apply(m, last[m]) end
+    for _, m in ipairs(MODULES) do
+        if last[m] then apply(m, last[m]) end                 -- tylko moduly, ktore zestaw zmienil
+    end
     refresh()
 end
 
 function ns.ResetLook(module)
-    ns.undo = captureAll()
+    ns.undo = { [module] = capture(module) }
     ns.db[module].look = ns.Copy(ns.defaults[module].look)
     refresh()
 end
@@ -388,4 +446,11 @@ function ns.CheckStyles()
     if not ns.StyleOf(hud.look.cast) then hud.look.cast = "same" end
     if not ns.ChatStyle(ns.db.chat.style) then ns.db.chat.style = "soft" end
     if not ns.PlateStyle(plates.look.cast) then plates.look.cast = "same" end
+    local pip, mark = hud.look.pip, plates.look.mark
+    if not (pip == "pip" or pip == "pipgem" or pip == "pipsquare" or pip == "pipstar" or pip == "pipdrop" or pip == "pipskull" or pip == "pipbar") then
+        hud.look.pip = "pip"
+    end
+    if not (mark == "none" or mark == "mark_arrow" or mark == "mark_chevron" or mark == "mark_bracket" or mark == "mark_blade" or mark == "mark_gem") then
+        plates.look.mark = "none"
+    end
 end

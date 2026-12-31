@@ -299,6 +299,11 @@ local function newCell(w, bag, slot, real)
             b:SetScript("OnClick", function(self) if self.bv.link then HandleModifiedItemClick(select(2, GetItemInfo(self.bv.link)) or self.bv.link) end end)
         end
     end
+    if not real then
+        b:SetScript("OnHide", function(self)               -- szablon robi to sam, komorka bez szablonu musi sama
+            if self.hasStackSplit == 1 and StackSplitFrame then StackSplitFrame:Hide() end
+        end)
+    end
     v.icon:ClearAllPoints()
     v.icon:SetPoint("TOPLEFT", 2, -2)
     v.icon:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -415,6 +420,7 @@ end
 local function bought(bag) return bag < 5 or bag - 4 <= GetNumBankSlots() end
 
 local function chooseTab(w, tab)
+    if ns.Sorting() == w.key then ns.StopSort() end           -- zmiana zakladki w trakcie sortowania konczy je
     w.tab = tab
     SetCurrentGuildBankTab(tab)                             -- tu trafi przedmiot klikniety prawym w torbie
     QueryGuildBankTab(tab)
@@ -583,7 +589,7 @@ local function drawFoot(w)
         w.money:SetText(money(GetGuildBankMoney() or 0))
     else
         local who = store[w.owner or me]
-        w.money:SetText(money(w.owner and who.money or GetMoney()))
+        w.money:SetText(money(w.owner and who and who.money or GetMoney()))
     end
 end
 
@@ -821,7 +827,7 @@ local function createWindow(w)
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        ns.db.pos[w.key] = ns.ToPoint(self:GetLeft() * w.scale, self:GetBottom() * w.scale, self:GetWidth() * w.scale, self:GetHeight() * w.scale)
+        ns.db.pos[w.key] = ns.ToPoint(self:GetLeft(), self:GetBottom(), self:GetWidth() * w.scale, self:GetHeight() * w.scale)
         place(w)
         ns.RefreshHandles()
     end)
@@ -924,11 +930,12 @@ local function createWindow(w)
     end
 
     f:SetScript("OnHide", function()
+        if f:IsShown() then return end                      -- Alt+Z albo mapa: okno ukryl rodzic, wraca bez zmian
         if menu then menu:Hide() end
-        if ns.Sorting() == w.key and w.key ~= "inv" then ns.StopSort() end
+        if ns.Sorting() == w.key then ns.StopSort() end
         box:ClearFocus()
         PlaySound(w.guild and "GuildVaultClose" or "igBackPackClose")
-        if not f:IsShown() then w.owner = nil end           -- po Alt+Z okno wraca z ta sama postacia
+        w.owner = nil
         ns.RefreshHandles()
         if w.key == "bank" and atBank then
             StaticPopup_Hide("CONFIRM_BUY_BANK_SLOT")
@@ -1028,9 +1035,13 @@ local function takeOver()
     CloseBackpack = closeAuto
     ToggleBag = function(id) if id > 4 then toggleBag(id) else toggle(inv) end end
     OpenBag = function(id) if id > 4 then openBag(id) else show(inv) end end
-    CloseBag = function(id) if id > 4 then closeBag(id) end end
+    CloseBag = function(id) if id > 4 then closeBag(id) else inv.frame:Hide() end end
     OpenAllBags = function(force) if force then show(inv) else toggle(inv) end end
-    CloseAllBags = function() inv.frame:Hide() end
+    CloseAllBags = function()
+        inv.frame:Hide()
+        if windows.bank then windows.bank.frame:Hide() end
+        if windows.gbank then windows.gbank.frame:Hide() end
+    end
     ToggleKeyRing = function()
         if inv.frame:IsShown() and not cfg.hide[KEYS] then
             cfg.hide[KEYS] = true
@@ -1106,7 +1117,7 @@ function ns.InitBags()
     local function all(w) for _, bag in ipairs(w.list) do touch(bag) end end
     ns.On("BAG_UPDATE", touch)
     ns.On("PLAYERBANKSLOTS_CHANGED", function() touch(BANK) if windows.bank then all(windows.bank) end end)
-    ns.On("PLAYERBANKBAGSLOTS_CHANGED", function() if windows.bank then windows.bank.dirty = true end end)
+    ns.On("PLAYERBANKBAGSLOTS_CHANGED", function() if windows.bank then all(windows.bank) end end)
     ns.On("ITEM_LOCK_CHANGED BAG_UPDATE_COOLDOWN QUEST_ACCEPTED UNIT_QUEST_LOG_CHANGED", function()
         windows.inv.dirty = true
         if atBank and windows.bank then windows.bank.dirty = true end
@@ -1124,11 +1135,12 @@ function ns.InitBags()
     ns.On("MERCHANT_CLOSED MAIL_CLOSED AUCTION_HOUSE_CLOSED TRADE_CLOSED", closeAuto)
     ns.On("BANKFRAME_OPENED", function()
         atBank = true
-        if not windows.bank then return end
-        windows.bank.owner = nil
-        all(windows.bank)
-        show(windows.bank)
-        openAuto()
+        if windows.bank then
+            windows.bank.owner = nil
+            all(windows.bank)
+            show(windows.bank)
+        end
+        openAuto()                                          -- takze gdy wlasne okno banku jest wylaczone
     end)
     ns.On("BANKFRAME_CLOSED", function()
         atBank = false
@@ -1148,8 +1160,18 @@ function ns.InitBags()
                 for i = GetNumGuildBankTabs(), 1, -1 do if select(3, GetGuildBankTabInfo(i)) then guild.tab = i end end
             end
             if guild.tab then SetCurrentGuildBankTab(guild.tab) end
-            for i = 1, GetNumGuildBankTabs() do             -- zawartosc zakladki klient zna dopiero po zapytaniu
-                ns.After(i == guild.tab and 0 or i * 0.25, function() if atGuild then QueryGuildBankTab(i) end end)
+            local n, chosen = GetNumGuildBankTabs(), guild.tab
+            for i = 1, n do                             -- zawartosc zakladki klient zna dopiero po zapytaniu,
+                ns.After(i == chosen and 0 or i * 0.25, function()  -- a pyta zawsze o biezaca zakladke
+                    if not atGuild or guild.tab ~= chosen then return end
+                    if GetCurrentGuildBankTab() ~= i then SetCurrentGuildBankTab(i) end
+                    QueryGuildBankTab(i)
+                end)
+            end
+            if chosen then
+                ns.After(n * 0.25 + 0.15, function()
+                    if atGuild and guild.tab == chosen and GetCurrentGuildBankTab() ~= chosen then SetCurrentGuildBankTab(chosen) end
+                end)
             end
             show(guild)
             openAuto()

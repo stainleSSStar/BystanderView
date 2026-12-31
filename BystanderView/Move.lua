@@ -302,10 +302,14 @@ function ns.SetUnlocked(on, what)
     local same = layer == (what or "main")
     if on then layer = what or "main" end
     if on == ns.unlocked then
-        if on and not same then ns.RefreshHandles() end
+        if on and not same then
+            ns.RefreshHandles()
+            ns.Fire("unlock")
+        end
         return
     end
     ns.unlocked = on
+    ns.unlockedLayer = on and layer or nil
     if on then
         chosen = nil
         ns.RefreshHandles()

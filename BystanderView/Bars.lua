@@ -107,11 +107,11 @@ local function layoutButtons(e, cfg)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", bar, "TOPLEFT", col * (e.size + cfg.gap), -row * (e.size + cfg.gap))
         if db.skin then skin(b, name) end
+        hotkeyShown(b)                                  -- takze pasek peta i form (bez cfg.count)
         if cfg.count then
             local text = _G[name .. "Name"]
             if db.names then text:Show() else text:Hide() end
             ActionButton_UpdateHotkeys(b, b.buttonType)
-            hotkeyShown(b)
             b:SetAttribute("showgrid", db.empty and 1 or 0)
             if i > n then
                 b:SetAttribute("statehidden", true)
@@ -218,6 +218,16 @@ end
 function ns.ApplyBars()
     if not bars.main then return end
     db = ns.db.bars
+    if not db.range then
+        ns.Secure("rangeicon", function()       -- wylaczone czerwone ikony wracaja od razu do normalnych
+            local red
+            for b in pairs(far) do
+                if far[b] then red = red or {} red[#red + 1] = b end
+            end
+            for b in pairs(far) do far[b] = nil end
+            if red then for _, b in ipairs(red) do ActionButton_UpdateUsable(b) end end
+        end)
+    end
     for _, e in ipairs(LIST) do apply(e) end
 end
 
@@ -231,6 +241,7 @@ end
 -- Klawisze glownego paska
 ---------------------------------------------------------------------------
 local bound
+local bindSign, bindKeys
 local function bind()
     local keys = {}
     for i = 1, 12 do
@@ -238,11 +249,13 @@ local function bind()
     end
     local sign = ""
     for _, k in ipairs(keys) do sign = sign .. k[1] .. "=" .. k[2] .. ";" end
+    bindSign, bindKeys = sign, keys                          -- najnowszy stan czyta funkcja po walce
     if sign == bound then return end            -- ustawienie skrotu samo wywoluje UPDATE_BINDINGS
     ns.Secure("bind", function()
-        bound = sign
+        if bindSign == bound then return end    -- w trakcie walki skrot wrocil do poprzedniego
+        bound = bindSign
         ClearOverrideBindings(bars.main)
-        for _, k in ipairs(keys) do SetOverrideBindingClick(bars.main, false, k[1], k[2]) end
+        for _, k in ipairs(bindKeys) do SetOverrideBindingClick(bars.main, false, k[1], k[2]) end
     end)
 end
 
@@ -411,6 +424,14 @@ function ns.InitBars()
         hooksecurefunc("ActionButton_OnUpdate", rangeCheck)
         hooksecurefunc("ActionButton_UpdateUsable", rangeColor)
         hooksecurefunc("ActionButton_UpdateHotkeys", hotkeyShown)
+        if PetActionButton_SetHotkeys then             -- gra ustawia skroty peta wlasna funkcja
+            hooksecurefunc("PetActionButton_SetHotkeys", function()
+                for i = 1, 10 do
+                    local b = _G["PetActionButton" .. i]
+                    if b and b:GetName() then hotkeyShown(b) end
+                end
+            end)
+        end
         -- gra zmienia zaczepy tych przyciskow, gdy zmienia sie liczba form albo gracz siada na pojazd
         hooksecurefunc("ShapeshiftBar_Update", function() ns.ApplyBar("stance") end)
         hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function() ns.ApplyBar("micro") end)

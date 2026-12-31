@@ -5,16 +5,23 @@ Pobierz z wago.tools/db2/<Tabela>/csv?build=3.4.3.54261 do jednego katalogu jako
 
     python tools/build_data.py <katalog>
 
+Dane 3.4.3 roznia sie od 3.3.5a w kilku miejscach: OVERRIDES poprawia czasy trwania,
+a MAX_ID odrzuca czary, ktorych w 3.3.5a nie bylo.
+
 Lista ponizej podaje jedno id na umiejetnosc. W grze dodatek rozpoznaje je po nazwie w jezyku
 klienta, wiec dziala dla wszystkich rang. Skrypt sprawdza zgodnosc id z nazwa.
 """
 import collections
 import csv
+import re
 import sys
 from pathlib import Path
 
 SRC = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "BystanderView" / "Data.lua"
+
+OVERRIDES = {66: 20, 16166: 15, 7744: 5, 20594: 8}     # czasy 3.3.5a, inne niz w danych 3.4.3
+MAX_ID = 80864                                       # najwyzsze id czaru w kliencie 3.3.5a (build 12340)
 
 SPELLS = {
     "off": """1719 Recklessness; 12292 Death Wish; 46924 Bladestorm; 20230 Retaliation; 18499 Berserker Rage; 12328 Sweeping Strikes;
@@ -30,7 +37,7 @@ SPELLS = {
         53271 Master's Call; 5277 Evasion; 31224 Cloak of Shadows; 2983 Sprint; 45182 Cheating Death; 33206 Pain Suppression;
         47585 Dispersion; 47788 Guardian Spirit; 6346 Fear Ward; 17 Power Word: Shield; 48792 Icebound Fortitude;
         48707 Anti-Magic Shell; 49222 Bone Shield; 55233 Vampiric Blood; 51271 Unbreakable Armor; 49039 Lichborne;
-        50461 Anti-Magic Zone; 30823 Shamanistic Rage; 8178 Grounding Totem Effect; 45438 Ice Block; 11426 Ice Barrier;
+        51052 Anti-Magic Zone; 30823 Shamanistic Rage; 8178 Grounding Totem Effect; 45438 Ice Block; 11426 Ice Barrier;
         66 Invisibility; 12051 Evocation; 1463 Mana Shield; 6229 Shadow Ward; 7812 Sacrifice; 22812 Barkskin;
         61336 Survival Instincts; 22842 Frenzied Regeneration; 16689 Nature's Grasp; 1850 Dash; 20594 Stoneform;
         7744 Will of the Forsaken; 54861 Nitro Boosts""",
@@ -81,14 +88,14 @@ for kind, block in SPELLS.items():
         if names.get(sid) != RENAMED.get(sid, name):
             problems.append(f"{sid}: {names.get(sid)!r} zamiast {name!r}")
             continue
-        dur = duration.get(sid, 0)
+        dur = OVERRIDES.get(sid, duration.get(sid, 0))
         if kind != "use" and dur > 300:
             dur = 0                 # np. Inner Focus: trwa do uzycia, czas nic nie mowi
         out.append((kind, sid, dur, COOLDOWN.get(sid) or cooldown.get(sid, 0), name))
         if kind != "use":           # rangi i wersje potworow o innym czasie trwania
             for other in ids[name]:
                 d = duration.get(other, 0)
-                if other != sid and 0 < d <= 300 and d != dur:
+                if other != sid and other <= MAX_ID and other not in OVERRIDES and 0 < d <= 300 and d != dur:
                     extra.append((other, d))
 if problems:
     sys.exit("Niezgodne id:\n" + "\n".join(problems))
@@ -103,6 +110,7 @@ lines.append("-- Rangi i odmiany o innym czasie trwania: id = sekundy.")
 lines.append("ns.durations = {")
 row = "   "
 for sid, d in sorted(set(extra)):
+    if sid > MAX_ID or sid in OVERRIDES: continue
     part = f" [{sid}]={num(d)},"
     if len(row) + len(part) > 118:
         lines.append(row)

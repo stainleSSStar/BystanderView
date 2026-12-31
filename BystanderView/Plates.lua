@@ -57,6 +57,11 @@ local function forget(guid)
     active[guid], casts[guid] = nil, nil
 end
 
+local function mineSrc(src)
+    if src == me then return true end
+    return src == UnitGUID("pet") or src == UnitGUID("vehicle")   -- aury peta i pojazdu tez sa twoje
+end
+
 -- Dokladne dane jednostki zastepuja to, co wyliczyl combat log.
 local seen = {}
 local function sync(unit)
@@ -74,7 +79,7 @@ local function sync(unit)
             local name, _, icon, stacks, _, dur, ends, who, _, _, id = UnitAura(unit, i, filter)
             if not name then break end
             local s = spells[name]
-            local mine = pass == 2 and who == "player"
+            local mine = pass == 2 and (who == "player" or who == "pet" or who == "vehicle")
             if s and s.kind ~= "use" or mine then
                 if dur and dur > 0 then
                     if mine and id then learned[id] = dur end
@@ -123,7 +128,7 @@ function LOG.SPELL_AURA_APPLIED(src, _, sflags, dst, _, dflags, id, name, _, aur
     if s and s.kind ~= "use" then
         local dur = lengthOf(s, id, s.kind, band(dflags, PLAYER) > 0, band(sflags, PLAYER) > 0)
         put(dst, name, s.kind, s.icon, dur, dur and now + dur, stacks)
-    elseif src == me and auraType == "DEBUFF" then
+    elseif mineSrc(src) and auraType == "DEBUFF" then
         local dur = learned[id]
         put(dst, name, "mine", ns.SpellIcon(select(3, GetSpellInfo(id)), id), dur, dur and now + dur, stacks)
     end
@@ -131,12 +136,28 @@ end
 LOG.SPELL_AURA_REFRESH = LOG.SPELL_AURA_APPLIED
 LOG.SPELL_AURA_APPLIED_DOSE = LOG.SPELL_AURA_APPLIED
 
+function LOG.SPELL_AURA_REMOVED_DOSE(_, _, _, dst, _, _, _, name, _, _, amount)
+    local list = active[dst]
+    local a = list and list[name]
+    if a and a.kind ~= "use" then
+        amount = tonumber(amount)
+        if amount and amount > 0 then a.stacks = amount > 1 and amount or nil
+        elseif a.stacks then a.stacks = a.stacks > 2 and a.stacks - 1 or nil end
+    end
+end
+
 function LOG.SPELL_AURA_REMOVED(src, _, _, dst, _, _, _, name)
     local list = active[dst]
     local a = list and list[name]
-    if a and a.kind ~= "use" and (a.kind ~= "mine" or src == me) then list[name] = nil end
+    if a and a.kind ~= "use" and (a.kind ~= "mine" or mineSrc(src)) then list[name] = nil end
 end
-LOG.SPELL_AURA_BROKEN = function(_, _, _, dst, _, _, _, name) drop(dst, name) end
+
+local function broken(src, dst, name)
+    local list = active[dst]
+    local a = list and list[name]
+    if a and a.kind ~= "use" and (a.kind ~= "mine" or mineSrc(src)) then list[name] = nil end
+end
+LOG.SPELL_AURA_BROKEN = function(src, _, _, dst, _, _, _, name) broken(src, dst, name) end
 LOG.SPELL_AURA_BROKEN_SPELL = LOG.SPELL_AURA_BROKEN
 
 function LOG.SPELL_CAST_START(src, _, _, _, _, _, id, name)
@@ -145,6 +166,9 @@ function LOG.SPELL_CAST_START(src, _, _, _, _, _, id, name)
     local now = GetTime()
     casts[src] = { name = name, icon = ns.SpellIcon(icon, id, name), from = now, to = now + length / 1000 }
 end
+
+function LOG.SPELL_CAST_FAILED(src) casts[src] = nil end      -- przerwany/nieudany cast gasi pasek od razu
+LOG.SPELL_CAST_STOP = LOG.SPELL_CAST_FAILED
 
 function LOG.SPELL_CAST_SUCCESS(src, _, sflags, _, _, _, _, name)
     casts[src] = nil
@@ -288,8 +312,8 @@ end
 local function rankHalo(p)
     local rank = p.rank
     if rank and (look.rankGlow == "all" or look.rankGlow == "rare" and (rank == "rare" or rank == "rareelite")) then
-        local c = ns.RANKS[rank].color
-        p.health:Halo(c[1], c[2], c[3], 0.9)
+        local r = ns.RANKS[rank]
+        if r then local c = r.color p.health:Halo(c[1], c[2], c[3], 0.9) else p.health:Halo() end
     else
         p.health:Halo()
     end
@@ -384,12 +408,20 @@ end
 local function build(plate)
     local health, cast = plate:GetChildren()
     local threat, border, castBorder, shield, spellIcon, light, name, level, skull, raid, elite = plate:GetRegions()
+    if not (health and threat and border and castBorder and shield and light and name and level and skull and raid and elite) then
+        return                                                   -- inny uklad nameplate'a: nie ruszamy
+    end
     local p = CreateFrame("Frame", nil, plate)
     p.plate, p.bar, p.threat, p.light, p.oldName, p.oldLevel, p.skull, p.elite = plate, health, threat, light, name, level, skull, elite
-    p.blizzard = { health, cast, threat, border, castBorder, shield, spellIcon, light, name, level, skull, elite }
+    p.blizzard = {}
+    for _, r in ipairs({ health, cast, threat, border, castBorder, shield, spellIcon, light, name, level, skull, elite }) do
+        if r then p.blizzard[#p.blizzard + 1] = r end               -- bez dziur, ipairs nie moze sie zatrzymac
+    end
     p:SetPoint("CENTER", plate, "CENTER", 0, -4)
     -- gra koloruje te elementy na biezaco, co przywraca im widocznosc, wiec traca tez teksture
-    for _, r in ipairs({ threat, border, castBorder, shield, light, skull, elite }) do r:SetTexture(nil) end
+    for _, r in ipairs({ threat, border, castBorder, shield, light, skull, elite }) do
+        if r then r:SetTexture(nil) end
+    end
     parts(p)
     strata(p, "BACKGROUND")
     -- znak rajdowy zostaje oryginalny, tylko obok paska
@@ -477,7 +509,13 @@ end
 ---------------------------------------------------------------------------
 -- Odswiezanie jednego nameplate'a
 ---------------------------------------------------------------------------
-local function plain(s) return ((s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function escape(s) return (s:gsub("([^%w])", "%%%1")) end
+local foreignPat = FOREIGN_SERVER_LABEL and FOREIGN_SERVER_LABEL ~= "" and escape(FOREIGN_SERVER_LABEL) .. "$" or nil
+local function plain(s)
+    s = (s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    if foreignPat then s = s:gsub(foreignPat, "") end          -- gra dopisuje "(*)" graczom z innego realm
+    return s
+end
 
 local function identify(p)
     local name = p.label
@@ -503,10 +541,17 @@ end
 local function color(p)
     local r, g, b = p.bar:GetStatusBarColor()
     p.friend = g > 0.99 and r < 0.01 and b < 0.01 or b > 0.99 and r < 0.01 and g < 0.01
+    local own = look.colors
+    if p.isPlayer and not cfg.classColor then                  -- bez kolorow klas gracz = kolor wroga/sojusznika
+        if r > 0.99 and g < 0.01 and b < 0.01 then return unpack(own.enemy) end
+        if r > 0.99 and g > 0.99 and b < 0.01 then return unpack(own.neutral) end
+        if g > 0.99 and r < 0.01 and b < 0.01 then return unpack(own.friend) end
+        if b > 0.99 and r < 0.01 and g < 0.01 then return unpack(own.player) end
+        return unpack(p.friend and own.friend or own.enemy)
+    end
     local class = cfg.classColor and p.isPlayer and p.guid and classOf[p.guid]
     local c = class and RAID_CLASS_COLORS[class]
     if c then return c.r, c.g, c.b end
-    local own = look.colors
     if r > 0.99 and g < 0.01 and b < 0.01 then return unpack(own.enemy) end
     if r > 0.99 and g > 0.99 and b < 0.01 then return unpack(own.neutral) end
     if g > 0.99 and r < 0.01 and b < 0.01 then return unpack(own.friend) end
@@ -541,7 +586,12 @@ end
 
 local function levelText(p)
     if p.skull:IsShown() then return "??" end
-    return plain(p.oldLevel:GetText()) .. (p.elite:IsShown() and "+" or "")
+    local raw = p.oldLevel:GetText()
+    if raw ~= p.levelRaw then
+        p.levelRaw = raw
+        p.levelPlain = plain(raw)
+    end
+    return (p.levelPlain or "") .. (p.elite:IsShown() and "+" or "")
 end
 
 local function setValue(p, v, hp)
@@ -563,6 +613,7 @@ local function setTarget(p, now, on, others)
         p:SetScale(zoom)
     end
     p:SetAlpha(not on and others and look.fade or 1)
+    if p.raid then p.raid:SetAlpha(p:GetAlpha()) end          -- znak rajdu nie jest dzieckiem p, wiec idzie za alfa sam
     local marked = on and look.mark ~= "none"
     if marked ~= p.marked then
         p.marked = marked
@@ -590,7 +641,11 @@ local function setFoe(p, on)
 end
 
 local function update(p, now)
-    p.label = plain(p.oldName:GetText())
+    local raw = p.oldName:GetText()
+    if raw ~= p.raw then
+        p.raw = raw
+        p.label = plain(raw)
+    end
     identify(p)
     local low, high = p.bar:GetMinMaxValues()
     local v = high > low and (p.bar:GetValue() - low) / (high - low) or 0
@@ -617,6 +672,7 @@ local function update(p, now)
     drawCast(p, now)
     setFoe(p, foe)
     drawIcons(p, now)
+    hideBlizzard(p)
 end
 
 local function onShow(plate)
@@ -644,9 +700,11 @@ local function scan(...)
     for i = 1, select("#", ...) do
         local f = select(i, ...)
         if isPlate(f) then
-            build(f)
-            f:HookScript("OnShow", onShow)
-            onShow(f)
+            local p = build(f)
+            if p then
+                f:HookScript("OnShow", onShow)
+                onShow(f)
+            end
         end
     end
 end
@@ -667,15 +725,12 @@ local function animateFoe(p, now)
 end
 
 local samples = {}
-local acc, clean = 0, 0
+local acc, clean, sweep = 0, 0, 0
 local function onUpdate(_, elapsed)
     local n = WorldFrame:GetNumChildren()
     if n ~= count then
         count = n
         scan(WorldFrame:GetChildren())
-    end
-    for plate, p in pairs(plates) do
-        if plate:IsShown() then hideBlizzard(p) end
     end
     local now = GetTime()
     if cfg.fx then
@@ -695,7 +750,18 @@ local function onUpdate(_, elapsed)
     acc = acc + elapsed
     if acc < 0.05 then return end
     clean = clean + acc
+    sweep = sweep + acc
     acc = 0
+    if sweep >= 1 then                              -- podmienione ramki maja te sama liczbe dzieci, wiec skan czasem
+        sweep = 0
+        local kids = { WorldFrame:GetChildren() }
+        local live = {}
+        for i = 1, #kids do live[kids[i]] = true end
+        for plate in pairs(plates) do
+            if not live[plate] then plates[plate] = nil end
+        end
+        scan(WorldFrame:GetChildren())
+    end
     ns.CountFoes(plates)
     for plate, p in pairs(plates) do
         if plate:IsShown() then update(p, now) end
@@ -810,6 +876,8 @@ function ns.InitPlates()
         wipe(casts)
         wipe(guidOf)
         wipe(bossOf)
+        wipe(classOf)
+        for _, p in pairs(plates) do p.guid, p.isPlayer = nil, nil end
     end)
     local f = CreateFrame("Frame")          -- bez rodzica: dziala tez przy ukrytym interfejsie
     f:SetScript("OnUpdate", onUpdate)

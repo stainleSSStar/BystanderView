@@ -4,7 +4,7 @@
 -- stan od nowa i czeka, az serwer odblokuje pola, wiec zmiana w trakcie (loot, handel) niczego nie psuje.
 local ADDON, ns = ...
 
-local ipairs, pairs, min, GetTime = ipairs, pairs, math.min, GetTime
+local ipairs, pairs, min, max, GetTime = ipairs, pairs, math.min, math.max, GetTime
 local band = bit.band
 
 local HEARTH = 6948
@@ -129,8 +129,8 @@ local function arrange(slots, compare, back)
         local skip = back and #group - #items or 0
         local pool = {}                                     -- przedmiot i liczba -> pola, w ktorych lezy nie na miejscu
         for i, s in ipairs(group) do
-            local want, key = items[i - skip], s.item and s.item.same .. s.count
-            s.want = want and want.item.same .. want.count
+            local want, key = items[i - skip], s.item and s.item.same .. ":" .. s.count
+            s.want = want and want.item.same .. ":" .. want.count
             s.has = key
             if key and s.want ~= key then
                 pool[key] = pool[key] or {}
@@ -180,14 +180,17 @@ local function step()
     end
     sign = table.concat(sign, ";")
     if sign == job.sign then                                        -- ruch nic nie zmienil
-        job.same = job.same + 1
-        if job.same < 6 then job.next = now + 0.15 return end       -- moze serwer jeszcze nie odpowiedzial
-        job.same = 0
+        job.since = job.since or now
+        if now - job.since < max(0.9, (job.wait or 0.15) * 4) then   -- moze serwer jeszcze nie odpowiedzial
+            job.next = now + 0.15
+            return
+        end
+        job.since = nil
         local merging = next(job.trying)
         for id in pairs(job.trying) do job.stubborn[id] = true end
         if not merging then stop("stuck") return end
     end
-    job.sign, job.same, job.left, job.trying = sign, 0, job.batch, {}
+    job.sign, job.since, job.same, job.left, job.trying = sign, nil, 0, job.batch, {}
     if merge(slots) or shelve(slots) or arrange(slots, job.compare, job.back) then
         job.next = now + job.wait
     else
@@ -203,8 +206,9 @@ function ns.StartSort(o)
     if CursorHasItem() then ns.Print("najpierw odloz trzymany przedmiot.") return end
     job = o
     job.compare = comparer(o.mode)
-    job.stubborn, job.trying, job.same = {}, {}, 0
+    job.stubborn, job.trying, job.same, job.since = {}, {}, 0, nil
     job.next, job.ends = 0, GetTime() + (o.limit or 60)
+    for k in pairs(known) do known[k] = nil end                    -- swiezy stan pamieci na kazde sortowanie
     runner:Show()
     return true
 end

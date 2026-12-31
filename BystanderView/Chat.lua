@@ -30,6 +30,16 @@ ns.chatStyles = {
     { key = "crimson", name = "Karmazynowa stal", glow = true }, { key = "vampire", name = "Wampir", glow = true }, { key = "magma", name = "Magma", glow = true }, { key = "ritual", name = "Krwawy rytual", glow = true },
     { key = "reaper", name = "Kosiarz", glow = true }, { key = "rend", name = "Rozdarcie", glow = true }, { key = "raven", name = "Kruk", glow = true }, { key = "barbed", name = "Drut kolczasty", glow = true },
     { key = "eclipse", name = "Zacmienie", glow = true }, { key = "gaze", name = "Slepia bestii", glow = true },
+    { key = "voltaic", name = "Neon: Blyskawica", glow = true },
+    { key = "pulsar", name = "Neon: Pulsar", glow = true },
+    { key = "spectra", name = "Neon: Pryzmat", glow = true },
+    { key = "iontrail", name = "Neon: Smuga jonowa", glow = true },
+    { key = "blitzen", name = "Neon: Iskry", glow = true },
+    { key = "lumen", name = "Neon: Szesciokaty", glow = true },
+    { key = "chroma", name = "Neon: Fale", glow = true },
+    { key = "radiance", name = "Neon: Korona", glow = true },
+    { key = "surge", name = "Neon: Wir", glow = true },
+    { key = "quasar", name = "Neon: Kwazar", glow = true },
 }
 
 function ns.ChatStyle(key)
@@ -188,6 +198,14 @@ local function wrap(cf)
             if #lines > KEEP then table.remove(lines, 1) end
         end
         return add(self, text, ...)
+    end
+    local clear = cf.Clear                      -- okno tymczasowe po /clear albo ponownym uzyciu nie trzyma starych wpisow
+    if clear then
+        cf.Clear = function(self, ...)
+            local l = history[self]
+            if l then wipe(l) end
+            return clear(self, ...)
+        end
     end
 end
 
@@ -400,9 +418,9 @@ local function adopt(cf)
     cf:SetScript("OnHyperlinkClick", onLink)
     if cf:GetID() ~= 2 then wrap(cf) end                        -- dziennik walki ma osobny format i duzo wpisow
     s.down = ns.Button(cf, 70, "Na dol", function() cf:ScrollToBottom() end)
-    s.down:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", 0, 0)
+    s.down:SetPoint("TOPLEFT", cf, "TOPRIGHT", 4, -34)             -- poza tekstem, zeby nie zaslaniac linkow
     s.copy = ns.Button(cf, 70, "Kopiuj", function() openCopy(cf) end)
-    s.copy:SetPoint("TOPRIGHT", cf, "TOPRIGHT", 0, 0)
+    s.copy:SetPoint("TOPLEFT", cf, "TOPRIGHT", 4, -60)
     for _, b in ipairs({ s.down, s.copy }) do
         b:SetFrameLevel(cf:GetFrameLevel() + 4)
         b:Hide()
@@ -611,7 +629,9 @@ function ns.InitChat()
     end
     ns.On("PLAYER_ENTERING_WORLD UPDATE_CHAT_WINDOWS UPDATE_FLOATING_CHAT_WINDOWS", later)
     ns.On("UPDATE_CHAT_COLOR_NAME_BY_CLASS", function(key, on)
-        before[key:upper()] = on or false
+        key = key:upper()
+        before[key] = on or false
+        if key == "WHISPER" then before.REPLY = on or false end    -- gra trzyma REPLY w parze z WHISPER
         ns.After(0, classColors)
     end)
     hooksecurefunc("FCF_OpenTemporaryWindow", later)

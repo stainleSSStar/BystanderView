@@ -161,7 +161,9 @@ end
 local function finish(d)
     if d.done then return end
     d.done = true
-    local mine = d.clicked or d.picks[ns.myName]
+    local mine = d.picks[ns.myName]
+    if d.fake then mine = d.clicked end
+    if not d.fake and d.clicked and not mine then d.clicked = nil end   -- anulowane pytanie BoP to nie wybor
     if d.clicked then pick(d, ns.myName, d.clicked) end
     if cfg.result == "none" or cfg.result == "mine" and (not mine or mine == 0) then remove(d) return end
     d.hide = d.winner and GetTime() + HOLD or max(d.ends, GetTime()) + HOLD
@@ -182,8 +184,14 @@ local function reason(n, skill)
     return text
 end
 
+local pending = {}              -- wiadomosci losowania, ktore przyszly przed danymi przedmiotu
+local cancelled = {}            -- anulowane losowania: ponowna proba nie moze ich wskrzesic
+local replay
+
 local onStart
 function onStart(id, ms, tries)
+    if cancelled[id] and GetTime() - cancelled[id] < 60 then cancelled[id] = nil return end
+    cancelled[id] = nil
     local tex, name, count, quality, bop, need, greed, de, whyNeed, whyGreed, whyDe, skill = GetLootRollItemInfo(id)
     if not name then                                            -- gra jeszcze pobiera dane przedmiotu z serwera
         tries = (tries or 0) + 1
@@ -195,13 +203,18 @@ function onStart(id, ms, tries)
     d.key = itemKey(d.link)
     d.can[1], d.can[2], d.can[3] = need and true, greed and true, de and true
     d.why[1], d.why[2], d.why[3] = reason(not need and whyNeed), reason(not greed and whyGreed), reason(not de and whyDe, skill)
+    replay()
     layout()
+    ns.DrawRolls()
 end
 
 local function onCancel(id)
+    cancelled[id] = GetTime()
     for _, d in ipairs(rolls) do
         if d.id == id and not d.done then
             StaticPopup_Hide("CONFIRM_LOOT_ROLL", id)
+            -- nikt jeszcze nic nie wybral: anulowane losowanie nie wisi do pierwotnego konca
+            if not next(d.picks) and not d.clicked then d.ends = GetTime() end
             finish(d)
             return
         end
@@ -241,29 +254,33 @@ end
 local function onChose(kind, a, b)
     local who, item = b and a or ns.myName, b or a
     local d = find(item, function(v) return v.picks[who] == nil end)
-    if d then pick(d, who, kind) end
+    if d then pick(d, who, kind) return true end
 end
 local function onDice(kind, number, item, who)
     local d = find(item, function(v) return not v.winner and v.dice[who] == nil end)
     if d then
         if d.picks[who] == nil then pick(d, who, kind) end
         d.dice[who] = tonumber(number)
+        return true
     end
 end
 local function won(d, who)
     if not d then return end
     d.winner = who
     if d.done then d.hide = GetTime() + HOLD end
+    return true
 end
 local function open(d) return d.winner == nil end
 local function onWon(kind, who, a, b)                   -- (kto, przedmiot) albo (kto, wynik, przedmiot)
     local d = find(b or a, open)
-    if d and b then d.dice[who] = d.dice[who] or tonumber(a) end
-    if d and kind and d.picks[who] == nil then pick(d, who, kind) end
+    if not d then return end
+    if b then d.dice[who] = d.dice[who] or tonumber(a) end
+    if kind and d.picks[who] == nil then pick(d, who, kind) end
     won(d, who)
+    return true
 end
-local function onMyWin(kind, a, b) onWon(kind, ns.myName, a, b) end
-local function onNobody(_, item) won(find(item, open), false) end
+local function onMyWin(kind, a, b) return onWon(kind, ns.myName, a, b) end
+local function onNobody(_, item) local d = find(item, open) won(d, false) return d and true or nil end
 
 -- Dokladniejsze teksty najpierw: "You won" pasuje tez do "%s won", a "Everyone passed" do "%s passed".
 local function buildPatterns()
@@ -283,18 +300,35 @@ local function buildPatterns()
     addPattern("LOOT_ROLL_WON", nil, onWon)
 end
 
-local function onMessage(text)
-    if #rolls == 0 or not text then return end
+local function play(text)
     for _, p in ipairs(patterns) do
         local got = { text:match(p[1]) }
         if got[1] then
             local args = {}
             for i, v in ipairs(got) do args[p[2][i]] = v end
-            p[4](p[3], args[1], args[2], args[3])
-            ns.DrawRolls()
-            return
+            return p[4](p[3], args[1], args[2], args[3]) and true or false
         end
     end
+end
+
+replay = function()
+    if #pending == 0 then return end
+    local now, left = GetTime(), {}
+    for _, e in ipairs(pending) do
+        if now - e.at <= 12 and not play(e.text) then left[#left + 1] = e end
+    end
+    pending = left
+end
+
+-- Wiadomosc, ktorej nie da sie jeszcze dopasowac (dane losowania plyna z serwera), czeka chwile i jest odtwarzana.
+local function onMessage(text)
+    if not text then return end
+    if #rolls > 0 and play(text) then
+        ns.DrawRolls()
+        return
+    end
+    pending[#pending + 1] = { text = text, at = GetTime() }
+    if #pending > 80 then table.remove(pending, 1) end
 end
 
 ---------------------------------------------------------------------------
@@ -334,7 +368,7 @@ local function showTip()
         local scale = tip.row:GetEffectiveScale() / UIParent:GetEffectiveScale()
         local room = UIParent:GetWidth() - (tip.row:GetRight() or 0) * scale
         GameTooltip:SetOwner(tip.row, room > 320 and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
-        if d.id and not d.done then GameTooltip:SetLootRollItem(d.id)
+        if d.id and not d.done and not d.winner then GameTooltip:SetLootRollItem(d.id)
         elseif d.link then GameTooltip:SetHyperlink(d.link)
         else GameTooltip:SetText(d.name, rarity(d.quality)) end
         if b then
@@ -391,7 +425,7 @@ tip:SetScript("OnUpdate", checkTip)
 
 local function onPick(self)
     local d = self:GetParent().d
-    if not d or d.done or not d.can[self.kind.id] then return end
+    if not d or d.done or d.winner or not d.can[self.kind.id] then return end
     d.clicked = self.kind.id
     if d.fake then
         finish(d)
@@ -791,7 +825,7 @@ function ns.ApplyLoot()
     if box and box:IsShown() then
         dressBox()
         drawLoot()
-        if cfg.at == "fixed" then placeLoot() end
+        placeLoot()                                 -- takze w trybie kursora: skala i rozmiar zmieniaja sie od razu
     end
     if ns.lootStage and ns.lootStage:IsShown() then ns.ShowLootPreview() end
 end

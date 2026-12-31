@@ -26,7 +26,7 @@ ns.spells = {
     { 2825, "off", 40, 300 }, -- Bloodlust
     { 32182, "off", 40, 300 }, -- Heroism
     { 16188, "off", 0, 120 }, -- Nature's Swiftness
-    { 16166, "off", 30, 180 }, -- Elemental Mastery
+    { 16166, "off", 15, 180 }, -- Elemental Mastery
     { 12472, "off", 20, 180 }, -- Icy Veins
     { 12042, "off", 15, 120 }, -- Arcane Power
     { 12043, "off", 0, 120 }, -- Presence of Mind
@@ -73,12 +73,12 @@ ns.spells = {
     { 55233, "def", 10, 60 }, -- Vampiric Blood
     { 51271, "def", 20, 60 }, -- Unbreakable Armor
     { 49039, "def", 10, 120 }, -- Lichborne
-    { 50461, "def", 30, 0 }, -- Anti-Magic Zone
+    { 51052, "def", 10, 120 }, -- Anti-Magic Zone
     { 30823, "def", 15, 60 }, -- Shamanistic Rage
     { 8178, "def", 0, 0 }, -- Grounding Totem Effect
     { 45438, "def", 10, 300 }, -- Ice Block
     { 11426, "def", 60, 30 }, -- Ice Barrier
-    { 66, "def", 3, 180 }, -- Invisibility
+    { 66, "def", 20, 180 }, -- Invisibility
     { 12051, "def", 8, 240 }, -- Evocation
     { 1463, "def", 60, 0 }, -- Mana Shield
     { 6229, "def", 30, 30 }, -- Shadow Ward
@@ -88,8 +88,8 @@ ns.spells = {
     { 22842, "def", 10, 180 }, -- Frenzied Regeneration
     { 16689, "def", 45, 60 }, -- Nature's Grasp
     { 1850, "def", 15, 180 }, -- Dash
-    { 20594, "def", 0.1, 120 }, -- Stoneform
-    { 7744, "def", 0.1, 120 }, -- Will of the Forsaken
+    { 20594, "def", 8, 120 }, -- Stoneform
+    { 7744, "def", 5, 120 }, -- Will of the Forsaken
     { 54861, "def", 5, 0 }, -- Nitro Boosts
     { 118, "cc", 20, 0 }, -- Polymorph
     { 3355, "cc", 10, 0 }, -- Freezing Trap Effect
@@ -220,6 +220,5 @@ ns.durations = {
     [66007]=6, [66008]=10, [66009]=10, [66043]=2, [66054]=8, [66070]=10, [66115]=10, [66613]=6, [66940]=6, [67229]=8,
     [67251]=9, [67354]=9, [67378]=18, [67380]=20, [67519]=6, [67691]=5, [68950]=3, [69060]=4, [69277]=10, [69575]=20,
     [69580]=20, [69699]=5, [70029]=0.1, [70380]=1, [70381]=14, [71258]=10, [71298]=6, [71319]=50, [71320]=4,
-    [71929]=5, [72004]=20, [72120]=10, [72335]=3, [75343]=3, [75417]=2, [394693]=60, [394702]=60, [394703]=60,
-    [398145]=10, [413001]=60, [413002]=60, [413003]=60, [414057]=60,
+    [71929]=5, [72004]=20, [72120]=10, [72335]=3, [75343]=3, [75417]=2,
 }

@@ -68,6 +68,7 @@ end
 
 -- Dotychczasowe wolanie z dodatkow: 1 = przycisk albo pole, 0.8 i wiecej = okno albo menu, mniej = wglebienie w oknie.
 function Metal.Skin(f, a)
+    a = a or 0.8
     if a >= 1 then
         Metal.Face(f)
     elseif a >= 0.8 then

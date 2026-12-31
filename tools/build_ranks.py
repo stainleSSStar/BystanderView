@@ -45,9 +45,14 @@ for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
         ranks[row[6]].add(int(row[20]))         # kolumny: 7. name, 21. rank
 
 
+JUNK = re.compile(r"^(Quest - |\[UNUSED\]|QA )|UNUSED|\s*\(\d+\)$|(?<=[a-z])\d$")
+
+
 def names(rank):
     # nazwa uzywana tez przez zwyklego potwora niczego nie dowodzi
-    found = sorted(n for n, r in ranks.items() if r == {rank} and "|" not in n)
+    found = sorted(n for n, r in ranks.items()
+                   if r == {rank} and "|" not in n and not JUNK.search(n)
+                   and "]]" not in n and "\\" not in n and "\r" not in n and "\n" not in n)
     lines, cur = [], ""
     for n in found:
         if len(cur) + len(n) > 110:

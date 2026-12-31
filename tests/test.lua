@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 302)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 332)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 302") eq(cfg.style, "orbgaze") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 332") eq(cfg.style, "orbquasar") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -430,7 +430,7 @@ local function sweep()
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 302 or 130), page .. n)
+            assert(n == (page == "style" and 332 or 140), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
@@ -439,7 +439,7 @@ local function sweep()
                     if r.less.shown then      -- zmiana moze skrocic liste i przesunac wiersze; wtedy to juz inny wiersz
                         local label = r.item.label
                         for _, b in ipairs({ r.less, r.more, r.more, r.less }) do if vis(r) and r.item.label == label then click(b) step(0.05) end end
-                    else click(r) step(0.05) if vis(r) then click(r, "RightButton") end end
+                    else click(r) step(0.05) if vis(r) then if r.item.kind == "check" then click(r) else click(r, "RightButton") end end end
                     step(0.05)
                 end
             end
@@ -680,7 +680,7 @@ do local f, g = rows[1], rows[2] local need, pass = B(g, 1), B(g, 0) local funct
 -- pass znika od razu, wynik zostaje na chwile
 stop(3) eq(#rolls, 2) say("Need Roll - 87 for " .. a .. " by Mruk") say("Need Roll - 12 for " .. a .. " by Ja") say("Mruk won: " .. a) eq(rolls[1].winner, "Mruk") assert(rows[1].info.text:find("Mruk") and rows[1].info.text:find("87")) step(7) eq(#rolls, 1) eq(rows[1].d.name, "Miecz")
 -- krotkie teksty zwyciezcy, wlasna wygrana, wszyscy pass, prawy klik zamyka
-stop(2) say("You won: " .. b .. " |cff818181(Greed - 55)|r") eq(rolls[1].winner, "Ja") eq(rolls[1].dice.Ja, 55) click(rows[1], "RightButton") eq(#rolls, 0) assert(not rows[1].shown)
+say("You have selected Greed for: " .. b) stop(2) say("You won: " .. b .. " |cff818181(Greed - 55)|r") eq(rolls[1].winner, "Ja") eq(rolls[1].dice.Ja, 55) click(rows[1], "RightButton") eq(#rolls, 0) assert(not rows[1].shown)
 b = start(4, "Tarcza", 4) say("Liselle won: " .. b .. " |cff818181(Need - 99)|r") eq(rolls[1].winner, "Liselle") eq(rolls[1].dice.Liselle, 99) eq(rolls[1].picks.Liselle, 1) stop(4) eq(#rolls, 0)
 cfg.result = "all" b = start(5, "Helm", 4) stop(5) say("Everyone passed on: " .. b) eq(rolls[1].winner, false) eq(rows[1].info.text, "Nikt nie chcial.") step(7) eq(#rolls, 0) cfg.result = "none" start(6, "Pas", 4) click(B(rows[1], 1)) stop(6) eq(#rolls, 0) cfg.result = "mine"
 -- dwa takie same przedmioty: drugi wybor tego samego gracza idzie do drugiego wiersza; inna losowa wersja to inny przedmiot
