@@ -178,7 +178,10 @@ function ns.ShapeFoeAura(f, bar, height)
 end
 
 function ns.ShowFoeAura(f, on, style)
-    if on and cfg.glow then f:Show() else f:Hide() end
+    -- Style z ozdobami (trim) swieca wlasna poswiata _s idaca za ksztaltem paska i ozdob.
+    -- Ramka aura jest tylko dla zwyklych paskow (jak w main) - na trojkatnych koncach i ozdobach
+    -- zostawialaby kwadratowy obrys z odstepem od stylu.
+    if on and cfg.glow and not (style and style.trim) then f:Show() else f:Hide() end
 end
 
 -- Poswiata samego paska na nameplacie. Przy wlaczonej poswiacie wokol bierze jej kolor: ma ksztalt stylu,

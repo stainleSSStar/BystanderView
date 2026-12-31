@@ -369,7 +369,7 @@ do hit("G5", "Ghul") local a, h = pb.aura, pb.health assert(a.shown) assert(a:Ge
     local low, high = 9, 0 for _ = 1, 20 do step(0.05) if not a.shown then hit("G5", "Ghul") end low, high = math.min(low, a.alpha), math.max(high, a.alpha) end assert(high <= 0.5 and low >= 0.3 and high > low + 0.1, low .. " " .. high) cfg.glowBeat = false step(0.05) eq(a.alpha, 0.5)
     cfg.claws = false hit("G5", "Ghul") step(0.1) assert(a.shown and not pb.claws.shown and not pb.claws.ping.shown) cfg.glow, cfg.claws = false, true step(0.1) assert(not a.shown and pb.claws.shown) cfg.glow, cfg.glowBeat, cfg.glowPower, cfg.glowSize = true, true, 1, 8 ns.ApplyAttack() step(0.1) end
 -- style z ozdobami (trim): bez ramki aura (rozmazywala sie na ozdobach), swieci wlasna poswiata paska
-ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(pb.aura.shown and pb.aura.bd and pb.aura.bd.edgeFile and not pb.aura.tex, "trim: ramka aura objeta caly rysunek stylu")
+ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(not pb.aura.shown and pb.health.mode == "glow" and pb.health.halo.tex:find("pulsar_s"), "trim: poswiata stylu _s zamiast ramki aura")
 ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.aura.shown, "zwykly pasek z ramka aura")
 cfg.plates = false step(0.1) assert(not pb.aura.shown) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(6) assert(not pb.claws.shown and not pb.aura.shown)
 local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") assert(not ns.plates[f].claws.shown, "sojusznik")
