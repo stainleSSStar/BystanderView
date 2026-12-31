@@ -24,9 +24,14 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 *Podglad wygenerowany poza gra z danych testowych, z polami zamiast ikon.*
 
-> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu) i style z 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.13.0 i 1.14.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
+> **Stan:** wersja 1.7.0 zostala sprawdzona w grze. Poprawki z 1.7.1 (ikony lootu), style z 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.13.0, 1.14.0, 1.14.1 i 1.15.0 przeszly na razie tylko testy na atrapie API 3.3.5a. Bledy zglaszaj w [Issues](https://github.com/stainleSSStar/BystanderView/issues), najlepiej z trescia bledu Lua (`/console scriptErrors 1`).
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
+
+## Zmiany w 1.15.0
+
+- Naprawione: lista "Kto mnie atakuje" gubila czesc atakujacych (np. rzucajacych czary albo trafiajacych efektami w czasie) i potrafila zniknac w calosci. Teraz atakujacy zostaje 6 s od ostatniego trafienia, czar w drodze przedluza ten czas, obrazenia okresowe i debuffy sie licza, a czerwona poswiata nameplate'a dopisuje znanego potwora od razu.
+- Nad lista atakujacych jest animowany napis "Combo 1x", "Combo 2x"... "Combo 5x" (piec punktow na czerwono) zamiast oryginalnych punktow kombinacji Blizzarda, ktore sa ukryte. Kulki punktow kombinacji na HUD-zie zostaja bez zmian.
 
 ## Zmiany w 1.14.1
 

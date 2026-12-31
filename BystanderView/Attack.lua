@@ -18,12 +18,12 @@ ns.defaults.attack = {
 }
 
 local TICK = 0.1
-local KEEP = 4                  -- tyle sekund po ciosie potwor liczy sie jako atakujacy, gdy nie ma pewniejszych danych
+local KEEP = 6                  -- tyle sekund po ostatnim ciosie potwor liczy sie jako atakujacy, gdy nie ma pewniejszych danych
 local SEEN = 0.5                -- jednostka, ktora wlasnie widac, jest sprawdzana na nowo co TICK
 local PLAYER, FRIEND = 0x400, 0x10          -- flagi dziennika walki
 local ROW, HEAD = 17, 16        -- miejsce na nazwe nad paskiem, naglowek
 
-local cfg, list
+local cfg, list, combo
 local foes = {}                 -- guid -> { name, class, unit, hp (0-1), since, ends }
 ns.foes = foes
 
@@ -46,9 +46,13 @@ local function add(guid, name, seconds)
     return f
 end
 
-local TOKENS = { "target", "focus", "mouseover", "pettarget" }
-for i = 1, 4 do TOKENS[#TOKENS + 1] = "boss" .. i end
-for i = 1, 5 do TOKENS[#TOKENS + 1] = "arena" .. i end
+-- Jednostki, ktore gra podaje wprost, i ich cele (targettarget itd.). "pettarget" i cele czlonkow
+-- grupy nie maja celu w API 3.3.5a, wiec whom = nil i nie pytamy o niepoprawna nazwe jednostki.
+local WATCH = {
+    { "target", "targettarget" }, { "focus", "focustarget" }, { "mouseover", "mouseovertarget" }, { "pettarget" },
+}
+for i = 1, 4 do WATCH[#WATCH + 1] = { "boss" .. i, "boss" .. i .. "target" } end
+for i = 1, 5 do WATCH[#WATCH + 1] = { "arena" .. i, "arena" .. i .. "target" } end
 local PARTY, RAID = {}, {}
 for i = 1, 4 do PARTY[i] = "party" .. i .. "target" end
 for i = 1, 40 do RAID[i] = "raid" .. i .. "target" end
@@ -58,17 +62,19 @@ local function isMe(unit)
 end
 
 local done = {}                 -- w jednym przejsciu kazda jednostka raz, choc wielu graczy ma ten sam cel
-local function check(unit)
+local function check(unit, whom)
     local guid = UnitExists(unit) and UnitGUID(unit)
     if not guid or done[guid] then return end
     done[guid] = true
-    local f = foes[guid]
-    if UnitIsDeadOrGhost(unit) or not UnitCanAttack("player", unit) then foes[guid] = nil return end
-    local player, whom = UnitIsPlayer(unit), unit .. "target"
-    if (UnitThreatSituation("player", unit) or 0) >= 2 or isMe(whom) and (player or UnitAffectingCombat(unit)) then
+    local f, now = foes[guid], GetTime()
+    if UnitIsDeadOrGhost(unit) then foes[guid] = nil return end
+    local recent = f and f.hit and now - f.hit < KEEP        -- trafil cie niedawno, wiec bije, nawet gdy celuje w kogos innego
+    if not UnitCanAttack("player", unit) and not recent then foes[guid] = nil return end
+    local player = UnitIsPlayer(unit)
+    if (UnitThreatSituation("player", unit) or 0) >= 2 or whom and isMe(whom) and (player or UnitAffectingCombat(unit)) then
         f = add(guid, UnitName(unit), SEEN)
-    elseif f and not player and UnitExists(whom) then
-        foes[guid] = nil                    -- bije juz kogos innego; gracz moze bic takze tego, kogo nie ma za cel
+    elseif f and not player and whom and UnitExists(whom) and not recent then
+        foes[guid] = nil                    -- bije juz kogos innego i od dawna cie nie trafil; gracz moze bic takze tego, kogo nie ma za cel
         return
     end
     if not f then return end
@@ -82,7 +88,7 @@ end
 
 local function scan(now)
     wipe(done)
-    for _, u in ipairs(TOKENS) do check(u) end
+    for _, w in ipairs(WATCH) do check(w[1], w[2]) end
     local raid = GetNumRaidMembers()
     for i = 1, raid do check(RAID[i]) end
     if raid == 0 then
@@ -93,18 +99,37 @@ local function scan(now)
     end
 end
 
--- Ciosy i czary wymierzone w ciebie. Trucizny i inne efekty w czasie pomijamy: moga trwac dlugo po walce.
-local HITS = { SWING_DAMAGE = 1, SWING_MISSED = 1, RANGE_DAMAGE = 1, RANGE_MISSED = 1, SPELL_DAMAGE = 1, SPELL_MISSED = 1 }
-local function onLog(_, event, src, sname, sflags, dst)
+-- Ciosy, czary i ich efekty w czasie wymierzone w ciebie. Kazde trafienie lub dzialajacy debuff znaczy,
+-- ze potwor cie atakuje. Zdarzenia bez celu (na przyklad SPELL_CAST_START) nie dodaja nikogo nowego,
+-- tylko trzymaja na liscie znanego juz atakujacego, az jego czar dojdzie.
+local HITS = { SWING_DAMAGE = 1, SWING_MISSED = 1, RANGE_DAMAGE = 1, RANGE_MISSED = 1,
+    SPELL_DAMAGE = 1, SPELL_MISSED = 1, SPELL_PERIODIC_DAMAGE = 1, SPELL_PERIODIC_MISSED = 1 }
+local AURAS = { SPELL_AURA_APPLIED = 1, SPELL_AURA_REFRESH = 1, SPELL_AURA_APPLIED_DOSE = 1 }
+local BUSY = { SPELL_CAST_START = 1, SPELL_CAST_SUCCESS = 1 }
+
+local function onMe(dst)
+    return dst == UnitGUID("player") or UnitHasVehicleUI("player") and dst == UnitGUID("vehicle")
+end
+
+local function struck(src, sname, sflags)
+    local f = add(src, sname, KEEP)
+    f.hit = GetTime()
+    if not f.class and band(sflags or 0, PLAYER) > 0 then
+        local _, class = GetPlayerInfoByGUID(src)
+        f.class = class
+    end
+end
+
+local function onLog(_, event, src, sname, sflags, dst, _, _, _, _, _, auraType)
     if event == "UNIT_DIED" or event == "UNIT_DESTROYED" then
+        if src then foes[src] = nil end
         if dst then foes[dst] = nil end
-    elseif HITS[event] and src and sname and src ~= dst and band(sflags or 0, FRIEND) == 0
-        and (dst == UnitGUID("player") or UnitHasVehicleUI("player") and dst == UnitGUID("vehicle")) then
-        local f = add(src, sname, KEEP)
-        f.hit = GetTime()
-        if not f.class and band(sflags, PLAYER) > 0 then
-            local _, class = GetPlayerInfoByGUID(src)
-            f.class = class
+    elseif BUSY[event] and src then
+        local f = foes[src]
+        if f then f.ends = max(f.ends, GetTime() + KEEP) end      -- znany atakujacy rzuca czar: trzymaj go, az czar dojdzie
+    elseif src and sname and src ~= dst and band(sflags or 0, FRIEND) == 0 and onMe(dst) then
+        if HITS[event] or AURAS[event] and auraType == "DEBUFF" then
+            struck(src, sname, sflags)
         end
     end
 end
@@ -247,15 +272,21 @@ end
 
 function ns.PlateFoe(p, hp)
     if not on("plates") or p.friend then return end
-    if p.threat:IsShown() then              -- 3.3.5a: zolty = za chwile, pomaranczowy i czerwony = atakuje ciebie
+    -- 3.3.5a: zolty = za chwile, pomaranczowy i czerwony = atakuje ciebie
+    local red
+    if p.threat:IsShown() then
         local r, g = p.threat:GetVertexColor()
-        if r > 0.9 and g < 0.8 then return true end
+        red = r > 0.9 and g < 0.8
     end
     local f = p.guid and foes[p.guid]
+    if red and p.guid and p.label then
+        f = add(p.guid, p.label, SEEN)      -- gra sama mowi, ze ten nameplate nalezy do kogos, kto cie bije
+    end
     if f then
         f.hp = hp                           -- lista zna wtedy zycie potwora, ktorego nikt nie ma za cel
         return true
     end
+    if red then return true end             -- nameplate bez znanego GUID-u: znaczymy go, ale nie da sie go dopisac do listy
     return not p.guid and (loose[p.label] or -1) >= 0 or nil
 end
 
@@ -346,18 +377,112 @@ local function draw()
     list.head:SetText(n > 0 and "Atakuja cie: |cffffffff" .. n .. "|r" or "")
 end
 
+---------------------------------------------------------------------------
+-- Punkty kombinacji przy liscie: swiecacy napis "Combo 1x", "Combo 2x"...
+-- Oryginalne punkty Blizzarda (ComboFrame) sa ukryte, a kulki HUD-a zostaja bez zmian.
+---------------------------------------------------------------------------
+local COMBO = "Combo %dx"
+local POP, FLASH = 0.34, 0.5       -- czas skoku wielkosci i przeblysku po zmianie liczby punktow
+
+local function newComboText()
+    local c = CreateFrame("Frame", nil, list)
+    c:SetWidth(150)
+    c:SetHeight(24)
+    c:SetPoint("BOTTOM", list, "TOP", 0, 2)
+    c.glow = c:CreateTexture(nil, "ARTWORK")        -- miekka poswiata pod napisem
+    c.glow:SetTexture(ns.MEDIA .. "mist")
+    c.glow:SetBlendMode("ADD")
+    c.glow:SetPoint("CENTER")
+    c.text = ns.Text(c, 16, "CENTER", true)         -- kolor i jasnosc ida za liczba punktow i blyskiem
+    c.text:SetPoint("CENTER")
+    c.shine = ns.Text(c, 16, "CENTER", true)        -- bialy przeblysk na wierzchu
+    c.shine:SetPoint("CENTER")
+    c.shine:SetTextColor(1, 0.97, 0.8)
+    c.shine:SetAlpha(0)
+    c.n, c.at = 0, -10
+    c:Hide()
+    return c
+end
+
+-- Czcionka i obrys z wygladu HUD-a, kolor z kolorow punktow kombinacji.
+local function sizeCombo(c)
+    local w = max(46, c.text:GetStringWidth() * 1.6)
+    c.gw, c.gh = w, (c.size or 16) * 1.9
+    c.glow:SetWidth(c.gw)
+    c.glow:SetHeight(c.gh)
+end
+
+local function dressCombo()
+    local hlook = ns.db.hud.look
+    local c = combo
+    local size = max(14, cfg.height + 2)
+    ns.SetFont(c.text, hlook, size)
+    ns.SetFont(c.shine, hlook, size)
+    c.size = size
+    c.glow:SetVertexColor(unpack(c.n == 5 and hlook.colors.comboFull or hlook.colors.combo))
+    sizeCombo(c)
+end
+
+local function hideCombo()
+    if combo:IsShown() then combo:Hide() end
+    combo.n = 0
+end
+
+local function setCombo(n, now)
+    local c = combo
+    if n <= 0 then hideCombo() return end
+    if c.n ~= n then
+        c.up = n > (c.n or 0)
+        c.n, c.at = n, now
+        local text = COMBO:format(n)
+        c.text:SetText(text)
+        c.shine:SetText(text)
+        sizeCombo(c)
+        if not c:IsShown() then c:Show() end
+    end
+end
+
+-- Co klatke: skok wielkosci (w gore wiekszy, w dol mniejszy), bialy przeblysk i pulsujaca poswiata.
+local function animateCombo(now)
+    local c = combo
+    if not c or not c:IsShown() then return end
+    local hlook = ns.db.hud.look
+    local t = now - (c.at or 0)
+    local k = max(0, 1 - t / POP)
+    c:SetScale(c.up and 1 + 0.42 * k * k or 1 - 0.16 * sin(k * math.pi))
+    local f = max(0, 1 - t / FLASH)
+    local flash = f * f
+    local col = c.n == 5 and hlook.colors.comboFull or hlook.colors.combo
+    local r, g, b = col[1], col[2], col[3]
+    c.text:SetTextColor(r + (1 - r) * flash * 0.85, g + (1 - g) * flash * 0.85, b + (1 - b) * flash * 0.85)
+    c.shine:SetAlpha(flash * 0.9)
+    local pulse = 0.72 + 0.28 * sin(now * 4.2)
+    c.glow:SetVertexColor(r, g, b)
+    c.glow:SetAlpha(min(1, 0.5 * pulse + 0.62 * flash))
+    c.glow:SetWidth((c.gw or 60) * (1 + 0.18 * flash))
+    c.glow:SetHeight((c.gh or 28) * (1 + 0.3 * flash))
+end
+
+local function drawCombo(now)
+    local n = fake() and 3 or GetComboPoints(UnitHasVehicleUI("player") and "vehicle" or "player", "target") or 0
+    setCombo(n, now)
+end
+
 local acc = 0
 local function onUpdate(_, elapsed)
+    local now = GetTime()
+    animateCombo(now)
     if ns.db.hud.fx then
         for _, r in ipairs(list.rows) do
-            if r:IsShown() then r.bar:Animate(GetTime(), elapsed) end
+            if r:IsShown() then r.bar:Animate(now, elapsed) end
         end
     end
     acc = acc + elapsed
     if acc < TICK then return end
     acc = 0
-    if cfg.on then scan(GetTime()) end
+    if cfg.on then scan(now) end
     draw()
+    drawCombo(now)
 end
 
 local function size() return cfg.width * cfg.scale, (HEAD + cfg.rows * (cfg.height + ROW + 4)) * cfg.scale end
@@ -373,6 +498,7 @@ function ns.ApplyAttack()
     ns.SetFont(list.head, ns.db.hud.look, 12)
     list.head:SetTextColor(unpack(cfg.color))
     for i, r in ipairs(list.rows) do shapeRow(r, i) end
+    if combo then dressCombo() end
     draw()
     ns.ApplyPlates()
     ns.ApplyHud()
@@ -392,6 +518,10 @@ function ns.InitAttack()
     list.head = ns.Text(list, 12, "LEFT", true)
     list.head:SetPoint("TOPLEFT", 2, -1)
     ns.attackers = list
+    combo = newComboText()
+    list.combo = combo
+    -- oryginalne punkty kombinacji Blizzarda znikaja; ich miejsce zajmuje napis przy liscie
+    if ComboFrame then ns.Secure("blizzardcombo", function() ns.Banish(ComboFrame, true) end) end
     ns.On("COMBAT_LOG_EVENT_UNFILTERED", function(...) if cfg.on then onLog(...) end end)
     ns.On("PLAYER_ENTERING_WORLD PLAYER_REGEN_ENABLED", function() wipe(foes) end)
     list:SetScript("OnUpdate", onUpdate)

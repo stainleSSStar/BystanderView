@@ -320,25 +320,62 @@ local list, cfg = ns.attackers, ns.db.attack
 local function names() local t = {} for _, r in ipairs(list.rows) do if r.shown then t[#t + 1] = r.name.text end end return table.concat(t, ",") end
 local function hit(guid, name, event, dst) log(event or "SWING_DAMAGE", guid, name, NPC, dst or "ME", "Ja", ME, 100) step(0.2) end
 eq(names(), "") eq(list.head.text, "")
--- ciosy z dziennika; lista gasnie po kilku sekundach, trucizny, sojusznicy i cudze ciosy sie nie licza
+-- oryginalne punkty kombinacji Blizzarda sa ukryte, a kulki HUD-a zostaja nietkniete
+eq(ComboFrame.parent, ns.hidden)
+local cb = list.combo
+assert(cb and not cb.shown)
+local function close(a, b, m) if math.abs(a - b) > 0.02 then error((m or "") .. " oczekiwano ~" .. b .. ", jest " .. a, 2) end end
+COMBO = 3 step(0.1) eq(cb.n, 3) eq(cb.text.text, "Combo 3x") eq(cb.shine.text, "Combo 3x") assert(cb.shown)
+assert(ns.points.pips[1].shown and ns.points.count == 5, "kulki HUD-a zostaja")
+-- wzrost: napis rosnie, blyszczy i swieci, potem wraca do swojej wielkosci i koloru
+COMBO = 4 local high, flash, glow = 1, 0, 0
+for _ = 1, 12 do step(0.05) high = math.max(high, cb.scale or 1) flash = math.max(flash, cb.shine.alpha or 0) glow = math.max(glow, cb.glow.alpha or 0) end
+eq(cb.text.text, "Combo 4x") assert(high > 1.2, "skok w gore") assert(flash > 0.5, "przeblysk") assert(glow > 0.7, "poswiata")
+close(cb.scale or 1, 1) close(cb.shine.alpha or 0, 0)
+close(cb.text.tcol[1], 1) close(cb.text.tcol[2], 0.75) close(cb.text.tcol[3], 0.15)
+-- piec punktow: czerwony kolor i szersza poswiata
+COMBO = 5 step(0.1) eq(cb.text.text, "Combo 5x") step(0.6) close(cb.text.tcol[2], 0.2) close(cb.glow.vc[1], 1) assert(cb.gw > 60)
+-- spadek: napis kurczy sie i zmienia, potem wraca
+COMBO = 2 local low = 9 for _ = 1, 12 do step(0.05) low = math.min(low, cb.scale or 1) end eq(cb.text.text, "Combo 2x") assert(low < 0.95, "skok w dol")
+close(cb.scale or 1, 1)
+-- czcionka i obrys z ustawien HUD-u
+ns.db.hud.look.face, ns.db.hud.look.outline = "friz", "thick" ns.ApplyAttack() eq(cb.text.face, "Fonts\\FRIZQT__.TTF") eq(cb.text.outline, "THICKOUTLINE")
+ns.db.hud.look.face, ns.db.hud.look.outline = "arial", "thin" ns.ApplyAttack()
+-- zero: napis znika
+COMBO = 0 step(0.1) assert(not cb.shown) eq(cb.n, 0)
+-- ciosy, czary i efekty w czasie z dziennika; sojusznicy, buffy i cudze ciosy sie nie licza
 hit("G1", "Ghul") eq(names(), "Ghul") assert(list.head.text:find("1")) eq(list.rows[1].hp.text, "") hit("G2", "Wilk", "SPELL_MISSED") eq(names(), "Ghul,Wilk")
-hit("G3", "Pajak", "SPELL_PERIODIC_DAMAGE") hit("G4", "Orzel", "SWING_DAMAGE", "INNY") log("SPELL_DAMAGE", "P9", "Kolega", MATE, "ME", "Ja", ME, 1) log("SPELL_DAMAGE", "ME", "Ja", ME, "ME", "Ja", ME, 1) step(0.2) eq(names(), "Ghul,Wilk")
-log("UNIT_DIED", nil, nil, 0, "G2", "Wilk", NPC) step(0.2) eq(names(), "Ghul") step(5) eq(names(), "")
--- cel: ramka HUD-a, znak przy nazwie, lista z zyciem; gdy cel bije kogos innego, znika od razu
+hit("G3", "Pajak", "SPELL_PERIODIC_DAMAGE") eq(names(), "Ghul,Wilk,Pajak")
+hit("G4", "Orzel", "SWING_DAMAGE", "INNY") log("SPELL_DAMAGE", "P9", "Kolega", MATE, "ME", "Ja", ME, 1) log("SPELL_DAMAGE", "ME", "Ja", ME, "ME", "Ja", ME, 1) step(0.2) eq(names(), "Ghul,Wilk,Pajak")
+-- debuff na tobie tez znaczy, ze potwor cie atakuje; buff nie
+log("SPELL_AURA_APPLIED", "G7", "Czarownik", NPC, "ME", "Ja", ME, 7777, "Klatwa", 1, "DEBUFF") step(0.2) eq(names(), "Ghul,Wilk,Pajak,Czarownik")
+log("SPELL_AURA_APPLIED", "G8", "Kaplan", NPC, "ME", "Ja", ME, 7778, "Blogoslawienstwo", 1, "BUFF") step(0.2) eq(names(), "Ghul,Wilk,Pajak,Czarownik")
+-- smierc usuwa od razu
+log("UNIT_DIED", nil, nil, 0, "G2", "Wilk", NPC) step(0.2) eq(names(), "Ghul,Pajak,Czarownik")
+-- 6 s bez ciosu usuwa potwora, ale rzucany czar trzyma go na liscie, az czar dojdzie
+step(4) eq(names(), "Ghul,Pajak,Czarownik") log("SPELL_CAST_START", "G1", "Ghul", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(3) eq(names(), "Ghul")
+step(4) eq(names(), "")
+-- cel: ramka HUD-a, znak przy nazwie, lista z zyciem
 local t = ns.sides.target
 UNITS.target = { guid = "B1", name = "Boss", hp = 30, max = 100, level = 80, react = 2, combat = true, whom = "player" } fire("PLAYER_TARGET_CHANGED") step(0.3)
 assert(t.claws.shown and t.health.mode == "glow") eq(names(), "Boss") eq(list.rows[1].hp.text, "30%") eq(list.rows[1].bar.mode, "glow") assert(ns.minis.tot.health.mode == "glow", "cel celu to ja")
-UNITS.party1 = { guid = "P1", name = "Mruk", class = "DRUID", player = true, hp = 5, max = 10, react = 5 } UNITS.target.whom = "party1" hit("B1", "Boss", "SPELL_DAMAGE") step(0.2) eq(names(), "", "czar obszarowy bossa, ktory bije kogos innego") assert(not t.claws.shown and t.health.mode ~= "glow")
-THREAT.target = 3 step(0.2) eq(names(), "Boss") THREAT.target = 1 step(0.7) eq(names(), "") cfg.frames = false THREAT.target = 3 step(0.3) eq(names(), "Boss") assert(not t.claws.shown) cfg.frames = true THREAT = {}
-UNITS.target.dead = true UNITS.target.whom = "player" step(0.7) eq(names(), "") UNITS.target = nil fire("PLAYER_TARGET_CHANGED")
--- cel druzyny i gracz, ktory ma mnie za cel
-PARTYSIZE = 1 UNITS.party1target = { guid = "B2", name = "Lord", hp = 50, max = 100, react = 2, combat = true, whom = "player" } step(0.3) eq(names(), "Lord") UNITS.party1target = nil step(0.8) eq(names(), "") PARTYSIZE = 0
+-- boss celuje w kogos innego, ale trafil cie czarem: zostaje na liscie az 6 s od ciosu
+UNITS.party1 = { guid = "P1", name = "Mruk", class = "DRUID", player = true, hp = 5, max = 10, react = 5 } UNITS.target.whom = "party1" hit("B1", "Boss", "SPELL_DAMAGE") step(0.2) eq(names(), "Boss", "trafil cie, wiec jest na liscie")
+step(6) eq(names(), "")
+-- zagrozenie: gra mowi wprost, ze ten cel cie atakuje; znika, gdy zagrozenie spadnie
+THREAT.target = 3 step(0.3) eq(names(), "Boss") assert(t.claws.shown and t.health.mode == "glow") THREAT.target = 1 step(0.7) eq(names(), "")
+cfg.frames = false THREAT.target = 3 step(0.3) eq(names(), "Boss") assert(not t.claws.shown) cfg.frames = true THREAT = {}
+-- martwy cel znika od razu
+UNITS.target.whom = "player" UNITS.target.combat = true THREAT.target = 3 step(0.3) eq(names(), "Boss") assert(t.claws.shown)
+UNITS.target.dead = true THREAT = {} step(0.2) eq(names(), "") assert(not t.claws.shown) UNITS.target = nil fire("PLAYER_TARGET_CHANGED")
+-- cel druzyny: liczy sie, gdy gra podaje zagrozenie na graczu; po zniknieciu celu wygasa szybko
+PARTYSIZE = 1 UNITS.party1target = { guid = "B2", name = "Lord", hp = 50, max = 100, react = 2, combat = true } THREAT.party1target = 3 step(0.3) eq(names(), "Lord") UNITS.party1target = nil THREAT = {} step(0.7) eq(names(), "") PARTYSIZE = 0
 UNITS.focus = { guid = "P7", name = "Lotr", class = "ROGUE", player = true, hp = 50, max = 100, react = 2, whom = "player" } step(0.3) eq(names(), "Lotr") assert(math.abs(list.rows[1].bar.r - 1) < 0.01 and ns.minis.focus.health.mode == "glow") UNITS.focus = nil step(0.8)
 -- nameplate: poswiata gry, znany guid, ta sama nazwa
 local a, b = newPlate("Ghul", { x = -200 }), newPlate("Ghul", { x = 200 }) step(0.2) local pa, pb = ns.plates[a], ns.plates[b]
 a.threat.shown = true a.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(pa.claws.shown and pa.aura.shown and not pb.claws.shown and not pb.aura.shown) a.threat.vc = { 1, 1, 0.47, 1 } step(0.1) assert(not pa.claws.shown, "zolty: jeszcze nie atakuje") a.threat.shown = false step(0.1)
 hit("G5", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "nie wiadomo, ktory z dwoch") hit("G6", "Ghul") assert(pa.claws.shown and pb.claws.shown, "atakuja obaj")
-step(5) assert(not pa.claws.shown) UNITS.mouseover = { guid = "G5", name = "Ghul", hp = 1, max = 1, react = 2 } b.light.shown = true step(0.1) UNITS.mouseover = nil b.light.shown = false b.health.val = 40 hit("G5", "Ghul") assert(pb.claws.shown and not pa.claws.shown) step(0.1) eq(list.rows[1].hp.text, "40%", "zycie z nameplate'a")
+step(6) assert(not pa.claws.shown) UNITS.mouseover = { guid = "G5", name = "Ghul", hp = 1, max = 1, react = 2 } b.light.shown = true step(0.1) UNITS.mouseover = nil b.light.shown = false b.health.val = 40 hit("G5", "Ghul") assert(pb.claws.shown and not pa.claws.shown) step(0.1) eq(list.rows[1].hp.text, "40%", "zycie z nameplate'a")
 log("SPELL_CAST_START", "G5", "Ghul", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(0.2) do local _, _, r = RECT(pb.claws) assert(pb.cast.shown and r <= (RECT(pb.spellBox)) + 4, "pazury na ikonie czaru") end
 -- animacja: zamach przy ciosie, fala, a po wylaczeniu stala wielkosc
 do local c, low, high = pb.claws, 99, 0 for _ = 1, 30 do step(0.05) low, high = math.min(low, c.w), math.max(high, c.w) end assert(low >= c.size and high > low * 1.08 and high < low * 1.25, low .. " " .. high) assert(c.ping.shown and c.ping.w > c.size)
@@ -348,12 +385,20 @@ do hit("G5", "Ghul") local a, h = pb.aura, pb.health assert(a.shown) assert(a:Ge
     cfg.glowColor[1], cfg.glowColor[2], cfg.glowColor[3], cfg.glowSize, cfg.glowPower = 0.2, 0.9, 0.4, 10, 0.5 ns.ApplyAttack() step(0.05) eq(a.bdb[2], 0.9) eq(a.points and a.points[1][4] or a.pts[1][4], -10) assert(pb.name.tcol[2] > 0.9)
     local low, high = 9, 0 for _ = 1, 20 do step(0.05) if not a.shown then hit("G5", "Ghul") end low, high = math.min(low, a.alpha), math.max(high, a.alpha) end assert(high <= 0.5 and low >= 0.3 and high > low + 0.1, low .. " " .. high) cfg.glowBeat = false step(0.05) eq(a.alpha, 0.5)
     cfg.claws = false hit("G5", "Ghul") step(0.1) assert(a.shown and not pb.claws.shown and not pb.claws.ping.shown) cfg.glow, cfg.claws = false, true step(0.1) assert(not a.shown and pb.claws.shown) cfg.glow, cfg.glowBeat, cfg.glowPower, cfg.glowSize = true, true, 1, 8 ns.ApplyAttack() step(0.1) end
-cfg.plates = false step(0.1) assert(not pb.aura.shown) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(5) assert(not pb.claws.shown and not pb.aura.shown)
+cfg.plates = false step(0.1) assert(not pb.aura.shown) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(6) assert(not pb.claws.shown and not pb.aura.shown)
 local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") assert(not ns.plates[f].claws.shown, "sojusznik")
 -- koniec walki czysci liste; limit wierszy, wylacznik, tryb przesuwania
 for i = 1, 8 do log("SWING_DAMAGE", "M" .. i, "Mob" .. i, NPC, "ME", "Ja", ME, 1) end step(0.2) local n = 0 for i, r in ipairs(list.rows) do if r.shown then n = n + 1 local _, d, _, u = RECT(r) assert(d >= (select(2, RECT(list))) - 1 and u <= (select(4, RECT(list))) + 1, "wiersz poza lista") if i > 1 then assert(u <= (select(2, RECT(list.rows[i - 1])))) end end end eq(n, 5) assert(list.head.text:find("9")) fire("PLAYER_REGEN_ENABLED") step(0.2) eq(names(), "")
 cfg.on = false ns.ApplyAttack() hit("G9", "Ghul") eq(names(), "") cfg.on = true ns.ApplyAttack() combat(true) hit("G9", "Ghul") eq(names(), "Ghul") combat(false)
-ns.SetUnlocked(true) step(0.2) eq(names(), "Ghul,Lodowy olbrzym,Lotr") ns.SetUnlocked(false) step(0.2) eq(names(), "")
+ns.SetUnlocked(true) step(0.2) eq(names(), "Ghul,Lodowy olbrzym,Lotr") assert(list.combo.shown and list.combo.text.text == "Combo 3x") ns.SetUnlocked(false) step(0.2) eq(names(), "")
+-- nameplate z czerwona poswiata zagrozenia sam dopisuje atakujacego, gdy dodatek zna jego GUID (bez ciosu w dzienniku)
+local g = newPlate("Zwiadowca", { x = -150, hp = 50 }) step(0.1) local pg = ns.plates[g]
+UNITS.mouseover = { guid = "GZ", name = "Zwiadowca", hp = 50, max = 100, react = 2 } g.light.shown = true step(0.1)
+UNITS.mouseover = nil g.light.shown = false g.threat.shown = true g.threat.vc = { 1, 0, 0, 1 } step(0.2)
+eq(names(), "Zwiadowca") eq(list.rows[1].hp.text, "50%") assert(pg.claws.shown)
+g.threat.vc = { 1, 1, 0.47, 1 } step(0.8) eq(names(), "") assert(not pg.claws.shown)
+-- znow czerwony nameplate znow dopisuje go do listy
+g.threat.vc = { 1, 0, 0, 1 } step(0.2) eq(names(), "Zwiadowca")
 
 --== Opcje: kazdy przelacznik na kazdej stronie
 -- przed: BystanderViewDB = { profiles = { ["Inny - Icecrown"] = { hud = { style = "ring" } }, ["Ja - Icecrown"] = { plates = { style = "slant", width = 120, height = 11, look = { rankSize = 1.5 } }, chat = { time = "none" } } } }

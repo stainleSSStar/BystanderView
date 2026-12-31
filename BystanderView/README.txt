@@ -1,4 +1,4 @@
-BystanderView 1.14.1 - WoW 3.3.5a
+BystanderView 1.15.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -67,8 +67,17 @@ stronie "Kto atakuje". Obok sa czerwone pazury: wbijaja sie, gdy zaczyna, i
 uderzaja przy kazdym jego ciosie. Mozna zostawic samo jedno albo drugie.
 Podswietla sie tez jego ramka (cel, cel celu, focus), a lista na ekranie
 pokazuje do pieciu atakujacych z ich zyciem. Dziala tez na graczy.
+Nad lista swieci napis "Combo 1x" ... "Combo 5x" z animacja przy kazdej
+zmianie (przy piecu punktow na czerwono). Zastepuje oryginalne punkty
+kombinacji Blizzarda, ktore sa ukryte; kulki punktow kombinacji na HUD-zie
+zostaja bez zmian (czcionka i obrys ida za ustawieniami HUD-u).
 Gra nie mowi, ktory z potworow o tej samej nazwie cie bije. Dodatek ustala to po
 celach grupy, dzienniku walki i czerwonej poswiacie zagrozenia samej gry.
+Atakujacy zostaje na liscie 6 sekund od ostatniego ciosu, czaru lub debuffu,
+ktory cie trafil; czar w trakcie rzucania przedluza ten czas. Nameplate z
+czerwona poswiata zagrozenia dopisuje potwora o znanym GUID od razu, wiec lista
+nie gubi tych, ktorzy rzucaja czary, ani tych, ktorzy chwilowo celuja w kogos
+innego.
 Strona "Kto atakuje": kazdy znak osobno, animacja, kolor, wielkosc i polozenie.
 
 ELITE I RARE

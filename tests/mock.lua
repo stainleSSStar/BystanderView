@@ -236,6 +236,7 @@ function log(...) fire("COMBAT_LOG_EVENT_UNFILTERED",NOW,...) end
 local function blizz(kind,name,parent,secure) return CreateFrame(kind,name,parent,secure and "BlizzardSecure" or nil) end
 for _,n in ipairs{"PlayerFrame","TargetFrame","FocusFrame"} do blizz("Frame",n,UIParent,true) end
 blizz("Frame","CastingBarFrame",UIParent)
+blizz("Frame","ComboFrame",UIParent)
 for _,n in ipairs{"Player","Target","Pet","Focus"} do blizz("Frame",n.."FrameDropDown",UIParent) end
 blizz("Frame","MainMenuBar",UIParent,true) blizz("Frame","VehicleMenuBar",UIParent,true) VehicleMenuBar.shown=false
 local function act(prefix,n,parent,type,normal) for i=1,n do local b=blizz("CheckButton",prefix..i,parent,true) b.w=36 b.h=36 b.id=i b.buttonType=type b:SetPoint("LEFT",i*40,0)
