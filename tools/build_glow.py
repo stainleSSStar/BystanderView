@@ -54,18 +54,20 @@ def draw(key):
     w, h = size
     sil = np.maximum.reduce([alpha_of(p, size) for p in paths])
     mask = sil > 0.30
-    spread = max(3, int(round(min(w, h) * 0.16)))
-    alpha = np.where(mask, 1.0, 0.0).astype(np.float32)
-    cur = mask.copy()
-    dirs = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
-    for step in range(1, spread + 1):
-        dil = cur.copy()
-        for dy, dx in dirs:
-            dil |= shift(cur, dy, dx)
-        new = dil & ~cur
-        alpha[new] = (1 - step / (spread + 1)) ** 1.35
-        cur = dil
-    # wygaszenie przy krawedzi tekstury, zeby poswiata nie byla ucieta
+    spread = max(3.0, min(w, h) * 0.20)
+    # Dokladna odleglosc euklidesowa od sylwetki (bez rozjezdzania skosnych koncow w kwadrat).
+    ys, xs = np.indices((h, w), dtype=np.float32)
+    hdist = np.full((h, w), np.inf, dtype=np.float32)
+    for y in range(h):
+        row = mask[y]
+        if row.any():
+            idx = np.where(row)[0].astype(np.float32)
+            hdist[y] = np.min(np.abs(np.arange(w, dtype=np.float32)[:, None] - idx[None, :]), axis=1)
+    dist = np.full((h, w), np.inf, dtype=np.float32)
+    for k in range(h):
+        d = np.sqrt(hdist[k][None, :] ** 2 + (ys - k) ** 2)
+        dist = np.minimum(dist, d)
+    alpha = np.where(mask, 1.0, np.clip(1 - dist / spread, 0, 1) ** 1.5).astype(np.float32)
     fade = max(2, int(round(min(w, h) * 0.08)))
     yy = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
     xx = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]

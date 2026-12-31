@@ -281,11 +281,11 @@ for _, style in ipairs({ "arrow", "orbgold" }) do
     -- oba rosna od lewej, tylko rysunek celu jest odbity
     eq(t.cast.fill.pts[1][1], "TOPLEFT") eq(t.cast.fill.pts[1][4], p.cast.fill.pts[1][4]) eq(t.cast.fill.w, p.cast.fill.w) eq(t.cast.fill.tc[1], 1) eq(t.cast.fill.tc[2], 1 - p.cast.fill.tc[2])
 end
-cfg.style = "arrow" ns.ApplyHud() eq(t.health.fill.pts[1][1], "TOPRIGHT") eq(t.health.fill.tc[2], 0) eq(t.health.trim.tc[1], 1)
+cfg.style = "arrow" ns.ApplyHud() eq(t.health.fill.pts[1][1], "TOPLEFT") eq(t.health.fill.pts[1][4], p.health.fill.pts[1][4]) eq(t.health.trim.tc[1], 1)
 -- swiatla: na calym pasku albo tylko na wypelnieniu, gasna przy stylu bez nich
 cfg.look.cast = "same" cfg.style = "mech" ns.ApplyHud() step(0.1) assert(p.health.lamps[1].shown and p.health.lamps[1].tex:find("mech_g") and p.health.lamps[1].blend == "ADD") eq(p.health.lamps[1].tc[2], 1)
 do local a, b, c, d = RECT(p.health.lamps[1]) local e, f, g, h = RECT(p.health.trim) assert(math.abs(a - e) < 0.1 and math.abs(b - f) < 0.1 and math.abs(c - g) < 0.1 and math.abs(d - h) < 0.1, "swiatla nie leza na ramce") end
-cfg.style = "saber" ns.ApplyHud() step(3) assert(math.abs(t.health.lamps[1].tc[1] - 0.5) < 0.05, t.health.lamps[1].tc[1]) cfg.look.shine = 0 step(0.1) assert(not t.health.lamps[1].shown) cfg.look.shine = 1
+cfg.style = "saber" ns.ApplyHud() step(3) assert(math.abs(t.health.lamps[1].tc[2] - 0.5) < 0.05, t.health.lamps[1].tc[2]) cfg.look.shine = 0 step(0.1) assert(not t.health.lamps[1].shown) cfg.look.shine = 1
 -- glitch: swiatla przeskakuja na chwile i wracaja na ramke, nigdy nie gasna, takze na pasku i na odbitej stronie
 -- kule: kazda warstwa duzej nad kazda warstwa malej, napisy nad wszystkim; po innym stylu poziomy wracaja
 do local function span(b) local lo, hi = b:GetFrameLevel(), b:GetFrameLevel() if b.mode == "shade" then lo = b.under:GetFrameLevel() eq(lo, hi - 1) else assert(b.under:GetFrameLevel() < hi) end if b.front then hi = math.max(hi, b.front:GetFrameLevel()) end return lo, hi end
@@ -473,15 +473,15 @@ local cfg = ns.db.hud local look = cfg.look
 UNITS.target = { guid = "T1", name = "Wrog", hp = 50, max = 100, pw = 50, pmax = 100, level = 80, react = 2 } fire("PLAYER_TARGET_CHANGED") step(3)
 local p, t = ns.sides.player, ns.sides.target
 local function set(k, v) look[k] = v ns.ApplyHud() step(0.1) end
--- przejscie: przy odbiciu w poziomie zamienia sie poczatek z koncem
-eq(t.health.fill.grad[1], "VERTICAL") near(t.health.fill.grad[2], 0.9 * 0.7) near(t.health.fill.grad[6], 0.9)
-cfg.style = "gold" ns.ApplyHud() step(0.1) eq(t.health.fill.grad[1], "HORIZONTAL") near(t.health.fill.grad[2], 0.9) near(t.health.fill.grad[6], 0.63)
-set("gradient", "light") near(t.health.fill.grad[2], 0.93) set("gradient", "color") set("color2", { 0, 0, 1 }) set("blend", 1) near(t.health.fill.grad[4], 1) near(t.health.fill.grad[2], 0)
+-- pasek celu zawsze ubywa w te sama strone co gracza (od lewej), tylko rysunek jest odbity
+eq(t.health.fill.grad[1], "VERTICAL") near(t.health.fill.grad[2], 0.63) near(t.health.fill.grad[6], 0.9)
+cfg.style = "gold" ns.ApplyHud() step(0.1) eq(t.health.fill.grad[1], "HORIZONTAL") near(t.health.fill.grad[2], 0.63) near(t.health.fill.grad[6], 0.9)
+set("gradient", "light") near(t.health.fill.grad[2], 0.9) near(t.health.fill.grad[6], 0.93) set("gradient", "color") set("color2", { 0, 0, 1 }) set("blend", 1) near(t.health.fill.grad[5], 1) near(t.health.fill.grad[6], 0) near(t.health.fill.grad[8], 1)
 set("gradient", "none") eq(t.health.fill.grad, nil) near(t.health.fill.vc[1], 0.9) set("sat", 0) near(t.health.fill.vc[1], t.health.fill.vc[2]) set("sat", 1) set("bright", 1.6) eq(t.health.fill.vc[1], 1) set("bright", 1)
 look.colors.enemy[1] = 0.1 ns.ApplyHud() step(0.1) near(t.health.fill.vc[1], 0.1)
 -- pusta czesc paska zaczyna sie tam, gdzie konczy sie wypelnienie albo slad
-set("tone", 0.2) local c, f = t.health.tone.tc, t.health.fill.tc assert(t.health.tone.shown) near(c[2], f[1]) near(t.health.tone.alpha, 0.2)
-UNITS.target.hp = 20 step(0.2) assert(t.health.lights[1].shown) near(t.health.tone.tc[2], t.health.lights[1].tc[1]) set("ghost", false) step(0.2) assert(not t.health.lights[1].shown and t.health.lit == nil)
+set("tone", 0.2) local c, f = t.health.tone.tc, t.health.fill.tc assert(t.health.tone.shown) near(c[1], f[2]) near(t.health.tone.alpha, 0.2)
+UNITS.target.hp = 20 step(0.2) assert(t.health.lights[1].shown) near(t.health.tone.tc[1], t.health.lights[1].tc[2]) set("ghost", false) step(0.2) assert(not t.health.lights[1].shown and t.health.lit == nil)
 set("tone", 0) assert(not t.health.tone.shown)
 -- ramka: wlasna, wybrana, w kolorze paska; styl bez ramki jej nie zostawia
 assert(t.health.trim.tex:find("gold_r")) eq(t.health.trim.grey, nil) set("frame", "tint") eq(t.health.trim.grey, 1) near(t.health.trim.vc[1], 0.55) set("trim", 0.5) set("frame", "bar") near(t.health.trim.vc[1], 0.1) near(t.health.trim.alpha, 0.5)

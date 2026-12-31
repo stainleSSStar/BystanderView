@@ -281,8 +281,8 @@ local function layoutSide(s, dir, style, root, h, gap)
         local hh, ph, ch = h * 0.115 * look.health, h * 0.07 * look.second, h * 0.085 * look.third
         local x, y = dir * (gap + (style.deep and 98 or 90)), h * -0.12
         local air = (style.deep and h * 0.035 or 1) + look.space        -- miejsce na ramki i cienie
-        s.health:Shape(style.key, w, hh, false, flip)
-        s.power:Shape(kinds[2].key, w, ph, false, flip)
+        s.health:Shape(style.key, w, hh, false, false, flip)          -- zawsze ubywa w lewo (jak u gracza)
+        s.power:Shape(kinds[2].key, w, ph, false, false, flip)
         s.cast:Shape(kinds[3].key, w, ch, false, false, flip)
         s.health:SetPoint("TOP" .. inner, root, "CENTER", x + ax, y + ay)
         s.power:SetPoint("TOP" .. inner, root, "CENTER", x + bx, y - hh - air + by)

@@ -28,6 +28,11 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.20.7
+
+- Naprawione: paski zdrowia i energii na HUDzie zawsze ubywaja w te sama strone co u gracza (od lewej). Wczesniej pasek celu (prawa strona HUD-a) mial odbita strone wypelnienia i ubywal odwrotnie; teraz odbity jest tylko rysunek stylu, a wypelnienie rosnie od lewej tak samo jak u gracza (takze slad, swiatla i pusta czesc).
+- Naprawione: poswiata wokol paskow HUD dla nowych stylow jest miekka i idzie za konturem. Tekstury _s licza dokladna odleglosc euklidesowa od sylwetki (zamiast przyblizenia, ktore rozciagalo skosne konce w kwadrat), wiec poswiata na HUD i nameplate'ach ma ksztalt paska i ozdob przy kazdej grubosci.
+
 ## Zmiany w 1.20.6
 
 - Naprawione: poswiata przy maksymalnej grubosci (20) nie jest juz kwadratowa. Tekstury _s maja ciasna sylwetke (spread 0.16, krzywa 1.35), wiec zachowuja skosne i trojkatne konce (np. Hex, Miecz) oraz ozdoby, a rozciaganie pola poswiaty wg suwaka to 0.8 * (grubosc - 8) - przy 20 poswiata nadal idzie za ksztaltem zamiast wypelniac prostokat.
