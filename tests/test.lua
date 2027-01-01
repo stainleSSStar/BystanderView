@@ -114,9 +114,10 @@ eq(icons(p), "45438") eq(p.icons[1].time.text, "9.9") assert(p.icons[1].bdb[3] =
 log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER + ENEMY, "P1", "Mag", PLAYER + ENEMY, 12472, "Czar12472", 16, "BUFF") step(0.1) eq(icons(p), "45438,12472") step(10) eq(icons(p), "12472")
 log("SPELL_AURA_REMOVED", "P1", "Mag", PLAYER + ENEMY, "P1", "Mag", PLAYER + ENEMY, 12472, "Czar12472", 16, "BUFF") step(0.1) eq(icons(p), "")
 -- cooldowny: dopiero gdy efekt minie
+log("UNIT_DIED", nil, nil, 0, "P1", "Mag", PLAYER) -- nowa historia dla tego scenariusza
 ns.db.plates.use = true
 log("SPELL_CAST_SUCCESS", "P1", "Mag", PLAYER, "P1", "Mag", PLAYER, 45438, "Czar45438", 16) log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "P1", "Mag", PLAYER, 45438, "Czar45438", 16, "BUFF")
-step(0.1) eq(icons(p), "45438") eq(p.icons[1].time.text, "9.9") step(11) eq(icons(p), "45438") eq(p.icons[1].time.text, "4:48") ns.db.plates.use = false step(0.1) eq(icons(p), "")
+step(0.1) eq(icons(p), "45438") eq(p.icons[1].time.text, "9.9") step(11) eq(icons(p), "45438") eq(p.icons[1].time.text, "~4:48") ns.db.plates.use = false step(0.1) eq(icons(p), "")
 -- kontrola gracza na graczu najwyzej 10 s, na potworze pelny czas; zwykly cudzy debuff nie jest pokazywany
 log("SPELL_AURA_APPLIED", "P2", "Lock", PLAYER, "P1", "Mag", PLAYER, 118, "Czar118", 1, "DEBUFF") step(0.1) eq(p.icons[1].time.text, "9.9")
 log("SPELL_AURA_APPLIED", "P2", "Lock", PLAYER, "P1", "Mag", PLAYER, 7777, "Czar7777", 1, "DEBUFF") step(0.1) eq(icons(p), "118") log("SPELL_AURA_BROKEN", "P2", "Lock", PLAYER, "P1", "Mag", PLAYER, 118, "Czar118", 1, "DEBUFF") step(0.1) eq(icons(p), "")
@@ -159,8 +160,162 @@ CHANNELS.target = { name = "Kanal", from = NOW * 1000, to = NOW * 1000 + 3000 } 
 ns.db.plates.fx = false ns.ApplyPlates() step(0.1) for _, t in ipairs(bar.lights) do assert(not t.shown) end ns.db.plates.fx = true ns.ApplyPlates() UNITS.target = nil fire("PLAYER_TARGET_CHANGED")
 a:Hide() a.health.val = 20 a:Show() step(0.1) assert(not bar.lights[1].shown, "nowa postac to nie strata zycia")
 -- sprzatanie
-step(100) local left = 0 for _ in pairs(ns.auras) do left = left + 1 end eq(left, 0)
+step(400) local left = 0 for _ in pairs(ns.auras) do left = left + 1 end eq(left, 0)
 fire("PLAYER_ENTERING_WORLD") step(0.1)
+
+--== Aury nameplate: kategorie i filtry
+local ns, t = NS, NS.db.plates
+local function eq(a, b) assert(a == b, tostring(a) .. " ~= " .. tostring(b)) end
+local a = newPlate("Mag")
+UNITS.target = { guid = "E", name = "Mag", player = true, class = "MAGE", hp = 100, max = 100 }
+UNITS.party1 = { guid = "A", name = "Sojusznik", player = true }
+local function aura(id, who, dur) return { id = id, name = "Czar" .. id, icon = "s" .. id, who = who, dur = dur, ends = dur and NOW + dur } end
+AURAS.targetHELPFUL = { aura(642, "target", 12), aura(1719, "target", 12), aura(9000, "target", 20), aura(21562, "target", 1800), aura(9002, "target"), aura(139, "target", 15) }
+AURAS.targetHARMFUL = { aura(118, "party1", 7), aura(172, "party1", 18), aura(7777, "party1", 20), aura(8888, "player", 30) }
+fire("PLAYER_TARGET_CHANGED") step(0.2)
+local p = ns.plates[a]
+local function shown(id) for _, f in ipairs(p.icons) do if f.shown and f.aura.id == id then return f end end end
+assert(shown(118) and shown(642) and shown(1719) and shown(8888))
+assert(not shown(172) and not shown(7777) and not shown(9000) and not shown(139))
+t.others, t.support, t.hots, t.max, t.perRow = true, true, true, 40, 4 step(0.1)
+assert(shown(172) and shown(7777) and shown(9000) and shown(139))
+assert(not shown(21562) and not shown(9002), "dlugie i nieznane buffy ukryte")
+eq(shown(118).aura.dur, 7) eq(shown(172).aura.sourceName, "Sojusznik")
+assert(not shown(172).aura.estimated and shown(172).aura.kind == "dot")
+eq(shown(139).aura.kind, "hot")
+t.dots = false step(0.1) assert(not shown(172) and shown(7777))
+t.debuffs = false step(0.1) assert(not shown(7777) and not shown(8888) and shown(118))
+t.dots, t.debuffs = true, true
+t.mine, t.others = false, false step(0.1) assert(not shown(172) and not shown(7777) and not shown(8888) and shown(118))
+t.hideLongBuffs, t.hidePermanentBuffs = false, false step(0.1) assert(shown(21562) and shown(9002))
+step(61) assert(shown(9002), "bezterminowy buff celu nie znika po TTL")
+t.buffs = false step(0.1) assert(not shown(9002) and not shown(21562))
+AURAS.targetHELPFUL = { aura(642, "target", 12), aura(1719, "target", 12) } fire("UNIT_AURA", "target") step(0.1)
+assert(not shown(642) and not shown(1719), "glowny przelacznik buffow")
+t.buffs, t.def, t.off = true, false, false step(0.1) assert(not shown(642) and not shown(1719))
+AURAS.targetHARMFUL = { aura(118, "party1", 7) } fire("UNIT_AURA", "target") step(0.1) assert(shown(118))
+t.cc = false step(0.1) assert(not shown(118))
+
+--== Aury nameplate: wielu rzucajacych, stosy, pet i log walki
+local ns, t = NS, NS.db.plates
+local function eq(a, b) assert(a == b, tostring(a) .. " ~= " .. tostring(b)) end
+local a = newPlate("Mag")
+UNITS.target = { guid = "E", name = "Mag", player = true, class = "MAGE", hp = 100, max = 100 }
+UNITS.party1 = { guid = "A", name = "Pierwszy", player = true }
+UNITS.party2 = { guid = "B", name = "Drugi", player = true }
+UNITS.pet = { guid = "PET", name = "Zwierzak", hp = 100, max = 100 }
+UNITS.vehicle = { guid = "VEH", name = "Pojazd" }
+local function aura(id, who, stacks) return { id = id, name = "Czar" .. id, icon = "s" .. id, who = who, count = stacks, dur = 18, ends = NOW + 18 } end
+AURAS.targetHARMFUL = { aura(172, "player", 1), aura(172, "party1", 2), aura(172, "party2", 3), aura(7777, "party1"), aura(8888) }
+AURAS.targetHELPFUL = { aura(7777, "party1") }
+t.others, t.support, t.max = true, true, 40
+fire("PLAYER_TARGET_CHANGED") step(0.2)
+local p = ns.plates[a]
+local function count(id, source, kind)
+    local n, last = 0
+    for _, f in ipairs(p.icons) do if f.shown and f.aura.id == id and (not source or f.aura.source == source) and (not kind or f.aura.kind == kind) then n, last = n + 1, f.aura end end
+    return n, last
+end
+eq(count(172), 3) eq(count(7777), 2)
+local _, dot = count(172, "A") local expiry = dot.ends
+log("SPELL_AURA_APPLIED_DOSE", "A", "Pierwszy", 0x400, "E", "Mag", 0x400, 172, "Czar172", 1, "DEBUFF", 4) step(0.1)
+eq(dot.stacks, 4) eq(dot.ends, expiry)
+log("SPELL_AURA_REMOVED_DOSE", "A", "Pierwszy", 0x400, "E", "Mag", 0x400, 172, "Czar172", 1, "DEBUFF", 3) eq(dot.stacks, 3)
+log("SPELL_AURA_REMOVED", "A", "Pierwszy", 0x400, "E", "Mag", 0x400, 172, "Czar172", 1, "DEBUFF") step(0.1)
+eq(count(172), 2) eq(count(172, "ME"), 1) eq(count(172, "B"), 1)
+log("SPELL_AURA_REMOVED", "A", "Pierwszy", 0x400, "E", "Mag", 0x400, 7777, "Czar7777", 1, "DEBUFF") step(0.1)
+eq(count(7777), 1) eq(count(7777, "A", "buff"), 1)
+t.others = false step(0.1) eq(count(8888), 0) eq(count(172), 1)
+for _, source in ipairs({ "PET", "VEH" }) do log("SPELL_AURA_APPLIED", source, "Moj", 0x800, "E", "Mag", 0x400, 9999, "Czar9999", 1, "DEBUFF") end step(0.1) eq(count(9999), 2)
+t.others = true
+log("SPELL_AURA_APPLIED", "B", "Drugi", 0x400, "E", "Mag", 0x400, 99005, "Czar99005", 1, "DEBUFF")
+log("SPELL_PERIODIC_DAMAGE", "B", "Drugi", 0x400, "E", "Mag", 0x400, 99005, "Czar99005", 1, 25)
+log("SPELL_PERIODIC_DAMAGE", "B", "Drugi", 0x400, "E", "Mag", 0x400, 9006, "Czar9006", 1, 25) step(0.1)
+eq(count(99005, "B", "dot"), 1) eq(count(9006), 0)
+log("SPELL_AURA_APPLIED", "B", "Drugi", 0x400, "E", "Mag", 0x400, 9007, "Czar9007", 1, "BUFF")
+log("SPELL_PERIODIC_HEAL", "B", "Drugi", 0x400, "E", "Mag", 0x400, 9007, "Czar9007", 1, 25) step(0.1)
+eq(count(9007), 0) t.hots, t.hidePermanentBuffs = true, false step(0.1) eq(count(9007, "B", "hot"), 1)
+-- pelny odczyt celu usuwa efekty, ktorych gra juz nie raportuje
+AURAS.targetHELPFUL, AURAS.targetHARMFUL = {}, {} fire("UNIT_AURA", "target") step(0.1)
+for _, f in ipairs(p.icons) do assert(not f.shown) end
+log("SPELL_AURA_APPLIED", "A", "Pierwszy", 0x400, "E", "Mag", 0x400, 172, "Czar172", 1, "DEBUFF") step(0.1)
+local _, learned = count(172) eq(learned.dur, 18) assert(learned.estimated)
+log("UNIT_DIED", nil, nil, 0, "E", "Mag", 0x400) step(0.1) eq(count(172), 0)
+
+--== Historia cooldownow i uklad ikon
+local ns, t = NS, NS.db.plates
+local function eq(a, b) assert(a == b, tostring(a) .. " ~= " .. tostring(b)) end
+local a = newPlate("Mag") step(0.1)
+t.use, t.max, t.perRow, t.cooldownMax = true, 2, 1, 2
+local function cast(id) log("SPELL_CAST_SUCCESS", "E", "Mag", 0x400, "ME", "Ja", 0x400, id, "Czar" .. id, 1) end
+cast(45438) step(0.1)
+local p = ns.plates[a]
+local function visible(kind) local r = {} for _, f in ipairs(p.icons) do if f.shown and (not kind or f.aura.kind == kind) then r[#r + 1] = f end end return r end
+local cd = visible("use")[1] assert(cd.icon.grey and cd.time.text:sub(1, 1) == "~")
+local expiry = cd.aura.ends step(2)
+log("SPELL_AURA_APPLIED", "E", "Mag", 0x400, "E", "Mag", 0x400, 45438, "Czar45438", 1, "BUFF") step(0.1)
+eq(#visible(), 1) assert(not visible()[1].icon.grey) eq(ns.auras.E["cd:Czar45438"].ends, expiry)
+t.cooldownDuring = true step(0.1) eq(#visible(), 2)
+assert(visible("use")[1].pts[1][5] > visible("def")[1].pts[1][5])
+t.cooldownDuring = false
+log("SPELL_AURA_REMOVED", "E", "Mag", 0x400, "E", "Mag", 0x400, 45438, "Czar45438", 1, "BUFF") step(0.1)
+eq(#visible("use"), 1) eq(visible()[1].aura.ends, expiry)
+-- debuffy na nameplate nie zabieraja oddzielnego limitu historii
+for _, id in ipairs({ 118, 853, 408 }) do log("SPELL_AURA_APPLIED", "ME", "Ja", 0x400, "E", "Mag", 0x400, id, "Czar" .. id, 1, "DEBUFF") end
+cast(1953) cast(1766) cast(9999) step(0.1)
+eq(#visible(), 4) eq(#visible("use"), 2)
+assert(visible()[2].pts[1][5] > visible()[1].pts[1][5])
+assert(visible("use")[1].pts[1][5] > visible()[2].pts[1][5])
+assert(not ns.auras.E["cd:Czar9999"] and not ns.auras.E["cd:Czar853"], "CC uzyte przez ciebie nie jest historia wroga")
+t.cooldownRow = false step(0.1) eq(#visible(), 2) eq(#visible("use"), 0)
+t.cooldownRow, t.perRow = true, 2 ns.ApplyPlates() step(0.1)
+eq(visible()[1].pts[1][5], visible()[2].pts[1][5])
+assert(visible()[1].pts[1][4] < visible()[2].pts[1][4])
+-- cudzy buff na celu: cooldown nalezy do rzucajacego, nie odbiorcy
+log("SPELL_AURA_APPLIED", "HEAL", "Kaplan", 0x400, "E", "Mag", 0x400, 33206, "Czar33206", 1, "BUFF")
+assert(ns.auras.HEAL["cd:Czar33206"] and not ns.auras.E["cd:Czar33206"])
+local old = ns.auras.HEAL["cd:Czar33206"].ends step(1)
+log("SPELL_AURA_REFRESH", "HEAL", "Kaplan", 0x400, "E", "Mag", 0x400, 33206, "Czar33206", 1, "BUFF") eq(ns.auras.HEAL["cd:Czar33206"].ends, old)
+step(400) eq(#visible(), 0)
+cast(1953) step(0.1) eq(#visible("use"), 1)
+fire("PLAYER_ENTERING_WORLD") step(0.1) eq(next(ns.auras), nil)
+
+--== Opcje nowych aur i historii
+local ns, t = NS, NS.db.plates
+ns.OpenPage("plates")
+local function press(label)
+    for _, row in ipairs(ns.optionRows) do
+        if row.shown and row.item.label == label then row.item.func() return end
+    end
+    error("brak opcji: " .. label)
+end
+press("Aury: zrodla, debuffy, DoT-y, buffy  (opcje)")
+press("Pokaz wszystkie aury oprocz dlugich buffow")
+for _, key in ipairs({ "cc", "mine", "others", "debuffs", "dots", "buffs", "def", "off", "support", "hots", "hideLongBuffs", "hidePermanentBuffs" }) do assert(t[key], key) end
+assert(t.max == 24 and t.perRow == 8)
+ns.OpenPage("plateauras") press("Wroc do nameplate'ow")
+press("Historia: szare ikony i cooldowny  (opcje)")
+press("Szare ikony z szacowanym cooldownem") assert(t.use)
+ns.OpenPage("platecooldowns") press("Osobny rzad nad aktywnymi efektami") assert(not t.cooldownRow)
+ns.OpenPage("platecooldowns")
+for _, row in ipairs(ns.optionRows) do if row.shown and row.item.label == "Limit ikon historii w osobnym rzedzie" then row.item.set(100) assert(t.cooldownMax == 12) end end
+ns.options:Hide()
+
+--== Aury nameplate: focus i arena bez wybranego celu
+local ns, t = NS, NS.db.plates
+t.others, t.max = true, 40
+local a, b = newPlate("Focus"), newPlate("Arena")
+UNITS.focus = { guid = "F", name = "Focus", player = true, class = "MAGE", hp = 100, max = 100 }
+UNITS.arena1 = { guid = "AR", name = "Arena", player = true, class = "PRIEST", hp = 100, max = 100 }
+AURAS.focusHARMFUL = { { id = 172, name = "Czar172", icon = "s172", dur = 18, ends = NOW + 14 } }
+AURAS.arena1HARMFUL = { { id = 118, name = "Czar118", icon = "s118", dur = 5, ends = NOW + 5 } }
+fire("PLAYER_FOCUS_CHANGED") fire("UNIT_AURA", "arena1") step(0.2)
+local p, q = ns.plates[a], ns.plates[b]
+assert(p.guid == "F" and q.guid == "AR" and not UNITS.target)
+assert(p.icons[1].shown and p.icons[1].aura.kind == "dot" and not p.icons[1].aura.mine)
+assert(q.icons[1].shown and q.icons[1].aura.dur == 5 and not q.icons[1].aura.estimated)
+AURAS.focusHARMFUL = {} fire("UNIT_AURA", "focus") step(0.1) assert(not p.icons[1].shown and q.icons[1].shown)
+fire("PLAYER_ENTERING_WORLD") step(0.1) assert(q.icons[1].shown, "odczyt aur po zmianie swiata")
 
 --== Paski akcji
 -- przed: BINDS.ACTIONBUTTON1 = { "1", "F1" } BINDS.ACTIONBUTTON2 = { "2" } for i = 1, 24 do ACTIONS[i] = true end for i = 25, 144 do ACTIONS[i] = i % 3 == 0 end

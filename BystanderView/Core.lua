@@ -23,6 +23,9 @@ ns.defaults = {
         on = true, style = "soft", width = 130, height = 14, scale = 1, percent = true, level = true,
         cast = true, classColor = true, threat = true, friendly = false,
         off = true, def = true, cc = true, mine = true, use = false, icon = 24, max = 6, shadow = 0.8, fx = true,
+        others = false, debuffs = true, dots = true, buffs = true, support = false, hots = false,
+        hideLongBuffs = true, longBuffTime = 300, hidePermanentBuffs = true, perRow = 6,
+        cooldownRow = true, cooldownMax = 4, cooldownDuring = false,
     },
     bars = {
         on = true, skin = true, range = true, empty = false, hotkeys = true, names = true,

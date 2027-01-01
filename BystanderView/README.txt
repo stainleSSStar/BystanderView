@@ -1,4 +1,4 @@
-BystanderView 1.21.1 - WoW 3.3.5a
+BystanderView 1.22.0 - WoW 3.3.5a
 
 PRISM WINDOW THEMES
 Pryzmat: Aurora, Pryzmat: Orbity, Pryzmat: Fala: three matching rounded themes
@@ -61,8 +61,36 @@ Po aktualizacji skopiuj caly folder razem z media i uruchom klienta od nowa.
 Nameplate'y wrogow wlacza klawisz V, sojusznikow Shift+V.
 Ikony nad nameplate'em pokazuja uzyte umiejetnosci i pozostaly czas:
   niebieska ramka  defensywne       czerwona  ofensywne
-  fioletowa        kontrola         zolta     twoje debuffy
-  szara            cooldown gracza (trinket, kick, blink; domyslnie wylaczone)
+  fioletowa        kontrola         zolta     debuffy
+  pomaranczowa     DoT-y            zielona   HoT-y
+  turkusowa        pozostale buffy  szara     szacowany cooldown gracza
+
+/bview -> Nameplate'y -> Aury: zrodla, debuffy, DoT-y, buffy:
+przycisk "Pokaz wszystkie aury oprocz dlugich buffow" wlacza efekty od ciebie
+i innych postaci, buffy oraz leczenie w czasie; ustawia limit 24 ikon, po 8
+w rzedzie. Kazda kategorie mozna pozniej wylaczyc oddzielnie. CC ma osobny
+przelacznik niezalezny od filtrow zrodla i zwyklych debuffow. Buffy maja glowny
+przelacznik oraz osobne opcje ofensywnych, defensywnych, pozostalych i HoT-ow.
+Domyslnie zachowane sa poprzednie kategorie; nowe efekty wlaczasz w panelu.
+
+Filtr dlugich buffow (domyslnie od 300 sekund) chowa np. Fortitude. Osobno
+mozna ukryc buffy bez znanego czasu. Te dwa filtry dotycza pozostalych buffow
+i HoT-ow; wazne defensywne i ofensywne umiejetnosci sa wyjatkiem.
+Ten sam debuff od dwoch rzucajacych ma dwie niezalezne ikony i liczniki stosow.
+DoT-y i HoT-y rozpoznajemy po nazwach znanych czarow i obserwowanych tickach;
+efekt bez rozpoznanego ticka moze byc najpierw zwyklym debuffem lub buffem.
+
+/bview -> Nameplate'y -> Historia: szare ikony i cooldowny:
+wlacz "Szare ikony z szacowanym cooldownem". Odbarwiona ikona i znak ~ przed
+czasem oznaczaja przewidywany czas do ponownego uzycia znanego czaru gracza
+(np. trinket, kick, blink, Ice Block). Licznik zaczyna sie przy uzyciu,
+a nie dopiero po wygasnieciu efektu. Domyslnie szara ikona jest schowana,
+gdy odpowiadajacy jej efekt jeszcze trwa; mozna pokazac oba jednoczesnie.
+Historia ma opcjonalny oddzielny rzad nad aktywnymi efektami i limit 1-12.
+Bez tego rzedu dzieli z nimi wspolny limit. Talenty, glify, resety i zmiany
+serwera moga zmieniac prawdziwy cooldown; dodatek nie odczytuje go od wroga.
+Gdy buff rzucil inny gracz, cooldown przypisany jest do niego, nie do odbiorcy.
+Historia nie jest pelnym archiwum: po uplywie przewidywanego cooldownu znika.
 
 Ikona ciemnieje od gory, gdy czas sie konczy, a w ostatnich 3 sekundach miga.
 Styl wybiera sie na stronie "Style nameplate'ow" (185 do wyboru).
@@ -70,8 +98,12 @@ Styl wybiera sie na stronie "Style nameplate'ow" (185 do wyboru).
 Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - graczy dodatek rozpoznaje po nazwie, a potwory o tej samej nazwie dopiero,
   gdy wezmiesz je na cel albo najedziesz na nie mysza,
-- czasy sa liczone z dziennika walki i listy czasow. Dokladne sa dla celu,
-  focusa i jednostki pod mysza,
+- pelne listy dostepnych aur sa odczytywane dla celu, focusa, jednostki pod
+  mysza i jednostek areny. Dokladne czasy sa dostepne tylko, gdy poda je gra;
+  w pozostalych przypadkach zostaje szacunek albo ikona bez czasu,
+- pozostale nameplate'y pokazuja aury zaobserwowane w dzienniku walki;
+  niezidentyfikowanej jednostki ani brakujacego zdarzenia nie mozna odtworzyc,
+- aury z loga bez znanego czasu sa usuwane po 60 s bez odswiezenia,
 - umiejetnosc uzyta poza zasiegiem dziennika walki sie nie pojawi.
 
 KTO MNIE ATAKUJE

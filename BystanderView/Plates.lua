@@ -9,23 +9,21 @@
 local ADDON, ns = ...
 
 local GetTime, pairs, ipairs, wipe, select, max, floor = GetTime, pairs, ipairs, wipe, select, math.max, math.floor
-local UnitGUID, UnitName, UnitExists, UnitAura, UnitIsPlayer = UnitGUID, UnitName, UnitExists, UnitAura, UnitIsPlayer
+local UnitGUID, UnitName, UnitExists, UnitIsPlayer = UnitGUID, UnitName, UnitExists, UnitIsPlayer
 local band = bit.band
 
 local PLAYER, HOSTILE = 0x400, 0x40        -- flagi combat loga
-local PVP_CC = 10                           -- kontrola na graczu trwa najwyzej tyle
-local FORGET = 60                           -- umiejetnosc bez znanego czasu znika najpozniej po minucie
 local SYNC = { "target", "focus", "mouseover", "arena1", "arena2", "arena3", "arena4", "arena5" }
 local COLORS = {
     off = { 1, 0.15, 0.1 }, def = { 0.2, 0.6, 1 }, cc = { 0.75, 0.3, 1 }, mine = { 0.9, 0.8, 0.2 }, use = { 0.5, 0.5, 0.5 },
+    debuff = { 1, 0.8, 0.2 }, dot = { 1, 0.45, 0.12 }, buff = { 0.2, 0.9, 0.85 }, hot = { 0.3, 1, 0.4 },
 }
-local ORDER = { cc = 1, def = 2, off = 3, mine = 4, use = 5 }
+local ORDER = { cc = 1, def = 2, off = 3, mine = 4, debuff = 5, dot = 6, hot = 7, buff = 8, use = 9 }
 
-local cfg, look, me
+local cfg, look
 local plates, count = {}, 0                 -- wszystkie znane nameplate'y
-local spells = {}                           -- nazwa w jezyku klienta -> { kind, dur, cd, icon }
-local learned = {}                          -- id wlasnego debuffa -> czas trwania zmierzony w grze
-local active = {}                           -- guid -> { klucz -> aura }
+local tracker = ns.PlateAuras
+local active = tracker.active
 local casts = {}                            -- guid -> { name, icon, from, to }
 local guidOf, classOf = {}, {}              -- nazwa gracza -> guid, guid -> klasa
 local bossOf = {}                           -- nazwa potwora -> ostatni guid
@@ -33,37 +31,11 @@ local bossOf = {}                           -- nazwa potwora -> ostatni guid
 ---------------------------------------------------------------------------
 -- Umiejetnosci
 ---------------------------------------------------------------------------
-local function put(guid, key, kind, icon, dur, ends, stacks)
-    local list = active[guid]
-    if not list then
-        list = {}
-        active[guid] = list
-    end
-    local a = list[key]
-    if not a then
-        a = {}
-        list[key] = a
-    end
-    a.kind, a.icon, a.dur, a.ends, a.stacks = kind, icon, dur, ends, stacks
-    a.limit = ends or GetTime() + FORGET
-end
-
-local function drop(guid, key)
-    local list = active[guid]
-    if list then list[key] = nil end
-end
-
 local function forget(guid)
     active[guid], casts[guid] = nil, nil
 end
 
-local function mineSrc(src)
-    if src == me then return true end
-    return src == UnitGUID("pet") or src == UnitGUID("vehicle")   -- aury peta i pojazdu tez sa twoje
-end
-
 -- Dokladne dane jednostki zastepuja to, co wyliczyl combat log.
-local seen = {}
 local function sync(unit)
     local guid = UnitExists(unit) and UnitGUID(unit)
     if not guid then return end
@@ -71,40 +43,7 @@ local function sync(unit)
         local _, class = UnitClass(unit)
         classOf[guid], guidOf[UnitName(unit)] = class, guid
     end
-    local list = active[guid]
-    wipe(seen)
-    for pass = 1, 2 do
-        local filter = pass == 1 and "HELPFUL" or "HARMFUL"
-        for i = 1, 40 do
-            local name, _, icon, stacks, _, dur, ends, who, _, _, id = UnitAura(unit, i, filter)
-            if not name then break end
-            local s = spells[name]
-            local mine = pass == 2 and (who == "player" or who == "pet" or who == "vehicle")
-            if s and s.kind ~= "use" or mine then
-                if dur and dur > 0 then
-                    if mine and id then learned[id] = dur end
-                else
-                    dur, ends = nil, nil
-                    local old = list and list[name]         -- gra nie podala czasu: zostaje wyliczony
-                    if old then dur, ends = old.dur, old.ends end
-                end
-                put(guid, name, s and s.kind ~= "use" and s.kind or "mine", icon, dur, ends, stacks)
-                seen[name] = true
-            end
-        end
-    end
-    list = active[guid]
-    if list then
-        for key, a in pairs(list) do
-            if a.kind ~= "use" and not seen[key] then list[key] = nil end
-        end
-    end
-end
-
-local function lengthOf(s, id, kind, onPlayer, fromPlayer)
-    local dur = ns.durations[id] or s and s.dur or 0
-    if kind == "cc" and onPlayer and fromPlayer and dur > PVP_CC then dur = PVP_CC end
-    return dur > 0 and dur or nil
+    tracker.Sync(unit)
 end
 
 local function remember(guid, name, flags)
@@ -122,47 +61,33 @@ end
 
 local LOG = {}
 
-function LOG.SPELL_AURA_APPLIED(src, _, sflags, dst, _, dflags, id, name, _, auraType, stacks)
-    local s = spells[name]
-    local now = GetTime()
-    if s and s.kind ~= "use" then
-        local dur = lengthOf(s, id, s.kind, band(dflags, PLAYER) > 0, band(sflags, PLAYER) > 0)
-        put(dst, name, s.kind, s.icon, dur, dur and now + dur, stacks)
-    elseif mineSrc(src) and auraType == "DEBUFF" then
-        local dur = learned[id]
-        put(dst, name, "mine", ns.SpellIcon(select(3, GetSpellInfo(id)), id), dur, dur and now + dur, stacks)
-    end
+function LOG.SPELL_AURA_APPLIED(src, sname, sflags, dst, _, dflags, id, name, _, auraType, stacks)
+    tracker.Apply(src, sname, sflags, dst, dflags, id, name, auraType, stacks)
 end
 LOG.SPELL_AURA_REFRESH = LOG.SPELL_AURA_APPLIED
-LOG.SPELL_AURA_APPLIED_DOSE = LOG.SPELL_AURA_APPLIED
-
-function LOG.SPELL_AURA_REMOVED_DOSE(_, _, _, dst, _, _, _, name, _, _, amount)
-    local list = active[dst]
-    local a = list and list[name]
-    if a and a.kind ~= "use" then
-        amount = tonumber(amount)
-        if amount and amount > 0 then a.stacks = amount > 1 and amount or nil
-        elseif a.stacks then a.stacks = a.stacks > 2 and a.stacks - 1 or nil end
+function LOG.SPELL_AURA_APPLIED_DOSE(src, sname, sflags, dst, dname, dflags, id, name, school, auraType, stacks)
+    if not tracker.Stacks(src, dst, name, auraType, stacks) then
+        LOG.SPELL_AURA_APPLIED(src, sname, sflags, dst, dname, dflags, id, name, school, auraType, stacks)
     end
 end
 
-function LOG.SPELL_AURA_REMOVED(src, _, _, dst, _, _, _, name)
-    local list = active[dst]
-    local a = list and list[name]
-    if a and a.kind ~= "use" and (a.kind ~= "mine" or mineSrc(src)) then list[name] = nil end
+function LOG.SPELL_AURA_REMOVED_DOSE(src, _, _, dst, _, _, _, name, _, auraType, amount)
+    tracker.Stacks(src, dst, name, auraType, amount)
+end
+
+function LOG.SPELL_AURA_REMOVED(src, _, _, dst, _, _, _, name, _, auraType)
+    tracker.Remove(src, dst, name, auraType)
 end
 
 local function broken(src, dst, name)
-    local list = active[dst]
-    local a = list and list[name]
-    if a and a.kind ~= "use" and (a.kind ~= "mine" or mineSrc(src)) then list[name] = nil end
+    tracker.Remove(src, dst, name, "DEBUFF", true)
 end
 LOG.SPELL_AURA_BROKEN = function(src, _, _, dst, _, _, _, name) broken(src, dst, name) end
 LOG.SPELL_AURA_BROKEN_SPELL = LOG.SPELL_AURA_BROKEN
 
 function LOG.SPELL_CAST_START(src, _, _, _, _, _, id, name)
     local _, _, icon, _, _, _, length = GetSpellInfo(id)
-    if not length or length <= 0 or src == me then return end
+    if not src or not length or length <= 0 or src == UnitGUID("player") then return end
     local now = GetTime()
     casts[src] = { name = name, icon = ns.SpellIcon(icon, id, name), from = now, to = now + length / 1000 }
 end
@@ -170,14 +95,14 @@ end
 function LOG.SPELL_CAST_FAILED(src) casts[src] = nil end      -- przerwany/nieudany cast gasi pasek od razu
 LOG.SPELL_CAST_STOP = LOG.SPELL_CAST_FAILED
 
-function LOG.SPELL_CAST_SUCCESS(src, _, sflags, _, _, _, _, name)
+function LOG.SPELL_CAST_SUCCESS(src, _, sflags, _, _, _, id, name)
     casts[src] = nil
-    local s = spells[name]
-    if s and s.cd > 0 and band(sflags, PLAYER) > 0 then
-        put(src, "cd:" .. name, "use", s.icon, s.cd, GetTime() + s.cd)
-        active[src]["cd:" .. name].base = name
-    end
+    tracker.Cast(src, sflags, id, name, true)
 end
+
+function LOG.SPELL_PERIODIC_DAMAGE(src, _, _, dst, _, _, id, name) tracker.Periodic(src, dst, id, name, "dot") end
+LOG.SPELL_PERIODIC_MISSED = LOG.SPELL_PERIODIC_DAMAGE
+function LOG.SPELL_PERIODIC_HEAL(src, _, _, dst, _, _, id, name) tracker.Periodic(src, dst, id, name, "hot") end
 
 function LOG.SPELL_INTERRUPT(_, _, _, dst) casts[dst] = nil end
 function LOG.UNIT_DIED(_, _, _, dst) forget(dst) end
@@ -445,7 +370,7 @@ end
 ---------------------------------------------------------------------------
 -- Ikony
 ---------------------------------------------------------------------------
-local sorted = {}
+local sorted, history = {}, {}
 local function before(a, b)
     if ORDER[a.kind] ~= ORDER[b.kind] then return ORDER[a.kind] < ORDER[b.kind] end
     if a.limit ~= b.limit then return a.limit < b.limit end
@@ -454,32 +379,41 @@ end
 
 local function drawIcons(p, now)
     wipe(sorted)
+    wipe(history)
     local list = p.fakes or p.guid and active[p.guid]
     if list and (cfg.friendly or not p.friend) then
         for key, a in pairs(list) do
-            if a.limit <= now then
+            if tracker.Expired(p.guid, a, now) then
                 list[key] = nil
-            elseif cfg[a.kind] and not (a.base and list[a.base]) then    -- cooldown dopiero, gdy efekt minie
-                sorted[#sorted + 1] = a
+            elseif tracker.Visible(a, cfg, p.guid) then
+                local into = cfg.cooldownRow and a.kind == "use" and history or sorted
+                into[#into + 1] = a
             end
         end
         table.sort(sorted, before)
+        table.sort(history, before)
     end
-    local n = math.min(#sorted, cfg.max)
+    local effects = math.min(#sorted, floor(ns.Clamp(cfg.max, 1, 40)))
+    local cooldowns = math.min(#history, floor(ns.Clamp(cfg.cooldownMax, 1, 12)))
+    local columns = floor(ns.Clamp(cfg.perRow, 1, 12))
+    local effectRows = math.ceil(effects / columns)
+    local n = effects + cooldowns
     for i = 1, n do
-        local a, f = sorted[i], p.icons[i]
+        local a, f = i <= effects and sorted[i] or history[i - effects], p.icons[i]
         if not f then
             f = newIcon(p)
             p.icons[i] = f
             sizeIcon(f)
         end
+        f.aura = a
         ns.SetIcon(f.icon, a.icon)
         local c = COLORS[a.kind]
         f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
         local shade = a.kind == "use" and 0.5 or 1
+        f.icon:SetDesaturated(a.kind == "use")
         f.icon:SetVertexColor(shade, shade, shade)
         local left = a.ends and a.ends - now
-        f.time:SetText(left and ns.Time(max(0, left)) or "")
+        f.time:SetText(left and (a.kind == "use" and "~" or "") .. ns.Time(max(0, left)) or "")
         local ending = left and left < 3
         if ending then f.time:SetTextColor(1, 0.3, 0.2) else f.time:SetTextColor(1, 1, 1) end
         f:SetAlpha(ending and cfg.fx and 0.75 + 0.25 * math.sin(now * 9) or 1)
@@ -494,12 +428,18 @@ local function drawIcons(p, now)
         f:Show()
     end
     for i = n + 1, #p.icons do p.icons[i]:Hide() end
-    if p.layout ~= n then
-        p.layout = n
+    local layout = effects .. ":" .. cooldowns .. ":" .. columns
+    if p.layout ~= layout then
+        p.layout = layout
         for i = 1, n do
             local f = p.icons[i]
+            local isHistory = i > effects
+            local index = isHistory and i - effects - 1 or i - 1
+            local row = floor(index / columns)
+            local rowCount = math.min(columns, (isHistory and cooldowns or effects) - row * columns)
             f:ClearAllPoints()
-            f:SetPoint("BOTTOM", p, "TOP", (i - (n + 1) / 2) * (cfg.icon + look.iconGap), p.top)
+            f:SetPoint("BOTTOM", p, "TOP", (index % columns - (rowCount - 1) / 2) * (cfg.icon + look.iconGap),
+                p.top + (row + (isHistory and effectRows or 0)) * (cfg.icon + max(8, look.iconGap, floor(cfg.icon * 0.23) + 1)))
         end
     end
 end
@@ -780,7 +720,7 @@ local function onUpdate(_, elapsed)
         clean = 0
         for guid, list in pairs(active) do
             for key, a in pairs(list) do
-                if a.limit <= now then list[key] = nil end
+                if tracker.Expired(guid, a, now) then list[key] = nil end
             end
             if not next(list) then active[guid] = nil end
         end
@@ -855,13 +795,15 @@ function ns.ApplyPlates()
     if samples[1] and samples[1]:IsShown() then ns.ShowSamples(samples[1]:GetParent()) end
 end
 
+function ns.RefreshPlateAuras()
+    if not ns.plates then return end
+    for _, unit in ipairs(SYNC) do sync(unit) end
+end
+
 function ns.InitPlates()
-    cfg, me = ns.db.plates, UnitGUID("player")
+    cfg = ns.db.plates
     look = cfg.look
-    for _, s in ipairs(ns.spells) do
-        local name, _, icon = GetSpellInfo(s[1])
-        if name then spells[name] = { kind = s[2], dur = s[3], cd = s[4], icon = ns.SpellIcon(icon, s[1]) } end
-    end
+    tracker.Init()
     ns.plates, ns.auras, ns.samples = plates, active, samples
     ns.On("COMBAT_LOG_EVENT_UNFILTERED", onLog)
     ns.On("PLAYER_TARGET_CHANGED", function() sync("target") end)
@@ -873,13 +815,13 @@ function ns.InitPlates()
         end
     end)
     ns.On("PLAYER_ENTERING_WORLD", function()
-        me = UnitGUID("player")
-        wipe(active)
+        tracker.Reset()
         wipe(casts)
         wipe(guidOf)
         wipe(bossOf)
         wipe(classOf)
         for _, p in pairs(plates) do p.guid, p.isPlayer = nil, nil end
+        ns.RefreshPlateAuras()
     end)
     local f = CreateFrame("Frame")          -- bez rodzica: dziala tez przy ukrytym interfejsie
     f:SetScript("OnUpdate", onUpdate)

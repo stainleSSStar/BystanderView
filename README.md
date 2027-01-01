@@ -36,6 +36,16 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Zmiany w 1.22.0
+
+- **Aury wszystkich postaci nad nameplate'ami:** osobne filtry wlasnych i cudzych debuffow, DoT-ow, CC, buffow defensywnych i ofensywnych, pozostalych buffow oraz HoT-ow. Przycisk `/bview -> Nameplate'y -> Aury -> Pokaz wszystkie aury oprocz dlugich buffow` wlacza rozszerzony widok. Poprzednie ustawienia sa zachowane do wlaczenia nowych opcji.
+- **Mniej zbednych buffow:** prog dlugiego buffa (domyslnie 300 s, np. Fortitude) i osobny filtr buffow bez znanego czasu. Wazne defensywne i ofensywne efekty omijaja te dwa filtry. Ten sam debuff od roznych rzucajacych ma niezalezne ikony, stosy i usuwanie.
+- **Historia cooldownow:** `/bview -> Nameplate'y -> Historia` wlacza odbarwione ikony z `~` przed przewidywanym czasem. Osobny limit i opcjonalny rzad nad aktywnymi efektami; mozliwosc pokazywania cooldownu rowniez podczas dzialania efektu. Cooldown liczy sie od uzycia i nalezy do rzucajacego. Obsluguje czary graczy ze znanym bazowym cooldownem; talenty, glify i resety moga zmienic prawdziwy czas.
+- **Wiecej miejsca:** do 40 aktywnych efektow, do 12 ikon w rzedzie i do 12 ikon oddzielnej historii. CC i wazne buffy maja pierwszenstwo.
+- **Ograniczenia klienta 3.3.5a:** cel, focus, jednostka pod mysza i arena dostarczaja listy aur przez UnitAura. Na pozostalych nameplate'ach widac tylko efekty z logu walki, jezeli mozna rozpoznac jednostke. Nieznany czas nie jest zmyslany; czasy z loga i historia cooldownow sa szacowane. Nierozpoznany jeszcze DoT/HoT moze poczatkowo miec kategorie zwyklego debuffa/buffa.
+
+Zmiany sprawdzane poza gra na atrapie API 3.3.5a / Lua 5.1; wymagaja sprawdzenia w kliencie gry.
+
 ## Zmiany w 1.21.0
 
 - Piec nowych zestawow inspirowanych Neon: Pryzmat: **Pryzmat: Aurora**, **Orbity**, **Fala**, **Lotos** i **Perly**. Kazdy ma wlasne ozdoby z lagodnych krzywych, ciagle przejscia teczowego swiatla, zaokraglone konce paskow i miekkie narozniki czatu.

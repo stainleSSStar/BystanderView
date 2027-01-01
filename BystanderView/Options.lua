@@ -403,14 +403,59 @@ function build.plates()
         check(t, "threat", "Poswiata zagrozenia (aggro)", go),
         check(t, "cast", "Pasek rzucania", go),
         head("Umiejetnosci nad nameplate'em"),
-        check(t, "def", "Defensywne (niebieska ramka)", go),
-        check(t, "off", "Ofensywne (czerwona ramka)", go),
-        check(t, "cc", "Kontrola: stuny, feary, owce (fioletowa)", go),
-        check(t, "mine", "Twoje debuffy (zolta)", go),
-        check(t, "use", "Cooldowny graczy: trinket, kick, blink (szara)", go),
+        button("Aury: zrodla, debuffy, DoT-y, buffy  (opcje)", function() ns.OpenPage("plateauras") end),
+        button("Historia: szare ikony i cooldowny  (opcje)", function() ns.OpenPage("platecooldowns") end),
         check(t, "friendly", "Takze nad sojusznikami", go),
         number(t, "icon", "Wielkosc ikon", 12, 48, 2, go),
-        number(t, "max", "Najwiecej ikon", 1, 12, 1, go),
+        number(t, "max", "Limit aktywnych efektow", 1, 40, 1, go),
+        number(t, "perRow", "Ikon w jednym rzedzie", 1, 12, 1, go),
+    }
+end
+
+function build.plateauras()
+    local t = ns.db.plates
+    local function go() ns.RefreshPlateAuras() ns.ApplyPlates() end
+    return {
+        button("Wroc do nameplate'ow", function() ns.OpenPage("plates") end),
+        button("Pokaz wszystkie aury oprocz dlugich buffow", function()
+            for _, key in ipairs({ "cc", "mine", "others", "debuffs", "dots", "buffs", "def", "off", "support", "hots", "hideLongBuffs", "hidePermanentBuffs" }) do t[key] = true end
+            t.max, t.perRow = 24, 8
+            go()
+        end),
+        head("Kontrola i szkodliwe efekty"),
+        check(t, "cc", "Stuny, feary, owce itd. od kazdego (fiolet)", go),
+        check(t, "mine", "Debuffy od ciebie, peta i pojazdu", go),
+        check(t, "others", "Debuffy od pozostalych postaci", go),
+        check(t, "debuffs", "Zwykle debuffy (zolte)", go),
+        check(t, "dots", "Obrazenia w czasie: DoT-y (pomaranczowe)", go),
+        head("Efekty wspomagajace przeciwnika"),
+        check(t, "buffs", "Pokazuj buffy (glowny przelacznik)", go),
+        check(t, "def", "Umiejetnosci defensywne (niebieskie)", go),
+        check(t, "off", "Umiejetnosci ofensywne (czerwone)", go),
+        check(t, "support", "Pozostale buffy wspomagajace (turkus)", go),
+        check(t, "hots", "Leczenie w czasie: HoT-y (zielone)", go),
+        head("Filtr pozostalych buffow i HoT-ow"),
+        check(t, "hideLongBuffs", "Ukryj dlugie buffy, np. Fortitude", go),
+        number(t, "longBuffTime", "Dlugie = czas od tylu sekund", 30, 3600, 30, go),
+        check(t, "hidePermanentBuffs", "Ukryj buffy bez znanego czasu", go),
+        note("CC ma osobny przelacznik. Defensywne i ofensywne omijaja filtr czasu."),
+        note("Pelny odczyt: cel, focus, pod mysza, arena. Reszta: log walki."),
+    }
+end
+
+function build.platecooldowns()
+    local t, go = ns.db.plates, ns.ApplyPlates
+    return {
+        button("Wroc do nameplate'ow", function() ns.OpenPage("plates") end),
+        head("Historia uzytych umiejetnosci"),
+        check(t, "use", "Szare ikony z szacowanym cooldownem", go),
+        check(t, "cooldownRow", "Osobny rzad nad aktywnymi efektami", go),
+        number(t, "cooldownMax", "Limit ikon historii w osobnym rzedzie", 1, 12, 1, go),
+        check(t, "cooldownDuring", "Pokaz cooldown takze, gdy efekt trwa", go),
+        note("Szara ikona i ~ przed czasem oznaczaja przewidywany cooldown."),
+        note("Liczymy od uzycia, nie od znikniecia buffa. Tylko znane czary graczy."),
+        note("Talenty, glify i resety moga zmienic prawdziwy czas odnowienia."),
+        note("Bez osobnego rzedu historia dzieli limit ikon z aktywnymi efektami."),
     }
 end
 
@@ -1002,7 +1047,7 @@ local function drawTiles()
     win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
 end
 
-local ABOUT = { attack = "plates", style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
+local ABOUT = { attack = "plates", style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", plateauras = "plates", platecooldowns = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
     if what and not ns[what] then
@@ -1046,7 +1091,7 @@ end
 
 function draw()
     for _, t in ipairs(tabs) do
-        ns.Metal.Lit(t, t.key == page)
+        ns.Metal.Lit(t, t.key == page or t.key == "plates" and (page == "plateauras" or page == "platecooldowns"))
     end
     drawChips()
     local list = build[page] and build[page]() or {}
