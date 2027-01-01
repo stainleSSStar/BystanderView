@@ -154,42 +154,12 @@ function ns.FoeGlow()
     return c[1], c[2], c[3], cfg.anim and 0.55 + 0.45 * beat(GetTime()) or 1
 end
 
--- Miekka poswiata wokol nameplate'a: wystaje o tyle pikseli, ile ustawi gracz, i lezy pod calym paskiem.
-function ns.NewFoeAura(p)
-    local f = CreateFrame("Frame", nil, p)
-    f:SetFrameLevel(p:GetFrameLevel())                      -- pod paskiem, ktory jest o poziom wyzej
-    f:Hide()
-    return f
-end
-
-function ns.ShapeFoeAura(f, bar, height)
-    local c, size = cfg.glowColor, cfg.glowSize
-    local under = min(3, height * 0.25)                     -- wchodzi pod pasek, zeby przy ozdobnych ksztaltach nie bylo szpary
-    local style = bar.style
-    -- Style z ozdobami (trim) rysuja sie na pudelku wiekszym od samego paska o bar.px/bar.py.
-    -- Ramka aura jak w main musi objac CALY rysunek stylu, inaczej przecinalaby ozdoby i zostawiala szpare.
-    local px = style and style.trim and (bar.px or 0) or 0
-    local py = style and style.trim and (bar.py or 0) or 0
-    f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", bar, "TOPLEFT", -size - px, size + py)
-    f:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", size + px, -size - py)
-    f:SetBackdrop({ edgeFile = ns.MEDIA .. "aura", edgeSize = size + under })
-    f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-end
-
-function ns.ShowFoeAura(f, on, style)
-    -- Style z ozdobami (trim) swieca wlasna poswiata _s idaca za ksztaltem paska i ozdob.
-    -- Ramka aura jest tylko dla zwyklych paskow (jak w main) - na trojkatnych koncach i ozdobach
-    -- zostawialaby kwadratowy obrys z odstepem od stylu.
-    if on and cfg.glow and not (style and style.trim) then f:Show() else f:Hide() end
-end
-
 -- Poswiata samego paska na nameplacie. Przy wlaczonej poswiacie wokol bierze jej kolor: ma ksztalt stylu,
 -- a czarny cien pod paskiem przygaszalby wybrany kolor.
 function ns.PlateGlow()
     if not cfg.glow then return ns.FoeGlow() end
     local c = cfg.glowColor
-    return c[1], c[2], c[3], auraPower(GetTime())
+    return c[1], c[2], c[3], auraPower(GetTime()), cfg.glowSize
 end
 
 -- Kolor nazwy atakujacego: rozjasniony kolor tego, co go zaznacza.
@@ -250,10 +220,6 @@ function ns.NewFoeBadge(parent)
     t.ping:SetPoint("CENTER", t, "CENTER")
     t.ping:Hide()
     return t
-end
-
-function ns.AnimateFoeAura(f, now)
-    if f:IsShown() then f:SetAlpha(auraPower(now)) end
 end
 
 -- Czy ramka tej jednostki ma sie swiecic. Cel celu swieci takze wtedy, gdy to ty, a cel cie bije.

@@ -44,6 +44,10 @@ Styl wybiera sie z podgladu na stronie "Style HUD-a" (372 do wyboru).
 Przycisk "Pokaz" nad stylami wybiera tylko kule, zlote, stalowe, cyberpunk itd.
 
 NAMEPLATE'Y
+Poswiata HUD-a i nameplate'ow jest liczona z konturu stylu i ozdob.
+Suwak grubosci na stronie "Kto atakuje" zmienia tylko poswiate atakujacych.
+Po aktualizacji skopiuj caly folder razem z media i uruchom klienta od nowa.
+
 Nameplate'y wrogow wlacza klawisz V, sojusznikow Shift+V.
 Ikony nad nameplate'em pokazuja uzyte umiejetnosci i pozostaly czas:
   niebieska ramka  defensywne       czerwona  ofensywne

@@ -1,12 +1,8 @@
-"""Rysuje tekstury poswiaty _s dla stylow z ozdobami (trim = true) tak jak w main/build_deep.py:
+"""Buduje atlasy osmiu grubosci poswiaty bez skalowania sylwetki.
 
-    alpha = clip(1 - odleglosc_od_ksztaltu / spread) ** 2.2
-
-Sylwetka to zlozenie prawdziwego rysunku stylu (_b, _f, _r), wiec poswiata (HUD, nameplate,
-cel, ranga) idzie za ksztaltem paska i jego ozdob zamiast kwadratowego wypelnienia.
-
-    pip install pillow numpy
-    python tools/build_glow.py [klucz ...]
+Kazda komorka zawiera ten sam rysunek i zapas przezroczystego miejsca.
+Odleglosci sa liczone w jednostkach ekranu, z proporcjami warstw dodatku.
+Pillow i numpy; python tools/build_glow.py [klucz ...].
 """
 from concurrent.futures import ProcessPoolExecutor
 import re
@@ -19,71 +15,86 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 ADDON = ROOT / "BystanderView"
 OUT = ADDON / "media"
+RADII = (0.5, 1, 2, 4, 8, 12, 20, 32)
+PADDING = 34
+SCALE = 2
+TILES = {"bar": (128, 64), "side": (64, 128), "orb": (128, 128)}
 
 
-def trim_keys():
-    keys = []
-    for m in re.finditer(r'key = "(\w+)",\s+name = "[^"]+",\s+([^\n]+)', (ADDON / "Shapes.lua").read_text(encoding="utf-8")):
-        key, rest = m.group(1), m.group(2)
-        if "trim = true" in rest and key not in keys:
-            keys.append(key)
-    return keys
+def styles():
+    result = {}
+    for key, kind, rest in re.findall(r'key = "(\w+)",\s+name = "[^"]+",\s+kind = "(\w+)"([^\n]*)',
+                                     (ADDON / "Shapes.lua").read_text(encoding="utf-8")):
+        ratio = re.search(r"ratio = ([\d.]+)", rest)
+        result[key] = (kind, "deep = true" in rest, float(ratio.group(1)) if ratio else 0.5)
+    return result
 
 
-def alpha_of(path, size):
-    im = Image.open(path).convert("RGBA")
-    if im.size != size:
-        im = im.resize(size, Image.LANCZOS)
-    return np.asarray(im).astype(np.float32)[..., 3] / 255.0
+def geometry(kind, deep, ratio):
+    width, height = (120, 12) if kind == "bar" else (104, 104) if kind == "orb" else (208 * ratio, 208)
+    if deep:
+        width *= 256 / 208
+        height *= 2 if kind == "bar" else 256 / 208
+    return width, height
 
 
-def shift(mask, dy, dx):
-    out = np.zeros_like(mask)
-    ys, xs = slice(max(dy, 0), mask.shape[0] + min(dy, 0)), slice(max(dx, 0), mask.shape[1] + min(dx, 0))
-    yd, xd = slice(max(-dy, 0), mask.shape[0] + min(-dy, 0)), slice(max(-dx, 0), mask.shape[1] + min(-dx, 0))
-    out[ys, xs] = mask[yd, xd]
-    return out
+def silhouette(key, size):
+    layers = []
+    for ending in ("_b", "_f", "_r"):
+        path = OUT / (key + ending + ".tga")
+        if path.exists():
+            with Image.open(path) as source:
+                layers.append(np.asarray(source.getchannel("A").resize(size, Image.Resampling.LANCZOS)))
+    return np.maximum.reduce(layers) >= 64
 
 
-def draw(key):
-    s = OUT / (key + "_s.tga")
-    paths = [OUT / (key + suf + ".tga") for suf in ("_b", "_f", "_r")]
-    if not s.exists() or not all(p.exists() for p in paths):
-        return False
-    size = Image.open(s).size
-    w, h = size
-    sil = np.maximum.reduce([alpha_of(p, size) for p in paths])
-    mask = sil > 0.30
-    spread = max(3.0, min(w, h) * 0.20)
-    # Dokladna odleglosc euklidesowa od sylwetki (bez rozjezdzania skosnych koncow w kwadrat).
-    ys, xs = np.indices((h, w), dtype=np.float32)
-    hdist = np.full((h, w), np.inf, dtype=np.float32)
-    for y in range(h):
-        row = mask[y]
-        if row.any():
-            idx = np.where(row)[0].astype(np.float32)
-            hdist[y] = np.min(np.abs(np.arange(w, dtype=np.float32)[:, None] - idx[None, :]), axis=1)
-    dist = np.full((h, w), np.inf, dtype=np.float32)
-    for k in range(h):
-        d = np.sqrt(hdist[k][None, :] ** 2 + (ys - k) ** 2)
-        dist = np.minimum(dist, d)
-    alpha = np.where(mask, 1.0, np.clip(1 - dist / spread, 0, 1) ** 1.5).astype(np.float32)
-    fade = max(2, int(round(min(w, h) * 0.08)))
-    yy = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
-    xx = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
-    alpha *= np.clip((np.minimum(yy, xx) + 0.5) / fade, 0, 1)
-    rgba = np.zeros((h, w, 4), dtype=np.uint8)
-    rgba[..., :3] = 255
-    rgba[..., 3] = (np.clip(alpha, 0, 1) * 255).astype(np.uint8)
-    Image.fromarray(rgba, "RGBA").save(s)
-    return True
+def distance(mask):
+    width = mask.shape[1]
+    columns = np.arange(width)[None, :]
+    left = np.maximum.accumulate(np.where(mask, columns, -100000), axis=1)
+    right = np.minimum.accumulate(np.where(mask, columns, 100000)[:, ::-1], axis=1)[:, ::-1]
+    horizontal = (np.minimum(columns - left, right - columns) / SCALE).astype(np.float32) ** 2
+    squared = horizontal.copy()
+    for offset in range(1, int(RADII[-1] * SCALE) + 1):
+        delta = (offset / SCALE) ** 2
+        np.minimum(squared[offset:], horizontal[:-offset] + delta, out=squared[offset:])
+        np.minimum(squared[:-offset], horizontal[offset:] + delta, out=squared[:-offset])
+    return np.sqrt(squared)
+
+
+def profile(distances, radius):
+    normalized = distances / radius
+    core = 0.55 * np.exp(-0.5 * (normalized / 0.18) ** 2)
+    soft = 0.45 * np.exp(-0.5 * (normalized / 0.46) ** 2)
+    return (core + soft) * np.clip((1 - normalized) / 0.15, 0, 1)
+
+
+def draw(item):
+    key, (kind, deep, ratio) = item
+    width, height = geometry(kind, deep, ratio)
+    padding = PADDING * SCALE
+    mask = np.pad(silhouette(key, (round(width * SCALE), round(height * SCALE))), padding)
+    distances = distance(mask)
+    tile_width, tile_height = TILES[kind]
+    atlas = Image.new("RGBA", (tile_width * 2, tile_height * 4), (255, 255, 255, 0))
+    for index, radius in enumerate(RADII):
+        alpha = Image.fromarray((profile(distances, radius) * 255).astype(np.uint8))
+        alpha = alpha.resize((tile_width, tile_height), Image.Resampling.LANCZOS)
+        pixels = np.array(alpha)
+        pixels[0, :], pixels[-1, :], pixels[:, 0], pixels[:, -1] = 0, 0, 0, 0
+        tile = Image.new("RGBA", (tile_width, tile_height), (255, 255, 255, 0))
+        tile.putalpha(Image.fromarray(pixels))
+        atlas.paste(tile, ((index % 2) * tile_width, (index // 2) * tile_height))
+    atlas.save(OUT / (key + "_s.tga"))
+    return key
 
 
 def main():
-    keys = sys.argv[1:] or trim_keys()
-    with ProcessPoolExecutor(min(8, max(1, len(keys)))) as pool:
-        done = sum(pool.map(draw, keys))
-    print("gotowe:", done, "poswiat _s")
+    available = styles()
+    selected = sys.argv[1:] or list(available)
+    with ProcessPoolExecutor(min(8, max(1, len(selected)))) as pool:
+        completed = list(pool.map(draw, ((key, available[key]) for key in selected)))
+    print("gotowe:", len(completed), "atlasow poswiaty")
 
 
 if __name__ == "__main__":

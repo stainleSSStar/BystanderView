@@ -145,7 +145,7 @@ local b = newPlate("Lich", { boss = true, elite = true }) step(0.1) log("SPELL_C
 local q = ns.plates[b] eq(q.guid, "B1") assert(q.cast.shown and math.abs(q.cast.value - 0.2) < 0.05) eq(plain(q.name.text), "?? Lich") log("SPELL_INTERRUPT", "ME", "Ja", PLAYER, "B1", "Lich", NPC, 1, "x", 1, 9001) step(0.1) assert(not q.cast.shown)
 log("SPELL_CAST_START", "B1", "Lich", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(3) assert(not q.cast.shown)
 -- zagrozenie i kolory nastawienia, sojusznik bez ikon
-b.threat.shown = true b.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(not q.claws.shown, "poza walka stara poswiata nie swieci") combat(true) step(0.1) assert(q.health.mode == "glow" and q.claws.shown and q.aura.shown) eq(q.health.halo.vc[2], 0.14, "cien paska w kolorze poswiaty") NS.db.attack.glow = false step(0.1) assert(q.health.mode == "glow" and q.claws.shown and not q.aura.shown) eq(q.health.halo.vc[2], 0.12) NS.db.attack.glow = true NS.db.attack.plates = false step(0.1) assert(q.health.mode == "glow" and not q.claws.shown) eq(q.health.halo.vc[2], 0) NS.db.attack.plates = true combat(false) b.threat.shown = false step(0.1)
+b.threat.shown = true b.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(not q.claws.shown, "poza walka stara poswiata nie swieci") combat(true) step(0.1) assert(q.health.mode == "glow" and q.claws.shown) eq(q.health.haloSize, NS.db.attack.glowSize) eq(q.health.halo.vc[2], 0.14, "cien paska w kolorze poswiaty") NS.db.attack.glow = false step(0.1) assert(q.health.mode == "glow" and q.claws.shown) eq(q.health.halo.vc[2], 0.12) NS.db.attack.glow = true NS.db.attack.plates = false step(0.1) assert(q.health.mode == "glow" and not q.claws.shown) eq(q.health.halo.vc[2], 0) NS.db.attack.plates = true combat(false) b.threat.shown = false step(0.1)
 local f = newPlate("Kolega", { color = { 0, 0, 1 } }) step(0.1) log("SPELL_AURA_APPLIED", "P3", "Kolega", PLAYER, "P3", "Kolega", PLAYER, 642, "Czar642", 1, "BUFF") step(0.1) eq(icons(ns.plates[f]), "") ns.db.plates.friendly = true step(0.1) eq(icons(ns.plates[f]), "642")
 -- limit ikon, style, walka
 for _, id in ipairs({ 871, 1719, 12292, 2565, 23920, 55694, 853, 408 }) do log("SPELL_AURA_APPLIED", "P3", "Kolega", PLAYER, "P3", "Kolega", PLAYER, id, "Czar" .. id, 1, "BUFF") end
@@ -353,7 +353,7 @@ UNITS.focus = { guid = "P7", name = "Lotr", class = "ROGUE", player = true, hp =
 -- nameplate: poswiata gry, znany guid, ta sama nazwa
 local a, b = newPlate("Ghul", { x = -200 }), newPlate("Ghul", { x = 200 }) step(0.2) local pa, pb = ns.plates[a], ns.plates[b]
 a.threat.shown = true a.threat.vc = { 1, 0, 0, 1 } step(0.1) assert(not pa.claws.shown, "poza walka czerwona poswiata nic nie znaczy")
-combat(true) step(0.1) assert(pa.claws.shown and pa.aura.shown and not pb.claws.shown and not pb.aura.shown)
+combat(true) step(0.1) assert(pa.claws.shown and pa.health.mode == "glow" and not pb.claws.shown and pb.health.mode ~= "glow")
 a.threat.vc = { 1, 0.5, 0.1, 1 } step(0.1) assert(not pa.claws.shown, "pomaranczowy: wysokie zagrozenie, jeszcze nie atakuje ciebie")
 a.threat.vc = { 1, 1, 0.47, 1 } step(0.1) assert(not pa.claws.shown, "zolty: jeszcze nie atakuje") a.threat.shown = false step(0.1)
 hit("G5", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "nie wiadomo, ktory z dwoch") hit("G6", "Ghul") assert(not pa.claws.shown and not pb.claws.shown, "bez GUID-u nie zgadujemy")
@@ -364,16 +364,15 @@ log("SPELL_CAST_START", "G5", "Ghul", NPC, nil, nil, 0, 9001, "Czar9001", 1) ste
 do local c, low, high = pb.claws, 99, 0 for _ = 1, 30 do step(0.05) low, high = math.min(low, c.w), math.max(high, c.w) end assert(low >= c.size and high > low * 1.08 and high < low * 1.25, low .. " " .. high) assert(c.ping.shown and c.ping.w > c.size)
     hit("G5", "Ghul") log("SWING_DAMAGE", "G5", "Ghul", NPC, "ME", "Ja", ME, 1) step(0.05) assert(c.w > c.size * 1.3, "cios") cfg.anim = false step(0.1) eq(c.w, c.size) assert(not c.ping.shown) cfg.anim = true step(0.05) end
 -- poswiata: kolor, grubosc i sila z opcji, pulsowanie, pazury osobno, warstwa pod paskiem
-do hit("G5", "Ghul") local a, h = pb.aura, pb.health assert(a.shown) assert(a:GetFrameLevel() < h:GetFrameLevel(), "poswiata zaslania pasek")
-    cfg.glowColor[1], cfg.glowColor[2], cfg.glowColor[3], cfg.glowSize, cfg.glowPower = 0.2, 0.9, 0.4, 10, 0.5 ns.ApplyAttack() step(0.05) eq(a.bdb[2], 0.9) eq(a.points and a.points[1][4] or a.pts[1][4], -10) assert(pb.name.tcol[2] > 0.9)
-    local low, high = 9, 0 for _ = 1, 20 do step(0.05) if not a.shown then hit("G5", "Ghul") end low, high = math.min(low, a.alpha), math.max(high, a.alpha) end assert(high <= 0.5 and low >= 0.3 and high > low + 0.1, low .. " " .. high) cfg.glowBeat = false step(0.05) eq(a.alpha, 0.5)
-    cfg.claws = false hit("G5", "Ghul") step(0.1) assert(a.shown and not pb.claws.shown and not pb.claws.ping.shown) cfg.glow, cfg.claws = false, true step(0.1) assert(not a.shown and pb.claws.shown) cfg.glow, cfg.glowBeat, cfg.glowPower, cfg.glowSize = true, true, 1, 8 ns.ApplyAttack() step(0.1) end
--- style z ozdobami (trim): bez ramki aura (rozmazywala sie na ozdobach), swieci wlasna poswiata paska
-ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(not pb.aura.shown and pb.health.mode == "glow" and pb.health.halo.tex:find("pulsar_s"), "trim: poswiata stylu _s zamiast ramki aura")
-ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.aura.shown, "zwykly pasek z ramka aura")
+do hit("G5", "Ghul") local h = pb.health local a = h.halo assert(h.mode == "glow") assert(h.under:GetFrameLevel() < h:GetFrameLevel(), "poswiata zaslania pasek")
+    cfg.glowColor[1], cfg.glowColor[2], cfg.glowColor[3], cfg.glowSize, cfg.glowPower = 0.2, 0.9, 0.4, 10, 0.5 ns.ApplyAttack() step(0.05) eq(a.vc[2], 0.9) eq(h.haloSize, 10) assert(pb.name.tcol[2] > 0.9)
+    local low, high = 9, 0 for _ = 1, 20 do step(0.05) if not pb.foe then hit("G5", "Ghul") end low, high = math.min(low, a.vc[4]), math.max(high, a.vc[4]) end assert(high <= 0.5 and low >= 0.3 and high > low + 0.1, low .. " " .. high) cfg.glowBeat = false step(0.05) eq(a.vc[4], 0.5)
+    cfg.claws = false hit("G5", "Ghul") step(0.1) assert(h.mode == "glow" and not pb.claws.shown and not pb.claws.ping.shown) cfg.glow, cfg.claws = false, true step(0.1) assert(h.haloSize ~= 10 and pb.claws.shown) cfg.glow, cfg.glowBeat, cfg.glowPower, cfg.glowSize = true, true, 1, 8 ns.ApplyAttack() step(0.1) end
+ns.db.plates.style = "pulsar" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.style.trim) assert(pb.health.mode == "glow" and pb.health.halo.tex:find("pulsar_s"), "trim: poswiata stylu _s")
+ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.health.mode == "glow" and pb.health.halo.tex:find("soft_s"), "zwykly pasek z poswiata konturu")
 -- cel, ktory cie bije, tez ma poswiate ataku (wczesniej cel ja tracil)
 ns.db.plates.style = "pulsar" ns.ApplyPlates() UNITS.target = { guid = "G5", name = "Ghul" } step(0.1) hit("G5", "Ghul") step(0.1) assert(pb.target and pb.health.mode == "glow" and pb.health.halo.tex:find("pulsar_s"), "cel z poswiata ataku") assert(math.abs(pb.health.halo.vc[1] - NS.db.attack.glowColor[1]) < 0.01 and math.abs(pb.health.halo.vc[2] - NS.db.attack.glowColor[2]) < 0.01, "kolor poswiaty na celu") UNITS.target = nil ns.db.plates.style = "soft" ns.ApplyPlates() step(0.1)
-cfg.plates = false step(0.1) assert(not pb.aura.shown) assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(6) assert(not pb.claws.shown and not pb.aura.shown)
+cfg.plates = false step(0.1) assert(pb.health.mode ~= "glow") assert(not pb.claws.shown and not pb.claws.ping.shown) cfg.plates = true step(6) assert(not pb.claws.shown and pb.health.mode ~= "glow")
 local f = newPlate("Straznik", { color = { 0, 1, 0 } }) hit("G8", "Straznik") assert(not ns.plates[f].claws.shown, "sojusznik")
 -- koniec walki czysci liste; limit wierszy, wylacznik, tryb przesuwania
 for i = 1, 8 do log("SWING_DAMAGE", "M" .. i, "Mob" .. i, NPC, "ME", "Ja", ME, 1) end step(0.2) local n = 0 for i, r in ipairs(list.rows) do if r.shown then n = n + 1 local _, d, _, u = RECT(r) assert(d >= (select(2, RECT(list))) - 1 and u <= (select(4, RECT(list))) + 1, "wiersz poza lista") if i > 1 then assert(u <= (select(2, RECT(list.rows[i - 1])))) end end end eq(n, 5) assert(list.head.text:find("9")) fire("PLAYER_REGEN_ENABLED") step(0.2) eq(names(), "")
@@ -829,3 +828,47 @@ assert(NS.db.chat.time == "none", "wylaczona recznie godzina zostaje wylaczona")
 --== Torby: inny dodatek juz to robi
 -- przed: ADDONS.Bagnon = 1
 local ns = NS assert(not ns.bags) ToggleBackpack() assert(OPENED[1] == "ToggleBackpack:nil") openBank() assert(BankFrame.shown and CharacterBag0Slot.parent == ns.bars.bags) ns.OpenPage("bags") step(0.1) assert(ns.optionRows[1].item.label:find("Bagnon")) SlashCmdList.BYSTANDERVIEW("torby")
+
+--== Poswiata: grubosc bez skalowania sylwetki, odbicie i niezaleznosc HUD-a
+local ns = NS
+local function close(actual, expected) assert(math.abs(actual - expected) < 0.00001, actual .. " ~= " .. expected) end
+local bar = ns.NewBar(UIParent)
+bar.look = {} for field, value in pairs(ns.LOOK) do bar.look[field] = value end
+bar:Level(2, 1)
+bar:SetPoint("CENTER", UIParent, "CENTER")
+for _, style in ipairs(ns.styles) do
+    local width, height = 120, 12
+    if style.kind == "side" then width, height = 208 * (style.ratio or 0.5), 208
+    elseif style.kind == "orb" then width, height = 104, 104 end
+    for _, mirrored in ipairs({ false, true }) do
+        bar:Shape(style.key, width, height, style.kind ~= "bar", false, mirrored)
+        bar:Tint(0.2, 0.6, 0.9)
+        local bounds
+        for _, size in ipairs({ 2, 3, 8, 10, 20, 2 }) do
+            bar:Halo(0.9, 0.1, 0.4, 0.7, size)
+            local current = { RECT(bar.halo) }
+            if bounds then for index = 1, 4 do close(current[index], bounds[index]) end else bounds = current end
+            close(bar.halo.alpha + bar.haloSoft.alpha, 1)
+            for _, texture in ipairs({ bar.halo, bar.haloSoft }) do
+                assert(texture.blend == "ADD" and texture.vc[4] == 0.7)
+                assert(texture.tc[1] >= 0 and texture.tc[1] <= 1 and texture.tc[2] >= 0 and texture.tc[2] <= 1)
+                assert((texture.tc[1] > texture.tc[2]) == mirrored)
+                close(math.abs(texture.tc[2] - texture.tc[1]), 0.5)
+                close(texture.tc[4] - texture.tc[3], 0.25)
+            end
+        end
+        ns.db.attack.glowSize = 2 bar:Halo(1, 0, 0) local default = bar.haloSize
+        ns.db.attack.glowSize = 20 bar:Halo(1, 0, 0) close(bar.haloSize, default)
+        bar.look.halo = "shadow" bar:Halo()
+        assert(bar.halo.blend == "BLEND" and bar.haloSoft.blend == "BLEND" and bar.halo.vc[1] == 0)
+        bar.look.halo = "glow" bar:Halo() bar:Tint(0.3, 0.4, 0.5)
+        close(bar.halo.vc[2], bar.haloSoft.vc[2])
+    end
+end
+bar:Shape("pip", 20, 20, true, true)
+assert(not bar.haloSoft.shown and bar.halo.tc[1] == 1 and bar.halo.tc[2] == 0)
+bar:Shape("hex", 240, 24)
+bar:Halo(1, 0, 0, 1, 16)
+local scaled = { unpack(bar.halo.tc) } local scaledAlpha = bar.halo.alpha
+bar:Shape("hex", 120, 12) bar:Halo(1, 0, 0, 1, 8)
+for index = 1, 4 do close(bar.halo.tc[index], scaled[index]) end close(bar.halo.alpha, scaledAlpha)

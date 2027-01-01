@@ -471,6 +471,8 @@ local SWEEP = { 0.13, 0.11, 0.09, 0.07, 0.05, 0.03, 0.012 }    -- polowy szeroko
 local RUN = { 0.15, 0.125, 0.1, 0.075, 0.05, 0.025 }           -- to samo dla impulsu biegnacego po swiatlach
 local LASTS = 1.1                               -- jak dlugo przebiega odblask
 local HOLD, DRAIN = 0.35, 0.7                   -- slad po stracie: ile czeka i jak szybko znika
+local HALO_RADII = { 0.5, 1, 2, 4, 8, 12, 20, 32 }
+local HALO_PADDING = 34
 
 local Bar = {}
 
@@ -529,14 +531,15 @@ function Bar:Shape(tex, w, h, up, flip, mirror)
     end
     for _, t in ipairs({ self.halo, self.fill, self.tone }) do t:SetTexture(nil) end
     self.halo:SetTexture(ns.MEDIA .. tex .. "_s")
-    self.halo:SetTexCoord(l, r, 0, 1)
+    self.haloSoft:SetTexture(nil)
+    if style then self.haloSoft:SetTexture(ns.MEDIA .. tex .. "_s") end
     self.fill:SetTexture(ns.MEDIA .. tex .. "_f")
     self.tone:SetTexture(ns.MEDIA .. tex .. "_f")
     if self.lights then
         for _, t in ipairs(self.lights) do t:SetTexture(nil) t:SetTexture(ns.MEDIA .. tex .. "_f") end
     end
     self:Lamp(style and style.glow and ns.MEDIA .. tex .. "_g")
-    self.mode, self.tint = nil, nil
+    self.mode, self.tint, self.haloSize = nil, nil, nil
     self:Halo()
     self:Paint()
     local p = self.value or 1
@@ -707,30 +710,65 @@ function Bar:Paint()
         self.trim:SetAlpha(look.trim)
         self:Lampshade()
     end
-    if self.mode == "aura" then self.halo:SetVertexColor(r, g, b, 0.85 * self.shade) end
+    if self.mode == "aura" then self:HaloColor(r, g, b, 0.85 * self.shade) end
+end
+
+function Bar:HaloColor(r, g, b, alpha)
+    self.halo:SetVertexColor(r, g, b, alpha)
+    self.haloSoft:SetVertexColor(r, g, b, alpha)
+end
+
+function Bar:HaloShape(size, drop)
+    local style = self.style
+    if not style then
+        self.haloSoft:Hide()
+        self.halo:SetAlpha(1)
+        self.halo:SetTexCoord(self.art and 1 or 0, self.art and 0 or 1, 0, 1)
+        self.halo:ClearAllPoints()
+        self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -self.hx, self.hy - drop)
+        self.halo:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", self.hx, -self.hy - drop)
+        return
+    end
+    local width, height = 120, 12
+    if style.kind == "orb" then width, height = 104, 104
+    elseif style.kind == "side" then width, height = 208 * (style.ratio or 0.5), 208 end
+    local scaleX, scaleY = self.w / width, self.h / height
+    local radius = size / math.sqrt(scaleX * scaleY)
+    local lower = 1
+    while lower < #HALO_RADII - 1 and radius > HALO_RADII[lower + 1] do lower = lower + 1 end
+    local mix = ns.Clamp((radius - HALO_RADII[lower]) / (HALO_RADII[lower + 1] - HALO_RADII[lower]), 0, 1)
+    local px, py = self.px + HALO_PADDING * scaleX, self.py + HALO_PADDING * scaleY
+    for index, texture in ipairs({ self.halo, self.haloSoft }) do
+        local cell = lower + index - 2
+        local left, top = (cell % 2) / 2, math.floor(cell / 2) / 4
+        texture:SetTexCoord(self.art and left + 0.5 or left, self.art and left or left + 0.5, top, top + 0.25)
+        texture:ClearAllPoints()
+        texture:SetPoint("TOPLEFT", self, "TOPLEFT", -px, py - drop)
+        texture:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", px, -py - drop)
+        texture:SetAlpha(index == 1 and 1 - mix or mix)
+    end
+    self.haloSoft:Show()
 end
 
 -- Kolor daje poswiate. Bez argumentow wraca cien ze stylu: czarny, opuszczony nieco w dol,
 -- albo swiecacy w kolorze paska (aura).
-function Bar:Halo(r, g, b, a)
+function Bar:Halo(r, g, b, a, size)
     local how = self.look.halo
     local aura = how == "glow" or how == "style" and self.style and self.style.aura
     local mode = r and "glow" or aura and "aura" or "shade"
-    -- Style z ozdobami maja waska teksture _s; grubosc poswiaty z suwaka zwiekszamy rozciagajac jej pole
-    -- wokol paska (sylwetka _s idzie wtedy rowno za ksztaltem, bez szpary).
-    local size = ns.db and ns.db.attack and ns.db.attack.glowSize or 8
-    local grow = mode == "glow" and self.style and self.style.trim and max(0, size - 8) * 0.8 or 0
-    if mode ~= self.mode or grow ~= self.grow then
-        self.mode, self.grow = mode, grow
+    size = size or max(2, min(6, min(self.w, self.h) * 0.06))
+    if mode ~= self.mode or size ~= self.haloSize then
+        self.mode, self.haloSize = mode, size
         self:Sink()
         local drop = mode ~= "shade" and 0 or self.up and 2 or max(1, self.h * 0.1)
-        self.halo:ClearAllPoints()
-        self.halo:SetPoint("TOPLEFT", self, "TOPLEFT", -(self.hx + grow), self.hy + grow - drop)
-        self.halo:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", self.hx + grow, -(self.hy + grow) - drop)
-        if mode == "aura" then self.halo:SetVertexColor(self.r or 1, self.g or 1, self.b or 1, 0.85 * self.shade)
-        elseif mode == "shade" then self.halo:SetVertexColor(0, 0, 0, self.shade) end
+        local blend = mode == "shade" and "BLEND" or "ADD"
+        self.halo:SetBlendMode(blend)
+        self.haloSoft:SetBlendMode(blend)
+        self:HaloShape(size, drop)
+        if mode == "aura" then self:HaloColor(self.r or 1, self.g or 1, self.b or 1, 0.85 * self.shade)
+        elseif mode == "shade" then self:HaloColor(0, 0, 0, self.shade) end
     end
-    if r then self.halo:SetVertexColor(r, g, b, a or 1) end
+    if r then self:HaloColor(r, g, b, a or 1) end
 end
 
 -- cfg: ustawienia modulu (shadow = sila cienia, fx = animacje, look = patrz Looks.lua)
@@ -814,6 +852,7 @@ function ns.NewBar(parent)
     under:SetFrameLevel(max(0, f:GetFrameLevel() - 1))
     f.shade, f.look, f.under = 0.8, ns.LOOK, under
     f.halo = under:CreateTexture(nil, "BACKGROUND")
+    f.haloSoft = under:CreateTexture(nil, "BACKGROUND")
     f.back = f:CreateTexture(nil, "BACKGROUND")
     f.fill = f:CreateTexture(nil, "BORDER")
     f.tone = f:CreateTexture(nil, "BORDER")

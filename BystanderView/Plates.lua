@@ -335,7 +335,6 @@ local function shape(p)
     p.spellBox:SetPoint("TOPRIGHT", p, "TOPLEFT", -p.side, 1)
     placeRank(p)
     ns.FoeBadge(p.claws, h * 1.9)
-    ns.ShapeFoeAura(p.aura, p.health, h)
     p.clawsAt = nil
     p.mist:SetAlpha(cfg.shadow * 0.6)
     shapeText(p, w, h)
@@ -356,7 +355,6 @@ end
 
 -- Czesci wspolne nameplate'a i przykladu w opcjach.
 local function parts(p)
-    p.aura = ns.NewFoeAura(p)                           -- poswiata wokol paska, gdy ten potwor bije ciebie
     p.health = ns.NewBar(p)
     p.health:SetPoint("CENTER")
     p.cast = ns.NewBar(p)
@@ -630,7 +628,6 @@ end
 local function setFoe(p, on)
     p.foe = on
     ns.ShowFoeBadge(p.claws, on and ns.db.attack.claws)
-    ns.ShowFoeAura(p.aura, on, p.health.style)
     if not on then return end
     local x = p.side + (p.cast:IsShown() and cfg.height * 2.1 + 3 or 0)
     if x ~= p.clawsAt then
@@ -722,7 +719,6 @@ end
 local function animateFoe(p, now)
     p.health:Halo(ns.PlateGlow())
     ns.AnimateFoe(p.claws, now, p.guid)
-    ns.AnimateFoeAura(p.aura, now)
 end
 
 local samples = {}

@@ -28,6 +28,12 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
+## Poprawki po 1.20.7 (do sprawdzenia w grze)
+
+- Nowa poswiata dla wszystkich 372 stylow HUD-a i nameplate'ow: jasny kontur i miekka zewnetrzna luna, zgodne z ksztaltem paska, ozdob, lukow i kul. Grubosc zmienia profil swiatla zamiast rozciagac sylwetke. Dziala tez ponizej 8 px.
+- Jedna poswiata konturu zastepuje nakladajace sie podswietlenie paska i prostokatna ramke nameplate'a. Kolor, sila i pulsowanie nadal dzialaja; suwak atakujacych nie zmienia poswiaty HUD-a, celu ani rangi.
+- [Podglad grubosci 2, 8 i 20](docs/poswiaty.png), renderowany poza gra z prawdziwych ramek dodatku. Po skopiowaniu aktualizacji nalezy ponownie uruchomic klienta WoW.
+
 ## Zmiany w 1.20.7
 
 - Naprawione: paski zdrowia i energii na HUDzie zawsze ubywaja w te sama strone co u gracza (od lewej). Wczesniej pasek celu (prawa strona HUD-a) mial odbita strone wypelnienia i ubywal odwrotnie; teraz odbity jest tylko rysunek stylu, a wypelnienie rosnie od lewej tak samo jak u gracza (takze slad, swiatla i pusta czesc).
@@ -113,9 +119,12 @@ Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.t
 
 ## Testy
 
+Po przebudowaniu dowolnych stylow uruchom na koncu `python tools/build_glow.py`, aby odtworzyc atlasy `_s` (wszystkie style albo klucze podane jako argumenty). Potem `python tools/preview_glow.py docs/poswiaty.png` odswieza podglad poswiat. Atlasy zawieraja osiem profili swiatla; dodatek miesza dwa sasiednie, zachowujac stale polozenie i rozmiar sylwetki. Grubosc odnosi sie do skali interfejsu; przy zmienionych proporcjach paska szerokosc swiatla skaluje sie wraz z jego osiami.
+
 ```
-pip install lupa
+pip install lupa pillow numpy
 python tests/run.py
+python tests/test_glow.py
 ```
 
 Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_pack20.py`, `tools/build_indygo.py`, `tools/build_glow.py`, `tools/build_attack.py`, `tools/build_metal.py`, `tools/build_metal_themes.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.
