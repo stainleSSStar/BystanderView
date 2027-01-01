@@ -390,6 +390,21 @@ ns.styles = {
     { key = "indspiral", name = "Indygo: Spirala", kind = "bar", deep = true, trim = true, glow = "pulse", lit = true },
     { key = "indglyph", name = "Indygo: Glif", kind = "bar", deep = true, trim = true, glow = "strobe" },
     { key = "indmist", name = "Indygo: Mgla", kind = "bar", deep = true, trim = true, glow = "flicker", lit = true },
+    { key = "prismaurora", name = "Pryzmat: Aurora", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "sideprismaurora", name = "Luk pryzmat: Aurora", kind = "side", deep = true, trim = true, inner = 64, step = 36, glow = "run", flat = "prismaurora" },
+    { key = "orbprismaurora", name = "Kule pryzmat: Aurora", kind = "orb", deep = true, trim = true, glow = "run", flat = "prismaurora" },
+    { key = "prismorbit", name = "Pryzmat: Orbity", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "sideprismorbit", name = "Luk pryzmat: Orbity", kind = "side", deep = true, trim = true, inner = 64, step = 36, glow = "pulse", flat = "prismorbit" },
+    { key = "orbprismorbit", name = "Kule pryzmat: Orbity", kind = "orb", deep = true, trim = true, glow = "pulse", flat = "prismorbit" },
+    { key = "prismwave", name = "Pryzmat: Fala", kind = "bar", deep = true, trim = true, glow = "run" },
+    { key = "sideprismwave", name = "Luk pryzmat: Fala", kind = "side", deep = true, trim = true, inner = 64, step = 36, glow = "run", flat = "prismwave" },
+    { key = "orbprismwave", name = "Kule pryzmat: Fala", kind = "orb", deep = true, trim = true, glow = "run", flat = "prismwave" },
+    { key = "prismlotus", name = "Pryzmat: Lotos", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "sideprismlotus", name = "Luk pryzmat: Lotos", kind = "side", deep = true, trim = true, inner = 64, step = 36, glow = "pulse", flat = "prismlotus" },
+    { key = "orbprismlotus", name = "Kule pryzmat: Lotos", kind = "orb", deep = true, trim = true, glow = "pulse", flat = "prismlotus" },
+    { key = "prismpearl", name = "Pryzmat: Perly", kind = "bar", deep = true, trim = true, glow = "pulse" },
+    { key = "sideprismpearl", name = "Luk pryzmat: Perly", kind = "side", deep = true, trim = true, inner = 64, step = 36, glow = "pulse", flat = "prismpearl" },
+    { key = "orbprismpearl", name = "Kule pryzmat: Perly", kind = "orb", deep = true, trim = true, glow = "pulse", flat = "prismpearl" },
 }
 
 -- Do filtra na stronach stylow.
@@ -415,7 +430,8 @@ local FAMILY = {
         .. "sidecrimson sidevampire sidemagma sideritual sidereaper siderend sideraven sidebarbed sideeclipse sidegaze "
         .. "orbcrimson orbvampire orbmagma orbritual orbreaper orbrend orbraven orbbarbed orbeclipse orbgaze",
     neon = "voltaic sidevoltaic orbvoltaic pulsar sidepulsar orbpulsar spectra sidespectra orbspectra iontrail sideiontrail orbiontrail blitzen sideblitzen orbblitzen lumen sidelumen orblumen chroma sidechroma orbchroma radiance sideradiance orbradiance surge sidesurge orbsurge quasar sidequasar orbquasar "
-        .. "neonarc neondots neonchev neonnova neonorbit neontri neonribbon neoncrystal neontower neoncomet",
+        .. "neonarc neondots neonchev neonnova neonorbit neontri neonribbon neoncrystal neontower neoncomet "
+        .. "prismaurora sideprismaurora orbprismaurora prismorbit sideprismorbit orbprismorbit prismwave sideprismwave orbprismwave prismlotus sideprismlotus orbprismlotus prismpearl sideprismpearl orbprismpearl",
     indigo = "indmoon inddream indlily indstar inddrop indvortex indpeacock indbell indweb indveil indfan indtide indpetal indrune indmirror indmask indplume indspiral indglyph indmist ",
 }
 for family, keys in pairs(FAMILY) do
@@ -438,7 +454,7 @@ end
 -- Poziomy odpowiednik stylu, dla malych ramek i paska rzucania przy kulach.
 function ns.FlatStyle(key)
     local s = ns.StyleOf(key)
-    return s and s.kind == "bar" and key or s and s.deep and "soft" or "flat"
+    return s and s.flat or s and s.kind == "bar" and key or s and s.deep and "soft" or "flat"
 end
 
 -- Styl paska mocy ("power") albo rzucania ("cast") przy stylu glownym main. "same" i style, ktore

@@ -1,6 +1,6 @@
 start
 local ns = NS
-assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 372)
+assert(ns.db and #CHAT == 1, "powitanie") assert(#ns.styles == 387)
 
 --== HUD: dane, uklad kazdego stylu, klikanie
 local ns = NS
@@ -44,7 +44,7 @@ for i, s in ipairs(ns.styles) do
     local x, y = (function() local l, u, r, o = RECT(s.kind == "side" and t.hp or t.health) return (l + r) / 2, (u + o) / 2 end)()
     assert(x > a and x < c and y > b and y < d, s.key .. ": klikniecie obok celu")
 end
-SlashCmdList.BYSTANDERVIEW("styl 372") eq(cfg.style, "indmist") SlashCmdList.BYSTANDERVIEW("styl 1")
+SlashCmdList.BYSTANDERVIEW("styl 372") eq(cfg.style, "indmist") SlashCmdList.BYSTANDERVIEW("styl 387") eq(cfg.style, "orbprismpearl") SlashCmdList.BYSTANDERVIEW("styl 1")
 
 -- skala i przesuniecie: pole klikniecia zostaje pod napisem
 cfg.scale, ns.db.pos.hud = 1.3, { "CENTER", 60, 40 } ns.ApplyHud()
@@ -441,7 +441,7 @@ local function sweep()
                 for _, t in ipairs(ns.tiles) do if t.shown then click(t) step(0.05) assert(ns.db[page == "style" and "hud" or "plates"].style == t.style.key) if not used[t.style.key] then used[t.style.key] = true n = n + 1 end end end
                 ns.options.scripts.OnMouseWheel(ns.options, -1)
             end
-            assert(n == (page == "style" and 372 or 180), page .. n)
+            assert(n == (page == "style" and 387 or 185), page .. n)
         end
         for scroll = 0, 12 do
             for i = 1, #ns.optionRows do
@@ -828,6 +828,33 @@ assert(NS.db.chat.time == "none", "wylaczona recznie godzina zostaje wylaczona")
 --== Torby: inny dodatek juz to robi
 -- przed: ADDONS.Bagnon = 1
 local ns = NS assert(not ns.bags) ToggleBackpack() assert(OPENED[1] == "ToggleBackpack:nil") openBank() assert(BankFrame.shown and CharacterBag0Slot.parent == ns.bars.bags) ns.OpenPage("bags") step(0.1) assert(ns.optionRows[1].item.label:find("Bagnon")) SlashCmdList.BYSTANDERVIEW("torby")
+
+--== Pryzmat: piec spojnych zestawow i pasujace male ramki oraz rzucanie
+local ns = NS
+UNITS.target = { guid = "PRISM", name = "Pryzmat", hp = 60, max = 100, react = 2 }
+UNITS.pet = { guid = "PET", name = "Pet", hp = 80, max = 100 }
+local raw = newPlate("Pryzmat") step(0.2)
+local count = 0
+for _, theme in ipairs(ns.themes) do
+    local key = theme.chat and theme.chat.style
+    if key and key:find("^prism") then
+        count = count + 1
+        ns.UseSet(theme, "both") step(0.1)
+        assert(ns.db.hud.style == "side" .. key and ns.db.plates.style == key and ns.db.chat.style == key)
+        assert(ns.plates[raw].health.style.key == key and ns.minis.pet.health.style.key == key)
+        for _, prefix in ipairs({ "", "side", "orb" }) do
+            local style = prefix .. key
+            assert(ns.StyleOf(style).family == "neon" and ns.FlatStyle(style) == key)
+            ns.db.hud.style = style ns.ApplyHud() step(0.1)
+            assert(ns.sides.player.health.style.key == style and ns.sides.target.health.style.key == style)
+            assert(ns.minis.pet.health.style.key == key)
+            if prefix == "orb" then assert(ns.sides.player.cast.style.key == key) end
+        end
+        ns.OpenPage("chat") step(0.1)
+        assert(ns.ChatStyle(key).glow)
+    end
+end
+assert(count == 5)
 
 --== Poswiata: grubosc bez skalowania sylwetki, odbicie i niezaleznosc HUD-a
 local ns = NS

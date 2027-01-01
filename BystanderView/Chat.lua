@@ -60,6 +60,11 @@ ns.chatStyles = {
     { key = "indspiral", name = "Indygo: Spirala", glow = true },
     { key = "indglyph", name = "Indygo: Glif", glow = true },
     { key = "indmist", name = "Indygo: Mgla", glow = true },
+    { key = "prismaurora", name = "Pryzmat: Aurora", glow = true },
+    { key = "prismorbit", name = "Pryzmat: Orbity", glow = true },
+    { key = "prismwave", name = "Pryzmat: Fala", glow = true },
+    { key = "prismlotus", name = "Pryzmat: Lotos", glow = true },
+    { key = "prismpearl", name = "Pryzmat: Perly", glow = true },
 }
 
 function ns.ChatStyle(key)

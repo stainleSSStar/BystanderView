@@ -1,6 +1,6 @@
 # BystanderView
 
-Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 372 stylach, 180 stylow nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu z godzina wiadomosci w 97 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 81 gotowych zestawow, zaznaczanie przeciwnikow, ktorzy cie atakuja, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
+Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HUD w 387 stylach, 185 stylow nameplate'ow z uzytymi umiejetnosciami przeciwnikow, znak elite i rare, okno czatu z godzina wiadomosci w 102 stylach, losowanie lootu i okno lupu w kolorach rzadkosci, jedno okno na torby, bank i bank gildii z sortowaniem, 86 gotowych zestawow, zaznaczanie przeciwnikow, ktorzy cie atakuja, edytor wygladu z podgladem na zywo i paski akcji. Paski, czat, loot, caly HUD i kazda jego czesc mozna przesuwac mysza albo ustawic co do piksela.
 
 **[Pobierz dodatek z najnowszego wydania](https://github.com/stainleSSStar/BystanderView/releases/latest)** / [Instrukcja](BystanderView/README.txt) / [Kod Lua](BystanderView)
 
@@ -28,7 +28,13 @@ Dodatek do **World of Warcraft Wrath of the Lich King 3.3.5a** (build 12340). HU
 
 Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.txt). Do gry kopiuje sie tylko wewnetrzny folder [BystanderView](BystanderView).
 
-## Poprawki po 1.20.7 (do sprawdzenia w grze)
+## Zmiany w 1.21.0
+
+- Piec nowych zestawow inspirowanych Neon: Pryzmat: **Pryzmat: Aurora**, **Orbity**, **Fala**, **Lotos** i **Perly**. Kazdy ma wlasne ozdoby z lagodnych krzywych, ciagle przejscia teczowego swiatla, zaokraglone konce paskow i miekkie narozniki czatu.
+- Kazdy motyw ma HUD z lukami, kulami i poziomymi paskami oraz pasujace nameplate'y i czat: razem 15 nowych stylow HUD-a, 5 nameplate'ow, 5 czatu i 5 gotowych zestawow. Sa w filtrze "neonowe"; zestawy wybiera sie na stronie "Zestawy". Male ramki i pasek rzucania przy kulach zachowuja ten sam motyw.
+- [Podglad pieciu zestawow](docs/pryzmat.png), renderowany poza gra z prawdziwych ramek dodatku. Nowe style przeszly testy Lua 5.1 i tekstur; wymagaja jeszcze oceny w kliencie 3.3.5a.
+
+## Poprawki po 1.20.7
 
 - Nowa poswiata dla wszystkich 372 stylow HUD-a i nameplate'ow: jasny kontur i miekka zewnetrzna luna, zgodne z ksztaltem paska, ozdob, lukow i kul. Grubosc zmienia profil swiatla zamiast rozciagac sylwetke. Dziala tez ponizej 8 px.
 - Jedna poswiata konturu zastepuje nakladajace sie podswietlenie paska i prostokatna ramke nameplate'a. Kolor, sila i pulsowanie nadal dzialaja; suwak atakujacych nie zmienia poswiaty HUD-a, celu ani rangi.
@@ -119,12 +125,15 @@ Instalacja, obsluga, komendy i ograniczenia: [README.txt](BystanderView/README.t
 
 ## Testy
 
+`python tools/build_prism.py` odtwarza piec pryzmatycznych motywow razem z ich atlasami poswiaty. `python tools/preview_prism.py` generuje podglad `docs/pryzmat.png`.
+
 Po przebudowaniu dowolnych stylow uruchom na koncu `python tools/build_glow.py`, aby odtworzyc atlasy `_s` (wszystkie style albo klucze podane jako argumenty). Potem `python tools/preview_glow.py docs/poswiaty.png` odswieza podglad poswiat. Atlasy zawieraja osiem profili swiatla; dodatek miesza dwa sasiednie, zachowujac stale polozenie i rozmiar sylwetki. Grubosc odnosi sie do skali interfejsu; przy zmienionych proporcjach paska szerokosc swiatla skaluje sie wraz z jego osiami.
 
 ```
 pip install lupa pillow numpy
 python tests/run.py
 python tests/test_glow.py
+python tests/test_prism.py
 ```
 
 Tekstury tworza `tools/build_media.py`, `tools/build_deep.py`, `tools/build_side.py`, `tools/build_neon.py`, `tools/build_more.py`, `tools/build_forge.py`, `tools/build_volt.py`, `tools/build_hack.py`, `tools/build_glitch.py`, `tools/build_crash.py`, `tools/build_beast.py`, `tools/build_crimson.py`, `tools/build_neonpack.py`, `tools/build_pack20.py`, `tools/build_indygo.py`, `tools/build_glow.py`, `tools/build_attack.py`, `tools/build_metal.py`, `tools/build_metal_themes.py` i `tools/build_chat.py` (Pillow, numpy), a obrazy w `docs` rysuje `tools/preview.py` z prawdziwych ramek dodatku uruchomionego na atrapie. `tools/build_data.py` tworzy `Data.lua` z tabel zaklec gry, ktorych nie ma w repozytorium. `tools/build_ranks.py` tworzy `Rares.lua` (nazwy potworow rare) z tabeli `creature_template` emulatora [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk), a `tools/build_icons.py` plik `Icons.lua` (ikony przepisow) z plikow .dbc klienta i tabeli `item_template`.

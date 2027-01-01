@@ -319,6 +319,21 @@ ns.themes = {
     { name = "Neon: Kwazar", hud = { style = "sidequasar", look = { gradient = "color", color2 = {0.65, 0.35, 1.0}, blend = 0.35, sat = 1.25, halo = "glow", pip = "pipbar", pipGap = 0, colors = { cast = {0.72, 0.9, 1.0}, combo = {0.72, 0.9, 1.0} } } },
       plates = { style = "quasar", look = { gradient = "color", color2 = {0.65, 0.35, 1.0}, blend = 0.3, sat = 1.25, mark = "mark_chevron", markColor = {0.72, 0.9, 1.0}, colors = { cast = {0.72, 0.9, 1.0} } } },
       chat = { style = "quasar", accent = {0.8, 0.85, 1.0} } },
+    { name = "Pryzmat: Aurora", hud = { style = "sideprismaurora", look = { gradient = "color", color2 = { 0.3, 0.92, 1 }, blend = 0.32, sat = 1.1, halo = "glow", pip = "pip", pipGap = 4, colors = { cast = { 0.92, 0.4, 1 }, combo = { 0.92, 0.4, 1 } } } },
+      plates = { style = "prismaurora", height = 13, look = { gradient = "color", color2 = { 0.3, 0.92, 1 }, blend = 0.28, sat = 1.1, halo = "glow", mark = "none", markColor = { 0.92, 0.4, 1 }, colors = { cast = { 0.92, 0.4, 1 } } } },
+      chat = { style = "prismaurora", border = 1, alpha = 0.7, shine = 0.7, accent = { 0.92, 0.4, 1 } } },
+    { name = "Pryzmat: Orbity", hud = { style = "sideprismorbit", look = { gradient = "color", color2 = { 0.94, 0.4, 1 }, blend = 0.32, sat = 1.1, halo = "glow", pip = "pip", pipGap = 4, colors = { cast = { 0.5, 0.85, 1 }, combo = { 0.5, 0.85, 1 } } } },
+      plates = { style = "prismorbit", height = 13, look = { gradient = "color", color2 = { 0.94, 0.4, 1 }, blend = 0.28, sat = 1.1, halo = "glow", mark = "none", markColor = { 0.5, 0.85, 1 }, colors = { cast = { 0.5, 0.85, 1 } } } },
+      chat = { style = "prismorbit", border = 1, alpha = 0.7, shine = 0.7, accent = { 0.5, 0.85, 1 } } },
+    { name = "Pryzmat: Fala", hud = { style = "sideprismwave", look = { gradient = "color", color2 = { 0.7, 0.4, 1 }, blend = 0.32, sat = 1.1, halo = "glow", pip = "pip", pipGap = 4, colors = { cast = { 0.35, 1, 0.85 }, combo = { 0.35, 1, 0.85 } } } },
+      plates = { style = "prismwave", height = 13, look = { gradient = "color", color2 = { 0.7, 0.4, 1 }, blend = 0.28, sat = 1.1, halo = "glow", mark = "none", markColor = { 0.35, 1, 0.85 }, colors = { cast = { 0.35, 1, 0.85 } } } },
+      chat = { style = "prismwave", border = 1, alpha = 0.7, shine = 0.7, accent = { 0.35, 1, 0.85 } } },
+    { name = "Pryzmat: Lotos", hud = { style = "sideprismlotus", look = { gradient = "color", color2 = { 0.45, 0.85, 1 }, blend = 0.32, sat = 1.1, halo = "glow", pip = "pip", pipGap = 4, colors = { cast = { 1, 0.45, 0.75 }, combo = { 1, 0.45, 0.75 } } } },
+      plates = { style = "prismlotus", height = 13, look = { gradient = "color", color2 = { 0.45, 0.85, 1 }, blend = 0.28, sat = 1.1, halo = "glow", mark = "none", markColor = { 1, 0.45, 0.75 }, colors = { cast = { 1, 0.45, 0.75 } } } },
+      chat = { style = "prismlotus", border = 1, alpha = 0.7, shine = 0.7, accent = { 1, 0.45, 0.75 } } },
+    { name = "Pryzmat: Perly", hud = { style = "sideprismpearl", look = { gradient = "color", color2 = { 0.35, 0.95, 1 }, blend = 0.32, sat = 1.1, halo = "glow", pip = "pip", pipGap = 4, colors = { cast = { 0.85, 0.72, 1 }, combo = { 0.85, 0.72, 1 } } } },
+      plates = { style = "prismpearl", height = 13, look = { gradient = "color", color2 = { 0.35, 0.95, 1 }, blend = 0.28, sat = 1.1, halo = "glow", mark = "none", markColor = { 0.85, 0.72, 1 }, colors = { cast = { 0.85, 0.72, 1 } } } },
+      chat = { style = "prismpearl", border = 1, alpha = 0.7, shine = 0.7, accent = { 0.85, 0.72, 1 } } },
 }
 
 -- Co poza look nalezy do wygladu i trafia do wlasnych zestawow.

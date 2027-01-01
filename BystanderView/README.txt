@@ -1,4 +1,4 @@
-BystanderView 1.20.7 - WoW 3.3.5a
+BystanderView 1.21.0 - WoW 3.3.5a
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
@@ -12,7 +12,7 @@ KOMENDY
 /bview          opcje (takze lewy klik na przycisku przy minimapie)
 /bview ruch     przesuwanie paskow, HUD-a i ramek (prawy klik przy minimapie)
 /bview czesci   przesuwanie osobno kazdej czesci HUD-a
-/bview styl 4   styl HUD-a po numerze, od 1 do 372
+/bview styl 4   styl HUD-a po numerze, od 1 do 387
 /bview test     przykladowe dane na HUD-zie
 /bview kopiuj   tekst z czatu do skopiowania
 /bview loot     probne losowanie lootu na ekranie
@@ -40,8 +40,12 @@ Zycie, mana, rzucanie, aury celu, punkty kombinacji, runy, totemy oraz ramki
 peta, celu celu i focusa. Lewy klik na napisach pod paskiem: wybierz jednostke,
 prawy: menu. W stylach poziomych i kulach klika sie sam pasek zycia.
 Przezroczystosc w walce, z celem i w spoczynku ustawia sie osobno.
-Styl wybiera sie z podgladu na stronie "Style HUD-a" (372 do wyboru).
+Styl wybiera sie z podgladu na stronie "Style HUD-a" (387 do wyboru).
 Przycisk "Pokaz" nad stylami wybiera tylko kule, zlote, stalowe, cyberpunk itd.
+Nowe zestawy "Pryzmat: Aurora", "Pryzmat: Orbity", "Pryzmat: Fala",
+"Pryzmat: Lotos" i "Pryzmat: Perly" sa na stronie "Zestawy". Kazdy ma HUD
+z lukami, kulami i paskami oraz pasujacy czat i nameplate'y. Style sa tez
+w filtrze "neonowe". Maja zaokraglone konce i plynne teczowe swiatlo.
 
 NAMEPLATE'Y
 Poswiata HUD-a i nameplate'ow jest liczona z konturu stylu i ozdob.
@@ -55,7 +59,7 @@ Ikony nad nameplate'em pokazuja uzyte umiejetnosci i pozostaly czas:
   szara            cooldown gracza (trinket, kick, blink; domyslnie wylaczone)
 
 Ikona ciemnieje od gory, gdy czas sie konczy, a w ostatnich 3 sekundach miga.
-Styl wybiera sie na stronie "Style nameplate'ow" (180 do wyboru).
+Styl wybiera sie na stronie "Style nameplate'ow" (185 do wyboru).
 
 Gra 3.3.5a nie mowi dodatkom, do kogo nalezy nameplate, wiec:
 - graczy dodatek rozpoznaje po nazwie, a potwory o tej samej nazwie dopiero,
