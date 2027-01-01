@@ -1,4 +1,10 @@
-BystanderView 1.21.0 - WoW 3.3.5a
+BystanderView 1.21.1 - WoW 3.3.5a
+
+PRISM WINDOW THEMES
+Pryzmat: Aurora, Pryzmat: Orbity, Pryzmat: Fala: three matching rounded themes
+for all eight Bystander addons, including their configuration panels.
+Choose the same theme name in each addon. They are the first three choices
+after the classic theme. Restart the game after copying the new textures.
 
 INSTALACJA
 Skopiuj folder BystanderView do <WoW>\Interface\AddOns\ i uruchom gre od nowa.
