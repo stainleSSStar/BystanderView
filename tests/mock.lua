@@ -326,6 +326,7 @@ INFO={} function GetItemInfo(l) local id=tonumber(l:match("item:(%d+)")) if INFO
 function GetLootRollItemInfo(id) local r=ROLLS[id] if r then return r.tex or "i"..id,r.name,r.count or 1,r.q,r.bop,r.need,r.greed,r.de,r.need and 0 or 1,0,r.de and 0 or 4,375 end end
 function GetLootRollItemLink(id) return ROLLS[id] and ROLLS[id].link end
 ROLLED={} function RollOnLoot(id,kind) assert(ROLLS[id]) ROLLED[#ROLLED+1]=id..":"..kind end
+function ConfirmLootRoll(id,kind) ROLLED[#ROLLED+1]="confirm:"..id..":"..kind end
 STARTED=0 UIParent:SetScript("OnEvent",function(s,e) if e=="START_LOOT_ROLL" then STARTED=STARTED+1 end end) UIParent:RegisterEvent("START_LOOT_ROLL")
 LootFrame=CreateFrame("Frame","LootFrame",UIParent) LootFrame.shown=false BLIZZLOOT=0 LootFrame:SetScript("OnEvent",function(s,e) if e=="LOOT_OPENED" then BLIZZLOOT=BLIZZLOOT+1 end end)
 for _,e in ipairs{"LOOT_OPENED","LOOT_SLOT_CLEARED","LOOT_SLOT_CHANGED","LOOT_CLOSED","OPEN_MASTER_LOOT_LIST"} do LootFrame:RegisterEvent(e) end

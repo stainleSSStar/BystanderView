@@ -884,6 +884,21 @@ SlashCmdList.BYSTANDERVIEW("loot") eq(#rolls, 4) click(B(rows[1], 1)) eq(#ROLLED
 SlashCmdList.BYSTANDERVIEW("ruch") local h for _, f in ipairs(FRAMES) do if f.e and f.e.key == "rolls" then h = f end end assert(vis(h)) h.scripts.OnMouseWheel(h, 1) assert(math.abs(cfg.scale - 1.05) < 0.001) click(h, "RightButton") step(0.1) assert(vis(ns.lootStage) and vis(ns.lootStage.rows[4])) local l, d, r, t = RECT(ns.options.preview) for _, f in ipairs(ns.lootStage.rows) do local x, y, z, w = RECT(f) assert(x >= l and z <= r and y >= d and w <= t, "podglad wystaje") end SlashCmdList.BYSTANDERVIEW("ruch")
 for _ = 1, 20 do for _, x in ipairs(ns.optionRows) do if x.shown and x.item.func and x.item.kind ~= "button" and x.item.kind ~= "color" then x.item.func(1) x.item.func(-1) end end ns.options.scripts.OnMouseWheel(ns.options, -1) end ns.options:Hide() assert(not ns.lootStage.shown)
 -- wylaczenie oddaje losowanie grze
+-- CANCEL_LOOT_ROLL przed CHAT_MSG_LOOT (albo bez szczegolowego czatu): wiersz zostaje i pokazuje zwyciezce
+cfg.result = "mine"
+b = start(41, "Krysztal", 4) click(B(rows[1], 1)) stop(41)
+eq(#rolls, 1) assert(rolls[1].done and rolls[1].picks.Ja == 1)
+say("You have selected Need for: " .. b) say("Mruk won: " .. b)
+eq(rolls[1].winner, "Mruk") assert(rows[1].info.text:find("Mruk")) step(7) eq(#rolls, 0)
+-- dwa takie same przedmioty: opozniony CHAT_MSG_LOOT z pierwszego nie przechodzi na drugi
+b = start(42, "Krysztal", 4) ROLLS[43] = { name = "Krysztal", q = 4, need = 1, greed = 1, link = b } fire("START_LOOT_ROLL", 43, 60000)
+click(B(rows[1], 2)) stop(42) say("You have selected Greed for: " .. b)
+eq(rolls[1].picks.Ja, 2) eq(rolls[2].picks.Ja, nil)
+stop(43) click(rows[1], "RightButton") eq(#rolls, 0)
+-- BoP: anulowane pytanie znika, potwierdzone zostaje
+b = start(44, "BoP1", 4, { bop = true }) click(B(rows[1], 1)) fire("CONFIRM_LOOT_ROLL", 44, 1) stop(44) eq(#rolls, 0)
+b = start(45, "BoP2", 4, { bop = true }) click(B(rows[1], 1)) fire("CONFIRM_LOOT_ROLL", 45, 1) ConfirmLootRoll(45, 1) stop(45)
+eq(#rolls, 1) assert(rolls[1].done and rolls[1].picks.Ja == 1) click(rows[1], "RightButton") eq(#rolls, 0)
 cfg.roll = false ns.ApplyLoot() start(50, "X", 4) eq(STARTED, 1) eq(#rolls, 0) cfg.roll = true ns.ApplyLoot() start(51, "X", 4) eq(STARTED, 1) eq(#rolls, 1)
 
 --== Loot: okno lupu

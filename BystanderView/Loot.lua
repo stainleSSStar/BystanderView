@@ -162,9 +162,12 @@ local function finish(d)
     if d.done then return end
     d.done = true
     local mine = d.picks[ns.myName]
-    if d.fake then mine = d.clicked end
-    if not d.fake and d.clicked and not mine then d.clicked = nil end   -- anulowane pytanie BoP to nie wybor
-    if d.clicked then pick(d, ns.myName, d.clicked) end
+    if d.confirming and mine == nil then d.clicked = nil end            -- anulowane pytanie BoP to nie wybor
+    if mine == nil then mine = d.clicked end
+    if d.clicked and d.picks[ns.myName] == nil then
+        pick(d, ns.myName, d.clicked)
+        d.guessedPick = not d.fake or nil
+    end
     if cfg.result == "none" or cfg.result == "mine" and (not mine or mine == 0) then remove(d) return end
     d.hide = d.winner and GetTime() + HOLD or max(d.ends, GetTime()) + HOLD
     layout()
@@ -206,6 +209,22 @@ function onStart(id, ms, tries)
     replay()
     layout()
     ns.DrawRolls()
+end
+
+local function onConfirm(id)
+    for _, d in ipairs(rolls) do
+        if d.id == id and not d.done then d.confirming = true return end
+    end
+end
+
+local function onConfirmed(id, kind)
+    for _, d in ipairs(rolls) do
+        if d.id == id and not d.done then
+            d.confirming = nil
+            if kind then d.clicked = kind end
+            return
+        end
+    end
 end
 
 local function onCancel(id)
@@ -253,6 +272,14 @@ end
 
 local function onChose(kind, a, b)
     local who, item = b and a or ns.myName, b or a
+    if who == ns.myName then
+        local d = find(item, function(v) return v.guessedPick end)
+        if d then
+            d.guessedPick = nil
+            pick(d, who, kind)
+            return true
+        end
+    end
     local d = find(item, function(v) return v.picks[who] == nil end)
     if d then pick(d, who, kind) return true end
 end
@@ -855,7 +882,9 @@ function ns.InitLoot()
         default = { "LEFT", 20, -20 }, apply = ns.ApplyLoot, scale = zoom, off = function() return not cfg.window or cfg.at ~= "fixed" end,
         size = function() return (cfg.lootWidth + 12) * cfg.scale, 120 * cfg.scale end })
     ns.On("START_LOOT_ROLL", function(id, ms) if cfg.roll then onStart(id, ms) end end)
+    ns.On("CONFIRM_LOOT_ROLL", onConfirm)
     ns.On("CANCEL_LOOT_ROLL", onCancel)
+    if ConfirmLootRoll then hooksecurefunc("ConfirmLootRoll", onConfirmed) end
     ns.On("CHAT_MSG_LOOT", onMessage)
     ns.On("LOOT_OPENED", onOpened)
     ns.On("LOOT_SLOT_CLEARED LOOT_SLOT_CHANGED", onChanged)
