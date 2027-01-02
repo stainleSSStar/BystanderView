@@ -141,6 +141,25 @@ UNITS.mouseover = { guid = "G1", name = "Ghul", hp = 1, max = 1 } AURAS.mouseove
 eq(icons(ns.plates[m1]), "") eq(icons(ns.plates[m2]), "118") eq(ns.plates[m2].icons[1].time.text, "19", "gra nie podala czasu, zostaje wyliczony") m2.light.shown = false UNITS.mouseover = nil step(0.1) eq(icons(ns.plates[m2]), "118")
 -- ten sam nameplate dla innego potwora zaczyna od zera
 m2:Hide() m2:Show() step(0.1) eq(icons(ns.plates[m2]), "")
+-- pojedynczy potwor bez najechania ani klikniecia dostaje aury z combat loga
+ns.db.plates.others = true
+local solo = newPlate("Szkielet", { x = 300, hp = 80, max = 100 }) step(0.1)
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "S1", "Szkielet", NPC, 172, "Czar172", 1, "DEBUFF") step(0.1)
+eq(icons(ns.plates[solo]), "172")
+-- dwa identyczne moby: cel czlonka grupy dopasowany po HP dostaje UnitAura bez najechania gracza
+PARTYSIZE = 1
+m1.health.val = 65
+UNITS.party1target = { guid = "G2", name = "Ghul", hp = 65, max = 100 }
+AURAS.party1targetHARMFUL = { { name = "Czar172", icon = "s172", id = 172, who = "party1", dur = 18, ends = NOW + 18 } }
+step(0.3)
+eq(icons(ns.plates[m1]), "172") eq(icons(ns.plates[m2]), "118")
+-- AoE debuff na obu identycznych mobach pojawia sie bez najechania
+UNITS.party1target = nil AURAS.party1targetHARMFUL = nil PARTYSIZE = 0 m1.health.val = 100 m1:Hide() m1:Show() step(0.1)
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "GA1", "Ghul", NPC, 172, "Czar172", 1, "DEBUFF")
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "GA2", "Ghul", NPC, 172, "Czar172", 1, "DEBUFF")
+step(0.1)
+eq(icons(ns.plates[m1]), "172") eq(icons(ns.plates[m2]), "172")
+solo:Hide() ns.db.plates.others = false step(0.1)
 -- boss po nazwie, pasek rzucania z combat loga, przerwanie
 local b = newPlate("Lich", { boss = true, elite = true }) step(0.1) log("SPELL_CAST_START", "B1", "Lich", NPC, nil, nil, 0, 9001, "Czar9001", 1) step(0.5)
 local q = ns.plates[b] eq(q.guid, "B1") assert(q.cast.shown and math.abs(q.cast.value - 0.2) < 0.05) eq(plain(q.name.text), "?? Lich") log("SPELL_INTERRUPT", "ME", "Ja", PLAYER, "B1", "Lich", NPC, 1, "x", 1, 9001) step(0.1) assert(not q.cast.shown)

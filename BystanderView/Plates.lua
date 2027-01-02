@@ -14,6 +14,10 @@ local band = bit.band
 
 local PLAYER, HOSTILE = 0x400, 0x40        -- flagi combat loga
 local SYNC = { "target", "focus", "mouseover", "arena1", "arena2", "arena3", "arena4", "arena5" }
+local POLL_SYNC = { "pettarget", "targettarget", "focustarget", "boss1", "boss2", "boss3", "boss4" }
+local PARTY_TARGETS, RAID_TARGETS = {}, {}
+for i = 1, 4 do PARTY_TARGETS[i] = "party" .. i .. "target" end
+for i = 1, 40 do RAID_TARGETS[i] = "raid" .. i .. "target" end
 local COLORS = {
     off = { 1, 0.15, 0.1 }, def = { 0.2, 0.6, 1 }, cc = { 0.75, 0.3, 1 }, mine = { 0.9, 0.8, 0.2 }, use = { 0.5, 0.5, 0.5 },
     debuff = { 1, 0.8, 0.2 }, dot = { 1, 0.45, 0.12 }, buff = { 0.2, 0.9, 0.85 }, hot = { 0.3, 1, 0.4 },
@@ -27,23 +31,52 @@ local active = tracker.active
 local casts = {}                            -- guid -> { name, icon, from, to }
 local guidOf, classOf = {}, {}              -- nazwa gracza -> guid, guid -> klasa
 local bossOf = {}                           -- nazwa potwora -> ostatni guid
+local npcGuids, npcNameOf = {}, {}          -- nazwa NPC -> { [guid] = true }, guid -> nazwa NPC
+local liveUnits, syncedGuids = {}, {}       -- nazwa -> lista zywych jednostek grupy/celow w tej klatce
+local unboundCount, unboundHpCount, boundGuid = {}, {}, {}
 
 ---------------------------------------------------------------------------
 -- Umiejetnosci
 ---------------------------------------------------------------------------
+local function rememberNpc(guid, name)
+    if not guid or not name then return end
+    bossOf[name] = guid
+    local set = npcGuids[name]
+    if not set then
+        set = {}
+        npcGuids[name] = set
+    end
+    set[guid] = true
+    npcNameOf[guid] = name
+end
+
 local function forget(guid)
     active[guid], casts[guid] = nil, nil
+    local name = npcNameOf[guid]
+    if name then
+        if npcGuids[name] then
+            npcGuids[name][guid] = nil
+            if not next(npcGuids[name]) then npcGuids[name] = nil end
+        end
+        if bossOf[name] == guid then bossOf[name] = nil end
+        npcNameOf[guid] = nil
+    end
 end
 
 -- Dokladne dane jednostki zastepuja to, co wyliczyl combat log.
 local function sync(unit)
     local guid = UnitExists(unit) and UnitGUID(unit)
     if not guid then return end
+    local name = UnitName(unit)
     if UnitIsPlayer(unit) then
         local _, class = UnitClass(unit)
-        classOf[guid], guidOf[UnitName(unit)] = class, guid
+        classOf[guid] = class
+        if name then guidOf[name] = guid end
+    elseif name then
+        rememberNpc(guid, name)
     end
     tracker.Sync(unit)
+    return guid
 end
 
 local function remember(guid, name, flags)
@@ -55,7 +88,7 @@ local function remember(guid, name, flags)
             classOf[guid] = class
         end
     else
-        bossOf[name] = guid
+        rememberNpc(guid, name)
     end
 end
 
@@ -380,12 +413,13 @@ end
 local function drawIcons(p, now)
     wipe(sorted)
     wipe(history)
-    local list = p.fakes or p.guid and active[p.guid]
+    local guid = p.guid or p.softGuid
+    local list = p.fakes or guid and active[guid] or p.sharedAuras
     if list and (cfg.friendly or not p.friend) then
         for key, a in pairs(list) do
-            if tracker.Expired(p.guid, a, now) then
+            if tracker.Expired(guid, a, now) then
                 list[key] = nil
-            elseif tracker.Visible(a, cfg, p.guid) then
+            elseif tracker.Visible(a, cfg, guid) then
                 local into = cfg.cooldownRow and a.kind == "use" and history or sorted
                 into[#into + 1] = a
             end
@@ -455,8 +489,160 @@ local function plain(s)
     return s
 end
 
-local function identify(p)
+local function plateRaidMark(p)
+    if not p.raid or not p.raid:IsShown() or not p.raid.GetTexCoord then return end
+    local ulx, uly = p.raid:GetTexCoord()
+    if not ulx or not uly then return end
+    local col = floor(ulx * 4 + 0.5)
+    local row = floor(uly * 2 + 0.5)
+    if col >= 0 and col <= 3 and (row == 0 or row == 1) then
+        return row * 4 + col + 1
+    end
+end
+
+local function recordLiveUnit(unit, syncAuras)
+    local guid = UnitExists(unit) and UnitGUID(unit)
+    if not guid or syncedGuids[guid] then return end
+    syncedGuids[guid] = true
+    local name = UnitName(unit)
+    if not name then return end
+    local isPlayer = UnitIsPlayer(unit)
+    if syncAuras then
+        sync(unit)
+    elseif isPlayer then
+        local _, class = UnitClass(unit)
+        classOf[guid], guidOf[name] = class, guid
+    else
+        rememberNpc(guid, name)
+    end
+    local bucket = liveUnits[name]
+    if not bucket then
+        bucket = {}
+        liveUnits[name] = bucket
+    end
+    bucket[#bucket + 1] = {
+        guid = guid, isPlayer = isPlayer,
+        hp = UnitHealth(unit), max = UnitHealthMax(unit),
+        mark = GetRaidTargetIndex(unit),
+    }
+end
+
+local function prepareMatch(syncAuras, syncAll)
+    wipe(liveUnits)
+    wipe(syncedGuids)
+    for _, unit in ipairs(SYNC) do recordLiveUnit(unit, syncAll) end
+    for _, unit in ipairs(POLL_SYNC) do recordLiveUnit(unit, syncAuras) end
+    local raid = GetNumRaidMembers()
+    for i = 1, raid do recordLiveUnit(RAID_TARGETS[i], syncAuras) end
+    if raid == 0 then
+        for i = 1, GetNumPartyMembers() do recordLiveUnit(PARTY_TARGETS[i], syncAuras) end
+    end
+    wipe(unboundCount)
+    wipe(unboundHpCount)
+    wipe(boundGuid)
+    for plate, p in pairs(plates) do
+        if plate:IsShown() then
+            local raw = p.oldName:GetText()
+            if raw ~= p.raw then
+                p.raw = raw
+                p.label = plain(raw)
+            end
+            local _, high = p.bar:GetMinMaxValues()
+            p.hp, p.maxHp = p.bar:GetValue(), high
+            p.raidMark = plateRaidMark(p)
+            if p.guid then
+                boundGuid[p.guid] = true
+            elseif p.label then
+                unboundCount[p.label] = (unboundCount[p.label] or 0) + 1
+                if p.maxHp and p.maxHp > 0 then
+                    local hk = p.label .. ":" .. p.hp .. ":" .. p.maxHp
+                    unboundHpCount[hk] = (unboundHpCount[hk] or 0) + 1
+                end
+            end
+        end
+    end
+end
+
+-- Gdy na ekranie jest kilka niezidentyfikowanych mobow o tej samej nazwie, ale wszystkie
+-- otrzymaly ten sam efekt (np. AoE), pokazujemy tylko wspolne efekty potwierdzone dla kazdego.
+local function sharedAurasFor(name, needed, now)
+    local set = npcGuids[name]
+    if not set then return end
+    local candidates = {}
+    for guid in pairs(set) do
+        if not boundGuid[guid] and active[guid] and next(active[guid]) then
+            candidates[#candidates + 1] = guid
+        end
+    end
+    if #candidates < needed then return end
+    local counts, sample = {}, {}
+    for _, guid in ipairs(candidates) do
+        local seen = {}
+        for _, a in pairs(active[guid]) do
+            if a.kind ~= "use" and not tracker.Expired(guid, a, now) then
+                local k = (a.helpful and "b:" or "d:") .. a.name .. ":" .. (a.source or "")
+                if not seen[k] then
+                    seen[k] = true
+                    counts[k] = (counts[k] or 0) + 1
+                    sample[k] = a
+                end
+            end
+        end
+    end
+    local shared
+    for k, n in pairs(counts) do
+        if n >= needed then
+            shared = shared or {}
+            shared[k] = sample[k]
+        end
+    end
+    return shared
+end
+
+local function matchLiveUnit(p, name)
+    local bucket = liveUnits[name]
+    if not bucket then return end
+    -- 1. Znak rajdowy (czasza, krzyz, gwiazda...) jednoznacznie wskazuje jednostke
+    if p.raidMark then
+        for _, u in ipairs(bucket) do
+            if u.mark == p.raidMark then
+                p.guid, p.isPlayer = u.guid, u.isPlayer
+                boundGuid[u.guid] = true
+                return true
+            end
+        end
+    end
+    -- 2. Dokladne HP i MaxHP, gdy tylko jeden wolny nameplate i jedna jednostka maja te wartosci
+    if p.maxHp and p.maxHp > 0 and unboundHpCount[name .. ":" .. p.hp .. ":" .. p.maxHp] == 1 then
+        local found, hits = nil, 0
+        for _, u in ipairs(bucket) do
+            if not boundGuid[u.guid] and u.hp == p.hp and u.max == p.maxHp then
+                found, hits = u, hits + 1
+            end
+        end
+        if hits == 1 then
+            p.guid, p.isPlayer = found.guid, found.isPlayer
+            boundGuid[found.guid] = true
+            return true
+        end
+    end
+    -- 3. Jedyny wolny nameplate o tej nazwie i jedyna wolna jednostka z grupy/celow
+    if unboundCount[name] == 1 then
+        local found, hits = nil, 0
+        for _, u in ipairs(bucket) do
+            if not boundGuid[u.guid] then found, hits = u, hits + 1 end
+        end
+        if hits == 1 then
+            p.softGuid = found.guid
+            if found.isPlayer then p.isPlayer = true end
+            return true
+        end
+    end
+end
+
+local function identify(p, now)
     local name = p.label
+    p.softGuid, p.sharedAuras = nil, nil
     local target = UnitExists("target") and p.plate:GetAlpha() > 0.99 and UnitName("target") == name
     -- przez pierwsza klatke po zmianie celu gra pokazuje stara przezroczystosc, stad drugie sprawdzenie
     p.sure = target and (p.sure or 0) + 1 or 0
@@ -464,14 +650,36 @@ local function identify(p)
     if p.target then
         p.guid = UnitGUID("target")
         p.isPlayer = UnitIsPlayer("target")
+        if p.guid then boundGuid[p.guid] = true end
     elseif p.light:IsShown() and UnitExists("mouseover") and UnitName("mouseover") == name then
         p.guid = UnitGUID("mouseover")
         p.isPlayer = UnitIsPlayer("mouseover")
+        if p.guid then boundGuid[p.guid] = true end
     elseif not p.guid then
         if guidOf[name] then
             p.guid, p.isPlayer = guidOf[name], true
-        elseif p.skull:IsShown() then
+            boundGuid[p.guid] = true
+        elseif p.skull:IsShown() and bossOf[name] then
             p.guid = bossOf[name]
+            boundGuid[p.guid] = true
+        elseif not matchLiveUnit(p, name) then
+            local free = unboundCount[name] or 0
+            if free == 1 and npcGuids[name] then
+                -- Jedyny wolny nameplate o tej nazwie: szukamy jedynego wolnego GUID-u z combat loga
+                local activeGuid, activeHits, anyGuid, anyHits = nil, 0, nil, 0
+                for guid in pairs(npcGuids[name]) do
+                    if not boundGuid[guid] then
+                        anyGuid, anyHits = guid, anyHits + 1
+                        if active[guid] and next(active[guid]) or casts[guid] then
+                            activeGuid, activeHits = guid, activeHits + 1
+                        end
+                    end
+                end
+                if activeHits == 1 then p.softGuid = activeGuid
+                elseif anyHits == 1 then p.softGuid = anyGuid end
+            elseif free > 1 then
+                p.sharedAuras = sharedAurasFor(name, free, now)
+            end
         end
     end
 end
@@ -506,10 +714,11 @@ local function drawCast(p, now)
     elseif p.target then
         local _
         name, icon, v, _, solid = ns.CastOf("target")
-    elseif p.guid then
-        local c = casts[p.guid]
+    else
+        local guid = p.guid or p.softGuid
+        local c = guid and casts[guid]
         if c and now >= c.to then
-            casts[p.guid] = nil
+            casts[guid] = nil
         elseif c then
             name, icon, v = c.name, c.icon, (now - c.from) / (c.to - c.from)
         end
@@ -583,7 +792,7 @@ local function update(p, now)
         p.raw = raw
         p.label = plain(raw)
     end
-    identify(p)
+    identify(p, now)
     local low, high = p.bar:GetMinMaxValues()
     local v = high > low and (p.bar:GetValue() - low) / (high - low) or 0
     setValue(p, v, p.bar:GetValue())
@@ -615,11 +824,12 @@ end
 
 local function onShow(plate)
     local p = plates[plate]
-    p.guid, p.isPlayer, p.target, p.sure = nil, nil, nil, 0
+    p.guid, p.softGuid, p.sharedAuras, p.isPlayer, p.target, p.sure = nil, nil, nil, nil, nil, 0
     setFoe(p, nil)
     p.said = nil
     hideBlizzard(p)
     p.cast:Hide()
+    prepareMatch(false)
     update(p, GetTime())
     p.health:Settle()
 end
@@ -662,7 +872,7 @@ local function animateFoe(p, now)
 end
 
 local samples = {}
-local acc, clean, sweep = 0, 0, 0
+local acc, clean, sweep, syncAcc = 0, 0, 0, 0
 local function onUpdate(_, elapsed)
     local n = WorldFrame:GetNumChildren()
     if n ~= count then
@@ -693,6 +903,7 @@ local function onUpdate(_, elapsed)
     if acc < 0.05 then return end
     clean = clean + acc
     sweep = sweep + acc
+    syncAcc = syncAcc + acc
     acc = 0
     if sweep >= 1 then                              -- podmienione ramki maja te sama liczbe dzieci, wiec skan czasem
         sweep = 0
@@ -704,6 +915,9 @@ local function onUpdate(_, elapsed)
         end
         scan(WorldFrame:GetChildren())
     end
+    local doSync = syncAcc >= 0.25
+    if doSync then syncAcc = 0 end
+    prepareMatch(doSync)
     ns.CountFoes(plates)
     for plate, p in pairs(plates) do
         if plate:IsShown() then update(p, now) end
@@ -726,6 +940,9 @@ local function onUpdate(_, elapsed)
         end
         for guid, c in pairs(casts) do
             if now >= c.to then casts[guid] = nil end
+        end
+        for guid in pairs(npcNameOf) do
+            if not active[guid] and not casts[guid] then forget(guid) end
         end
     end
 end
@@ -797,7 +1014,7 @@ end
 
 function ns.RefreshPlateAuras()
     if not ns.plates then return end
-    for _, unit in ipairs(SYNC) do sync(unit) end
+    prepareMatch(true, true)
 end
 
 function ns.InitPlates()
@@ -809,6 +1026,9 @@ function ns.InitPlates()
     ns.On("PLAYER_TARGET_CHANGED", function() sync("target") end)
     ns.On("PLAYER_FOCUS_CHANGED", function() sync("focus") end)
     ns.On("UPDATE_MOUSEOVER_UNIT", function() sync("mouseover") end)
+    ns.On("UNIT_TARGET", function(unit)
+        if unit and unit ~= "player" then sync(unit .. "target") end
+    end)
     ns.On("UNIT_AURA", function(unit)
         for _, u in ipairs(SYNC) do
             if u == unit then sync(u) return end
@@ -819,8 +1039,10 @@ function ns.InitPlates()
         wipe(casts)
         wipe(guidOf)
         wipe(bossOf)
+        wipe(npcGuids)
+        wipe(npcNameOf)
         wipe(classOf)
-        for _, p in pairs(plates) do p.guid, p.isPlayer = nil, nil end
+        for _, p in pairs(plates) do p.guid, p.softGuid, p.sharedAuras, p.isPlayer = nil, nil, nil, nil end
         ns.RefreshPlateAuras()
     end)
     local f = CreateFrame("Frame")          -- bez rodzica: dziala tez przy ukrytym interfejsie

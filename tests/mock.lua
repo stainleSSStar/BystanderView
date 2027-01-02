@@ -123,6 +123,7 @@ function M:SetTexture(a,b,c,d) if type(a)=="string" and a:find("BRAK") then retu
 function M:GetTexture() return self.tex end
 function M:SetBlendMode(m) assert(self.kind=="Texture" and (m=="ADD" or m=="BLEND")) self.blend=m end
 function M:SetTexCoord(...) assert(select("#",...)==4) self.tc={...} end
+function M:GetTexCoord() if self.tc then local l,r,t,b=unpack(self.tc) return l,t,l,b,r,t,r,b end end
 function M:SetVertexColor(r,g,b,a) assert(type(b)=="number") self.vc={r,g,b,a or 1} self.grad=nil end
 function M:GetVertexColor() return unpack(self.vc or {1,1,1,1}) end
 function M:SetGradientAlpha(o,...) assert(o=="VERTICAL" or o=="HORIZONTAL") assert(select("#",...)==8) for i=1,8 do assert(type((select(i,...)))=="number") end self.grad={o,...} end
@@ -213,7 +214,7 @@ function UnitHasVehicleUI() return VEHICLE end
 function UnitAura(u,i,f) local a=AURAS[u..f] a=a and a[i] if a then return a.name,"",a.icon or "ic",a.count or 0,nil,a.dur or 0,a.ends or 0,a.who,nil,nil,a.id end end
 function UnitCastingInfo(u) local c=CASTS[u] if c then return c.name,c.rank or "",c.name,c.icon or "ic",c.from,c.to,c.craft,1,c.solid end end
 function UnitChannelInfo(u) local c=CHANNELS[u] if c then return c.name,c.rank or "",c.name,c.icon or "ic",c.from,c.to,c.craft,c.solid end end
-function GetRaidTargetIndex() return MARK or nil end function SetRaidTargetIconTexture(t,i) assert(i) t.mark=i end
+function GetRaidTargetIndex(u) return U(u) and U(u).mark or MARK or nil end function SetRaidTargetIconTexture(t,i) assert(i) t.mark=i end
 function GetComboPoints() return COMBO end
 function GetRuneCooldown(i) if RUNEUSED[i] then return RUNEUSED[i],10,false end return 0,10,true end
 function GetRuneType(i) return math.ceil(i/2) end
