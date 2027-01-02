@@ -406,10 +406,12 @@ local function newAura()
     return a
 end
 
-local function drawAura(a, icon, count, debuff, mine, index, filter)
+local function drawAura(a, icon, count, debuff, mine, index, filter, ends)
     ns.SetIcon(a.icon, icon)
     a.count:SetText(count and count > 1 and count or "")
-    a.index, a.filter = index, filter
+    a.index, a.filter, a.ends = index, filter, ends
+    local left = ends and ends - GetTime()
+    a.time:SetText(left and left > 0 and left < 600 and ns.Time(left) or "")
     if debuff then a:SetBackdropBorderColor(mine and 1 or 0.55, 0.1, 0.1, 1) else a:SetBackdropBorderColor(0.2, 0.6, 0.2, 1) end
     a:Show()
 end
@@ -422,8 +424,7 @@ local function updateAuras()
             for i = 1, 4 do
                 n = n + 1
                 local a = list[(row - 1) * MAX_AURAS + n]
-                drawAura(a, "Interface\\Icons\\INV_Misc_QuestionMark", i, row == 2, i < 3)
-                a.ends = GetTime() + i * 14
+                drawAura(a, "Interface\\Icons\\INV_Misc_QuestionMark", i, row == 2, i < 3, nil, nil, GetTime() + i * 14)
             end
         elseif cfg.auras and UnitExists("target") then
             -- najpierw wlasne debuffy, potem reszta
@@ -435,8 +436,7 @@ local function updateAuras()
                     if mine == (pass == 1) then
                         n = n + 1
                         local a = list[(row - 1) * MAX_AURAS + n]
-                        drawAura(a, icon, count, row == 2, mine, i, filter)
-                        a.ends = length and length > 0 and ends or nil
+                        drawAura(a, icon, count, row == 2, mine, i, filter, length and length > 0 and ends or nil)
                     end
                 end
             end
@@ -453,9 +453,10 @@ local function drawPoints()
     local shown, colors = 0, nil
     local class = ns.class
     for _, p in ipairs(pips) do p.text:SetText("") end
+    local inVehicle = UnitHasVehicleUI("player")
     if not cfg.points then
         shown = 0
-    elseif class == "DEATHKNIGHT" then
+    elseif not inVehicle and class == "DEATHKNIGHT" then
         shown = 6
         for i, id in ipairs(RUNES) do
             local start, length, ready = GetRuneCooldown(id)
@@ -465,7 +466,7 @@ local function drawPoints()
             pips[i]:Tint(c[1], c[2], c[3], ready and 1 or 0.5)
             pips[i]:Value(p)
         end
-    elseif class == "SHAMAN" then
+    elseif not inVehicle and class == "SHAMAN" then
         for slot = 1, 4 do
             local have, _, start, length = GetTotemInfo(slot)
             local left = have and length and length > 0 and start + length - GetTime() or 0
@@ -520,13 +521,14 @@ end
 
 local function clickable(b, unit)
     b:SetAttribute("unit", unit)
+    if unit == "player" then b:SetAttribute("toggleForVehicle", true) end
     b:SetAttribute("*type1", "target")
     b:SetAttribute("*type2", "menu")
     b.menu = function() openMenu(unit) end
     b:RegisterForClicks("AnyUp")
     b:SetScript("OnEnter", function(self)
         GameTooltip_SetDefaultAnchor(GameTooltip, self)
-        GameTooltip:SetUnit(unit)
+        GameTooltip:SetUnit(unit == "player" and UnitHasVehicleUI("player") and "vehicle" or unit)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -700,6 +702,9 @@ local function animate(list, elapsed)
             if s.cast:IsShown() then s.cast:Animate(now, elapsed) end
         end
     end
+    for _, b in pairs(minis) do
+        if b:IsShown() then b.health:Animate(now, elapsed) end
+    end
 end
 
 local acc, slow = 0, 0
@@ -755,7 +760,7 @@ function ns.ApplyHud()
     points.count = nil
     for _, m in ipairs(MINI) do applyMini(m) end
     applyBlizzard()
-    sides.player.on, sides.target.on = nil, nil
+    sides.player.on, sides.target.on, sides.target.foe = nil, nil, nil
     updateAuras()
     if ns.RefreshAttackLook then ns.RefreshAttackLook() end        -- czcionka i kolory listy ida za wygladem HUD-u
     if ns.hudPreview and ns.hudPreview:IsShown() then ns.ShowHudPreview() end
@@ -837,7 +842,7 @@ function ns.ShowHudPreview(panel)
         dressSide(s)
         local x, y = layoutSide(s, dir, style, root, cfg.size, 0)
         s.name:SetWidth(200)
-        s.on = nil
+        s.on, s.foe = nil, nil
         local fit, dx, dy = 1, 0, 0
         if style.kind == "side" then
             fit = min(W / (2 * s.reach + 16), H / (cfg.size * 1.15 + 160))

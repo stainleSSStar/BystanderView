@@ -114,6 +114,7 @@ function Tracker.Sync(unit)
             local key = oldKey or keyOf(name, source, helpful, slot)
             local aura = put(guid, key)
             local previousDuration, previousEnd = old and old.dur, old and old.ends
+            if previousEnd and previousEnd <= GetTime() then previousDuration, previousEnd = nil, nil end
             local mine = caster == "player" or caster == "pet" or caster == "vehicle" or owned(source)
             if not caster and old then mine = old.mine end
             aura.name, aura.id, aura.source = name, id, source or old and old.source

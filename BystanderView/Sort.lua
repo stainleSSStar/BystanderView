@@ -189,12 +189,24 @@ local function step()
         local merging = next(job.trying)
         for id in pairs(job.trying) do job.stubborn[id] = true end
         if not merging then stop("stuck") return end
+    elseif job.seen[sign] and next(job.lastTrying) then             -- ping-pong: dwa stosy zamieniaja sie miejscami bez laczenia
+        for id in pairs(job.lastTrying) do job.stubborn[id] = true end
+        wipe(job.seen)
+        wipe(job.lastTrying)
     end
     job.sign, job.since, job.same, job.left, job.trying = sign, nil, 0, job.batch, {}
-    if merge(slots) or shelve(slots) or arrange(slots, job.compare, job.back) then
+    if merge(slots) then
+        job.seen[sign] = true
+        job.lastTrying = job.trying
         job.next = now + job.wait
     else
-        stop("ok")
+        wipe(job.seen)
+        wipe(job.lastTrying)
+        if shelve(slots) or arrange(slots, job.compare, job.back) then
+            job.next = now + job.wait
+        else
+            stop("ok")
+        end
     end
 end
 runner:SetScript("OnUpdate", step)
@@ -206,7 +218,7 @@ function ns.StartSort(o)
     if CursorHasItem() then ns.Print("najpierw odloz trzymany przedmiot.") return end
     job = o
     job.compare = comparer(o.mode)
-    job.stubborn, job.trying, job.same, job.since = {}, {}, 0, nil
+    job.stubborn, job.trying, job.lastTrying, job.seen, job.same, job.since = {}, {}, {}, {}, 0, nil
     job.next, job.ends = 0, GetTime() + (o.limit or 60)
     for k in pairs(known) do known[k] = nil end                    -- swiezy stan pamieci na kazde sortowanie
     runner:Show()

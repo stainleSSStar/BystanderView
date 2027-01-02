@@ -303,6 +303,7 @@ function ns.SetUnlocked(on, what)
     if on then layer = what or "main" end
     if on == ns.unlocked then
         if on and not same then
+            ns.unlockedLayer = layer
             ns.RefreshHandles()
             ns.Fire("unlock")
         end

@@ -41,7 +41,7 @@ end
 local store, counts = nil, {}
 
 local function inventorySlot(bag)
-    return bag > 4 and BankButtonIDToInvSlotID(bag, 1) or ContainerIDToInventoryID(bag)
+    return bag > 4 and BankButtonIDToInvSlotID(bag - 4, 1) or ContainerIDToInventoryID(bag)
 end
 
 local function bagSize(bag)
@@ -211,12 +211,16 @@ local function onEnter(self)
         if v.link then
             anchorTip(self)
             GameTooltip:SetGuildBankItem(v.bag, v.slot)
+        elseif GameTooltip:IsOwned(self) then
+            GameTooltip:Hide()
         end
     elseif not v.live then
         if v.link then
             anchorTip(self)
             GameTooltip:SetHyperlink(v.link)
             GameTooltip:Show()
+        elseif GameTooltip:IsOwned(self) then
+            GameTooltip:Hide()
         end
     elseif v.bag == BANK then                               -- glowne pola banku gra zna tylko jako ekwipunek
         if v.link then
@@ -224,6 +228,8 @@ local function onEnter(self)
             GameTooltip:SetInventoryItem("player", BankButtonIDToInvSlotID(v.slot))
             GameTooltip:Show()
             CursorUpdate(self)
+        elseif GameTooltip:IsOwned(self) then
+            GameTooltip:Hide()
         end
     else
         ContainerFrameItemButton_OnEnter(self)
@@ -241,7 +247,7 @@ local function onGuildClick(self, click)
     if v.link and IsModifiedClick() and HandleModifiedItemClick(v.link) then return end
     if IsModifiedClick("SPLITSTACK") then
         local _, n, locked = GetGuildBankItemInfo(v.bag, v.slot)
-        if not locked then OpenStackSplitFrame(n, self, "BOTTOMLEFT", "TOPLEFT") end
+        if not locked and not CursorHasItem() and n and n > 1 then OpenStackSplitFrame(n, self, "BOTTOMLEFT", "TOPLEFT") end
         return
     end
     local kind, amount = GetCursorInfo()
@@ -595,7 +601,7 @@ end
 
 -- Wszystko, od czego zalezy uklad: torby, ich wielkosc, rodzaj i nazwa.
 local function signature(w)
-    local out = { w.owner or "" }
+    local out = { (w.owner or "") .. ":" .. (live(w) and "1" or "0") }
     for _, bag in ipairs(shownBags(w)) do
         out[#out + 1] = bag .. ":" .. sizeOf(w, bag) .. ":" .. (live(w) and not w.guild and family(bag) or 0) .. ":" .. bagName(w, bag)
     end
@@ -667,7 +673,9 @@ function ns.DrawBags(w)
             n = n + 1
         end
     end
-    for i = #bags + 1, #w.heads do w.heads[i]:Hide() end
+    for i, head in pairs(w.heads) do
+        if i > #bags then head:Hide() end
+    end
     y = y - ceil(n / cols) * step
     w.note:SetText(#bags == 0 and (w.guild and "Brak zakladki z wgladem." or "Wszystkie torby sa schowane.")
         or n == 0 and not split and (w.key == "bank" and "Zawartosc banku bedzie znana po pierwszej wizycie w nim." or "Pusto.") or "")
@@ -827,7 +835,7 @@ local function createWindow(w)
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        ns.db.pos[w.key] = ns.ToPoint(self:GetLeft(), self:GetBottom(), self:GetWidth() * w.scale, self:GetHeight() * w.scale)
+        ns.db.pos[w.key] = ns.ToPoint(self:GetLeft() * w.scale, self:GetBottom() * w.scale, self:GetWidth() * w.scale, self:GetHeight() * w.scale)
         place(w)
         ns.RefreshHandles()
     end)
@@ -1138,22 +1146,22 @@ function ns.InitBags()
         if windows.bank then
             windows.bank.owner = nil
             all(windows.bank)
-            show(windows.bank)
+            if windows.bank.frame:IsShown() then ns.DrawBags(windows.bank) else show(windows.bank) end
         end
         openAuto()                                          -- takze gdy wlasne okno banku jest wylaczone
     end)
     ns.On("BANKFRAME_CLOSED", function()
         atBank = false
-        if not windows.bank then return end
-        windows.bank.frame:Hide()
+        if windows.bank then windows.bank.frame:Hide() end
         closeAuto()
     end)
 
     local guild = windows.gbank
     if guild then
-        ns.On("GUILDBANKFRAME_OPENED", function()
-            atGuild = true
-            guild.name:SetText(GetGuildInfo("player") or "Bank gildii")
+        local guildSession = 0
+        local function queryGuildTabs()
+            guildSession = guildSession + 1
+            local token = guildSession
             guild.tab = GetCurrentGuildBankTab()
             if not guild.tab or guild.tab < 1 or not select(3, GetGuildBankTabInfo(guild.tab)) then
                 guild.tab = nil
@@ -1163,25 +1171,35 @@ function ns.InitBags()
             local n, chosen = GetNumGuildBankTabs(), guild.tab
             for i = 1, n do                             -- zawartosc zakladki klient zna dopiero po zapytaniu,
                 ns.After(i == chosen and 0 or i * 0.25, function()  -- a pyta zawsze o biezaca zakladke
-                    if not atGuild or guild.tab ~= chosen then return end
+                    if not atGuild or guildSession ~= token or guild.tab ~= chosen then return end
                     if GetCurrentGuildBankTab() ~= i then SetCurrentGuildBankTab(i) end
                     QueryGuildBankTab(i)
                 end)
             end
             if chosen then
                 ns.After(n * 0.25 + 0.15, function()
-                    if atGuild and guild.tab == chosen and GetCurrentGuildBankTab() ~= chosen then SetCurrentGuildBankTab(chosen) end
+                    if atGuild and guildSession == token and guild.tab == chosen and GetCurrentGuildBankTab() ~= chosen then SetCurrentGuildBankTab(chosen) end
                 end)
             end
+        end
+        ns.On("GUILDBANKFRAME_OPENED", function()
+            atGuild = true
+            guild.name:SetText(GetGuildInfo("player") or "Bank gildii")
+            queryGuildTabs()
             show(guild)
             openAuto()
         end)
         ns.On("GUILDBANKFRAME_CLOSED", function()
             atGuild = false
+            guildSession = guildSession + 1
             guild.frame:Hide()
             closeAuto()
         end)
-        ns.On("GUILDBANKBAGSLOTS_CHANGED GUILDBANK_ITEM_LOCK_CHANGED GUILDBANK_UPDATE_TABS GUILDBANK_UPDATE_MONEY GUILDBANK_UPDATE_WITHDRAWMONEY", function() guild.dirty = true end)
+        ns.On("GUILDBANK_UPDATE_TABS", function()
+            if atGuild and not guild.tab and GetNumGuildBankTabs() > 0 then queryGuildTabs() end
+            guild.dirty = true
+        end)
+        ns.On("GUILDBANKBAGSLOTS_CHANGED GUILDBANK_ITEM_LOCK_CHANGED GUILDBANK_UPDATE_MONEY GUILDBANK_UPDATE_WITHDRAWMONEY", function() guild.dirty = true end)
     end
     for _, t in ipairs({ GameTooltip, ItemRefTooltip }) do
         t:HookScript("OnTooltipSetItem", addCounts)

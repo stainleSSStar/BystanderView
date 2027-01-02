@@ -615,7 +615,7 @@ local function watch(_, elapsed)
     acc = 0
     for cf, s in pairs(skins) do
         if cf:IsShown() then
-            if cfg.copy and cf:GetID() ~= 2 and MouseIsOver(cf) then s.copy:Show() else s.copy:Hide() end
+            if cfg.copy and cf:GetID() ~= 2 and (MouseIsOver(cf, 0, 0, 0, 78) or MouseIsOver(s.copy)) then s.copy:Show() else s.copy:Hide() end
             if cf:AtBottom() then s.down:Hide() else s.down:Show() end
         end
     end
@@ -659,7 +659,13 @@ function ns.InitChat()
         if key == "WHISPER" then before.REPLY = on or false end    -- gra trzyma REPLY w parze z WHISPER
         ns.After(0, classColors)
     end)
-    hooksecurefunc("FCF_OpenTemporaryWindow", later)
+    hooksecurefunc("FCF_OpenTemporaryWindow", function()
+        for _, name in ipairs(CHAT_FRAMES) do
+            local cf = _G[name]
+            if cf and not skins[cf] then adopt(cf) end
+        end
+        later()
+    end)
     hooksecurefunc("FCF_DockFrame", later)
     hooksecurefunc("FCF_UnDockFrame", later)
     hooksecurefunc("FCFDock_SetPrimary", liftTabs)

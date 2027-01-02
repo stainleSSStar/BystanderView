@@ -730,13 +730,17 @@ function Bar:Paint()
 end
 
 function Bar:HaloColor(r, g, b, alpha)
+    local mix = self.haloMix or 0
     self.halo:SetVertexColor(r, g, b, alpha)
+    self.halo:SetAlpha(alpha * (1 - mix))
     self.haloSoft:SetVertexColor(r, g, b, alpha)
+    self.haloSoft:SetAlpha(alpha * mix)
 end
 
 function Bar:HaloShape(size, drop)
     local style = self.style
     if not style then
+        self.haloMix = 0
         self.haloSoft:Hide()
         self.halo:SetAlpha(1)
         self.halo:SetTexCoord(self.art and 1 or 0, self.art and 0 or 1, 0, 1)
@@ -753,6 +757,7 @@ function Bar:HaloShape(size, drop)
     local lower = 1
     while lower < #HALO_RADII - 1 and radius > HALO_RADII[lower + 1] do lower = lower + 1 end
     local mix = ns.Clamp((radius - HALO_RADII[lower]) / (HALO_RADII[lower + 1] - HALO_RADII[lower]), 0, 1)
+    self.haloMix = mix
     local px, py = self.px + HALO_PADDING * scaleX, self.py + HALO_PADDING * scaleY
     for index, texture in ipairs({ self.halo, self.haloSoft }) do
         local cell = lower + index - 2

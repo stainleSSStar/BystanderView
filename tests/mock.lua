@@ -352,7 +352,7 @@ function GetContainerItemLink(b,i) if far(b) then return end return L(BAGS[b][i]
 function GetContainerItemInfo(b,i) local s=not far(b) and BAGS[b][i] if s then return "i"..s[1],s[2],s.lock,INFO[s[1]] and INFO[s[1]][3] or -1,nil end end
 QUESTS={} function GetContainerItemQuestInfo(b,i) local s=BAGS[b][i] local q=s and QUESTS[s[1]] if q then return q[1],q[2],q[3] end end
 function GetContainerItemCooldown() return 0,0,1 end function CooldownFrame_SetTimer(f,a,b,c) assert(f and a and b and c) f.shown=a>0 end
-function BankButtonIDToInvSlotID(i,bag) return bag and 63+i or 39+i end function ContainerIDToInventoryID(b) assert(b>0) return 19+b end
+function BankButtonIDToInvSlotID(i,bag) return bag and 67+i or 39+i end function ContainerIDToInventoryID(b) assert(b>0) return 19+b end
 function GetInventoryItemTexture(u,s) return WEAR[s] and "w"..WEAR[s] end function GetInventoryItemLink(u,s) return WEAR[s] and link(WEAR[s],"Torba "..WEAR[s]) end
 function GetNumBankSlots() return BANKSLOTS end function GetBankSlotCost() return 1000 end function PurchaseSlot() BOUGHT=true end function PutItemInBag(s) PUT[#PUT+1]=s HELD=false return 1 end function PutItemInBackpack() PUT[#PUT+1]=0 end function PickupBagFromSlot(s) PUT[#PUT+1]="z"..s end
 function CursorHasItem() return HELD and 1 end function ClearCursor() if HELD and HELD[1] then HELD[1][HELD[2]].lock=nil end HELD=false end

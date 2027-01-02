@@ -1047,6 +1047,18 @@ local function drawTiles()
     win.more:SetText(#list > size and ("%d-%d z %d"):format(offset * COLS + 1, min(#list, offset * COLS + size), #list) or "")
 end
 
+local PEEK_ORDER = { "hud", "plates", "chat" }
+local PEEK_LABELS = { hud = "Pokaz HUD", plates = "Pokaz nameplate'y", chat = "Pokaz czat" }
+local function nextPeek(from)
+    local at = 1
+    for i, key in ipairs(PEEK_ORDER) do if key == from then at = i break end end
+    for step = 1, #PEEK_ORDER do
+        local key = PEEK_ORDER[(at - 1 + step) % #PEEK_ORDER + 1]
+        if ns[key] then return key end
+    end
+    return from
+end
+
 local ABOUT = { attack = "plates", style = "hud", hudlook = "hud", hud = "hud", platestyle = "plates", platelook = "plates", plates = "plates", plateauras = "plates", platecooldowns = "plates", chat = "chat", chatstyle = "chat", loot = "loot", bags = "bags" }
 local function drawPreview()
     local what = page == "sets" and peek or ABOUT[page]
@@ -1060,8 +1072,9 @@ local function drawPreview()
     end
     if what == "loot" and not ns.db.loot.roll then what = nil end     -- bez wlasnych wierszy losowania nie ma podgladu
     if what then win.preview:Show() else win.preview:Hide() end
-    if page == "sets" then win.flip:Show() else win.flip:Hide() end
-    win.flip.label:SetText(peek == "hud" and "Pokaz nameplate'y" or peek == "plates" and "Pokaz czat" or "Pokaz HUD")
+    local nextTarget = nextPeek(peek)
+    if page == "sets" and nextTarget ~= peek then win.flip:Show() else win.flip:Hide() end
+    win.flip.label:SetText(PEEK_LABELS[nextTarget] or "Pokaz HUD")
     if what == "plates" then
         if not (ns.samples[1] and ns.samples[1]:IsShown()) then ns.ShowSamples(win.preview) end
     elseif ns.plates then
@@ -1233,9 +1246,17 @@ local function createWindow()
     ns.Metal.OnTheme(function()
         previewColor()
         title:SetText("|cff" .. ns.Metal.Hex() .. "Bystander|r|cff" .. ns.Metal.Hex(true) .. "View|r")
+        for _, r in ipairs(rows) do
+            if r.slider and r.slider.bar then
+                r.slider.bar:SetTexture(ns.Metal.LIT[1] + 0.15, ns.Metal.LIT[2] + 0.1, ns.Metal.LIT[3] + 0.1, 0.9)
+            end
+        end
+        for _, b in ipairs(tiles) do
+            b:SetBackdropColor(ns.Metal.FACE[1] * 0.6, ns.Metal.FACE[2] * 0.6, ns.Metal.FACE[3] * 0.6, 1)
+        end
     end)
     win.flip = ns.Button(win.preview, 130, "", function()
-        peek = peek == "hud" and "plates" or peek == "plates" and "chat" or "hud"
+        peek = nextPeek(peek)
         draw()
     end)
     win.flip:SetPoint("TOPRIGHT", -5, -5)

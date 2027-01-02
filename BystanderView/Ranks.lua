@@ -25,7 +25,8 @@ local function learn(unit)
     if not UnitExists(unit) or UnitIsPlayer(unit) then return end
     if UnitPlayerControlled and UnitPlayerControlled(unit) then return end   -- oswojony pet nie jest potworem z listy
     local name, rank = UnitName(unit), ns.UnitRank(unit) or "normal"
-    if not name then return end
+    local unknown = rawget(_G, "UNKNOWNOBJECT")
+    if not name or name == "Unknown" or unknown and name == unknown then return end
     if rank == "rare" or rank == "rareelite" or rank == "boss" or learned[name] or ns.rares[name] then
         learned[name] = rank ~= ns.rares[name] and rank or nil
     end
@@ -34,10 +35,9 @@ end
 -- elite, skull: czy gra pokazuje te znaki na nameplacie. Czaszke ma tez potwor o 10 poziomow wyzszy.
 function ns.PlateRank(name, elite, skull)
     local rank = learned[name] or ns.rares[name]
-    if rank == "normal" then return end
-    if rank then return rank end
+    if rank and rank ~= "normal" then return rank end
     if skull and elite and UnitLevel("player") >= MAX_PLAYER_LEVEL then return "boss" end
-    return elite and "elite" or nil
+    if elite then return "elite" end
 end
 
 function ns.RankText(rank)

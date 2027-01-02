@@ -69,7 +69,9 @@ local function skin(b, name)
 end
 
 local function hotkeyShown(b)
-    if not db.hotkeys then _G[b:GetName() .. "HotKey"]:Hide() end
+    local hk = _G[b:GetName() .. "HotKey"]
+    if not hk then return end
+    if db.hotkeys then hk:Show() else hk:Hide() end
 end
 
 -- Czerwona ikona poza zasiegiem. Gra sprawdza zasieg co TOOLTIP_UPDATE_TIME, my zaraz po niej.
@@ -108,6 +110,9 @@ local function layoutButtons(e, cfg)
         b:SetPoint("TOPLEFT", bar, "TOPLEFT", col * (e.size + cfg.gap), -row * (e.size + cfg.gap))
         if db.skin then skin(b, name) end
         hotkeyShown(b)                                  -- takze pasek peta i form (bez cfg.count)
+        if not cfg.count and db.hotkeys and e.key == "pet" and PetActionButton_SetHotkeys then
+            PetActionButton_SetHotkeys(b)
+        end
         if cfg.count then
             local text = _G[name .. "Name"]
             if db.names then text:Show() else text:Hide() end
@@ -345,6 +350,7 @@ local function createVehicle(bar)
         b:SetPoint("LEFT", bar, "LEFT", 68 + i * 34, 0)
     end
     bar.leave, bar.up, bar.down = leave, up, down
+    local possess = rawget(_G, "IsPossessBarVisible")
     local function update()
         if CanExitVehicle() then leave:Show() else leave:Hide() end
         if UnitHasVehicleUI("player") and IsVehicleAimAngleAdjustable() then
@@ -354,8 +360,12 @@ local function createVehicle(bar)
             up:Hide()
             down:Hide()
         end
+        if possess and not possess() then
+            for i = 1, 2 do _G["PossessButton" .. i]:Hide() end
+        end
     end
     ns.On("UPDATE_BONUS_ACTIONBAR VEHICLE_UPDATE UNIT_ENTERED_VEHICLE UNIT_EXITED_VEHICLE PLAYER_ENTERING_WORLD", update)
+    if rawget(_G, "PossessBar_Update") then hooksecurefunc("PossessBar_Update", update) end
     update()
 end
 

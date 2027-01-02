@@ -141,22 +141,38 @@ UNITS.mouseover = { guid = "G1", name = "Ghul", hp = 1, max = 1 } AURAS.mouseove
 eq(icons(ns.plates[m1]), "") eq(icons(ns.plates[m2]), "118") eq(ns.plates[m2].icons[1].time.text, "19", "gra nie podala czasu, zostaje wyliczony") m2.light.shown = false UNITS.mouseover = nil step(0.1) eq(icons(ns.plates[m2]), "118")
 -- ten sam nameplate dla innego potwora zaczyna od zera
 m2:Hide() m2:Show() step(0.1) eq(icons(ns.plates[m2]), "")
--- pojedynczy potwor bez najechania ani klikniecia dostaje aury z combat loga
+-- pojedynczy potwor bez najechania ani klikniecia dostaje aury z combat loga (od nas/grupy)
+local PARTY_FLAG, OUTSIDER_FLAG = 0x2, 0x8
 ns.db.plates.others = true
 local solo = newPlate("Szkielet", { x = 300, hp = 80, max = 100 }) step(0.1)
-log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "S1", "Szkielet", NPC, 172, "Czar172", 1, "DEBUFF") step(0.1)
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER + PARTY_FLAG, "S1", "Szkielet", NPC, 172, "Czar172", 1, "DEBUFF") step(0.1)
 eq(icons(ns.plates[solo]), "172")
+-- obcy gracz walczacy obok z innym mobem o tej samej nazwie NIE przecieka na naszego moba (ani bez celu, ani jako cel)
+local idle = newPlate("Wilk", { x = 400, hp = 100, max = 100 }) step(0.1)
+log("SPELL_AURA_APPLIED", "STRANGER", "Obcy", PLAYER + OUTSIDER_FLAG, "W1", "Wilk", NPC, 172, "Czar172", 1, "DEBUFF")
+log("SPELL_DAMAGE", "STRANGER", "Obcy", PLAYER + OUTSIDER_FLAG, "W1", "Wilk", NPC, 133, "Fireball", 4, 500)
+step(0.1)
+eq(icons(ns.plates[idle]), "", "obca walka nie moze pojawiac sie nad nietknietym mobem")
+UNITS.target = { guid = "W2", name = "Wilk", hp = 100, max = 100 } fire("PLAYER_TARGET_CHANGED") step(0.2)
+eq(icons(ns.plates[idle]), "", "celowany spokojny mob nie dostaje efektow z obcej walki")
+UNITS.target = nil fire("PLAYER_TARGET_CHANGED") idle:Hide() step(0.1)
+-- przejazd obok nowego nietknietego moba nie pokazuje starych efektow z wczesniejszej walki
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER + PARTY_FLAG, "W3", "Wilk", NPC, 172, "Czar172", 1, "DEBUFF")
+step(2)
+local fresh = newPlate("Wilk", { x = 450, hp = 100, max = 100 }) step(0.1)
+eq(icons(ns.plates[fresh]), "", "nowy spokojny mob nie dziedziczy starych aur")
+fresh:Hide() step(0.1)
 -- dwa identyczne moby: cel czlonka grupy dopasowany po HP dostaje UnitAura bez najechania gracza
 PARTYSIZE = 1
 m1.health.val = 65
 UNITS.party1target = { guid = "G2", name = "Ghul", hp = 65, max = 100 }
 AURAS.party1targetHARMFUL = { { name = "Czar172", icon = "s172", id = 172, who = "party1", dur = 18, ends = NOW + 18 } }
 step(0.3)
-eq(icons(ns.plates[m1]), "172") eq(icons(ns.plates[m2]), "118")
--- AoE debuff na obu identycznych mobach pojawia sie bez najechania
+eq(icons(ns.plates[m1]), "172") eq(icons(ns.plates[m2]), "")
+-- AoE debuff od grupy na obu identycznych mobach pojawia sie bez najechania
 UNITS.party1target = nil AURAS.party1targetHARMFUL = nil PARTYSIZE = 0 m1.health.val = 100 m1:Hide() m1:Show() step(0.1)
-log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "GA1", "Ghul", NPC, 172, "Czar172", 1, "DEBUFF")
-log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER, "GA2", "Ghul", NPC, 172, "Czar172", 1, "DEBUFF")
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER + PARTY_FLAG, "GA1", "Ghul", NPC, 172, "Czar172", 1, "DEBUFF")
+log("SPELL_AURA_APPLIED", "P1", "Mag", PLAYER + PARTY_FLAG, "GA2", "Ghul", NPC, 172, "Czar172", 1, "DEBUFF")
 step(0.1)
 eq(icons(ns.plates[m1]), "172") eq(icons(ns.plates[m2]), "172")
 solo:Hide() ns.db.plates.others = false step(0.1)
@@ -793,7 +809,7 @@ cfg.time = "%H:%M" eq(say("a"), "|cff80808012:34|r a") cfg.time, cfg.short, cfg.
 -- klik w adres, zwykly link, kopiowanie, przewijanie
 one.scripts.OnHyperlinkClick(one, "bvurl:www.x.pl", "t", "LeftButton") eq(FOCUS.text, "www.x.pl") assert(BystanderViewChatCopy.shown and FOCUS.lit) one.scripts.OnHyperlinkClick(one, "item:5", "t", "LeftButton") eq(LINKS[1], "item:5")
 SlashCmdList.BYSTANDERVIEW("kopiuj") step(0.2) assert(FOCUS.text:find("[2] [Ktos]: hej", 1, true) and FOCUS.text:find("[Miecz]", 1, true) and not FOCUS.text:find("|", 1, true)) for i = 1, 400 do say("w" .. i) end eq(#ns.chat.history[one], 300) click(select(1, BystanderViewChatCopy).done) assert(not BystanderViewChatCopy.shown)
-HOVER[one] = true step(0.3) assert(vis(s.copy) and not s.down.shown) one.scripts.OnMouseWheel(one, 1) step(0.3) assert(vis(s.down)) click(s.down) step(0.3) assert(not s.down.shown) SHIFT = true one.scripts.OnMouseWheel(one, 1) eq(one.at, 99) one.scripts.OnMouseWheel(one, -1) SHIFT = false eq(one.at, 0) HOVER[one] = nil step(0.3) assert(not s.copy.shown)
+HOVER[one] = true step(0.3) assert(vis(s.copy) and not s.down.shown) HOVER[one] = nil HOVER[s.copy] = true step(0.3) assert(vis(s.copy), "przycisk Kopiuj zostaje pod kursorem") HOVER[s.copy] = nil HOVER[one] = true one.scripts.OnMouseWheel(one, 1) step(0.3) assert(vis(s.down)) click(s.down) step(0.3) assert(not s.down.shown) SHIFT = true one.scripts.OnMouseWheel(one, 1) eq(one.at, 99) one.scripts.OnMouseWheel(one, -1) SHIFT = false eq(one.at, 0) HOVER[one] = nil step(0.3) assert(not s.copy.shown)
 -- kolory klas nadpisane i przywrocone
 eq(ChatTypeInfo.SAY.colorNameByClass, true) cfg.classes = false ns.ApplyChat() eq(ChatTypeInfo.SAY.colorNameByClass, false) eq(ChatTypeInfo.GUILD.colorNameByClass, true)
 -- okno szeptu dostaje wyglad, zostaje przy swoim kolorze; odczepione okno ma wlasna ramke
@@ -895,10 +911,17 @@ b = start(42, "Krysztal", 4) ROLLS[43] = { name = "Krysztal", q = 4, need = 1, g
 click(B(rows[1], 2)) stop(42) say("You have selected Greed for: " .. b)
 eq(rolls[1].picks.Ja, 2) eq(rolls[2].picks.Ja, nil)
 stop(43) click(rows[1], "RightButton") eq(#rolls, 0)
--- BoP: anulowane pytanie znika, potwierdzone zostaje
+-- BoP: anulowane pytanie znika, potwierdzone zostaje (takze CONFIRM_DISENCHANT_ROLL)
 b = start(44, "BoP1", 4, { bop = true }) click(B(rows[1], 1)) fire("CONFIRM_LOOT_ROLL", 44, 1) stop(44) eq(#rolls, 0)
 b = start(45, "BoP2", 4, { bop = true }) click(B(rows[1], 1)) fire("CONFIRM_LOOT_ROLL", 45, 1) ConfirmLootRoll(45, 1) stop(45)
 eq(#rolls, 1) assert(rolls[1].done and rolls[1].picks.Ja == 1) click(rows[1], "RightButton") eq(#rolls, 0)
+b = start(46, "BoP3", 4, { bop = true, de = 1 }) click(B(rows[1], 3)) fire("CONFIRM_DISENCHANT_ROLL", 46, 3) stop(46) eq(#rolls, 0)
+-- dwa identyczne przedmioty: pass na pierwszym i wygrana kogos innego nie blokuja przyciskow drugiego
+b = start(47, "Orb", 3) ROLLS[48] = { name = "Orb", q = 3, need = 1, greed = 1, link = b } fire("START_LOOT_ROLL", 48, 60000)
+click(B(rows[1], 0)) stop(47) eq(#rolls, 1)
+say("Mruk won: " .. b)
+eq(rolls[1].winner, nil, "wygrana z pierwszego po pass nie blokuje drugiego")
+click(B(rows[1], 1)) stop(48) eq(#rolls, 1) click(rows[1], "RightButton") eq(#rolls, 0)
 cfg.roll = false ns.ApplyLoot() start(50, "X", 4) eq(STARTED, 1) eq(#rolls, 0) cfg.roll = true ns.ApplyLoot() start(51, "X", 4) eq(STARTED, 1) eq(#rolls, 1)
 
 --== Loot: okno lupu
@@ -1064,7 +1087,7 @@ for _, style in ipairs(ns.styles) do
             bar:Halo(0.9, 0.1, 0.4, 0.7, size)
             local current = { RECT(bar.halo) }
             if bounds then for index = 1, 4 do close(current[index], bounds[index]) end else bounds = current end
-            close(bar.halo.alpha + bar.haloSoft.alpha, 1)
+            close(bar.halo.alpha + bar.haloSoft.alpha, 0.7)
             for _, texture in ipairs({ bar.halo, bar.haloSoft }) do
                 assert(texture.blend == "ADD" and texture.vc[4] == 0.7)
                 assert(texture.tc[1] >= 0 and texture.tc[1] <= 1 and texture.tc[2] >= 0 and texture.tc[2] <= 1)

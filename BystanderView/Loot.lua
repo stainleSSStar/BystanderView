@@ -128,7 +128,7 @@ local function hideTip() GameTooltip:Hide() end
 ---------------------------------------------------------------------------
 -- d: id, key, link, name, tex, count, quality, bop, can[id], why[id], from, ends,
 --    picks = { gracz -> id }, dice = { gracz -> wynik }, order, done (juz nie mozna klikac), hide (kiedy znika)
-local rolls, rows = {}, {}
+local rolls, rows, passed = {}, {}, {}
 local anchor, layout
 
 -- Ten sam przedmiot w wiadomosci i w losowaniu: id i losowa wersja ("of the Bear").
@@ -168,7 +168,14 @@ local function finish(d)
         pick(d, ns.myName, d.clicked)
         d.guessedPick = not d.fake or nil
     end
-    if cfg.result == "none" or cfg.result == "mine" and (not mine or mine == 0) then remove(d) return end
+    if cfg.result == "none" or cfg.result == "mine" and (not mine or mine == 0) then
+        if d.key and d.winner == nil then
+            passed[d.key] = passed[d.key] or {}
+            table.insert(passed[d.key], GetTime())
+        end
+        remove(d)
+        return
+    end
     d.hide = d.winner and GetTime() + HOLD or max(d.ends, GetTime()) + HOLD
     layout()
 end
@@ -298,8 +305,29 @@ local function won(d, who)
     return true
 end
 local function open(d) return d.winner == nil end
+local function openDone(d) return d.winner == nil and d.done end
+local function takePassed(item)
+    local key = itemKey(item)
+    local list = key and passed[key]
+    if not list then return end
+    local now = GetTime()
+    while list[1] and now - list[1] > 90 do table.remove(list, 1) end
+    if list[1] then
+        table.remove(list, 1)
+        if not list[1] then passed[key] = nil end
+        return true
+    end
+    passed[key] = nil
+end
+local function findForResult(item)
+    local d = find(item, openDone)
+    if d then return d end
+    if takePassed(item) then return false end
+    return find(item, open)
+end
 local function onWon(kind, who, a, b)                   -- (kto, przedmiot) albo (kto, wynik, przedmiot)
-    local d = find(b or a, open)
+    local d = findForResult(b or a)
+    if d == false then return true end
     if not d then return end
     if b then d.dice[who] = d.dice[who] or tonumber(a) end
     if kind and d.picks[who] == nil then pick(d, who, kind) end
@@ -307,7 +335,12 @@ local function onWon(kind, who, a, b)                   -- (kto, przedmiot) albo
     return true
 end
 local function onMyWin(kind, a, b) return onWon(kind, ns.myName, a, b) end
-local function onNobody(_, item) local d = find(item, open) won(d, false) return d and true or nil end
+local function onNobody(_, item)
+    local d = findForResult(item)
+    if d == false then return true end
+    won(d, false)
+    return d and true or nil
+end
 
 -- Dokladniejsze teksty najpierw: "You won" pasuje tez do "%s won", a "Everyone passed" do "%s passed".
 local function buildPatterns()
@@ -453,6 +486,7 @@ tip:SetScript("OnUpdate", checkTip)
 local function onPick(self)
     local d = self:GetParent().d
     if not d or d.done or d.winner or not d.can[self.kind.id] then return end
+    d.confirming = nil
     d.clicked = self.kind.id
     if d.fake then
         finish(d)
@@ -738,10 +772,14 @@ local function drawLoot()
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", 6, y)
             f:Show()
+            if GameTooltip:IsOwned(f) then slotTip(f) end
             y = y - f:GetHeight() - 4
         end
     end
-    for i = n + 1, #slots do slots[i]:Hide() end
+    for i = n + 1, #slots do
+        if GameTooltip:IsOwned(slots[i]) then GameTooltip:Hide() end
+        slots[i]:Hide()
+    end
     if n == 0 then
         box.empty:Show()
         y = y - 20
@@ -882,7 +920,7 @@ function ns.InitLoot()
         default = { "LEFT", 20, -20 }, apply = ns.ApplyLoot, scale = zoom, off = function() return not cfg.window or cfg.at ~= "fixed" end,
         size = function() return (cfg.lootWidth + 12) * cfg.scale, 120 * cfg.scale end })
     ns.On("START_LOOT_ROLL", function(id, ms) if cfg.roll then onStart(id, ms) end end)
-    ns.On("CONFIRM_LOOT_ROLL", onConfirm)
+    ns.On("CONFIRM_LOOT_ROLL CONFIRM_DISENCHANT_ROLL", onConfirm)
     ns.On("CANCEL_LOOT_ROLL", onCancel)
     if ConfirmLootRoll then hooksecurefunc("ConfirmLootRoll", onConfirmed) end
     ns.On("CHAT_MSG_LOOT", onMessage)
